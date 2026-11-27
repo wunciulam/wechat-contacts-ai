@@ -127,6 +127,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("chat OCR, evidence, archive and tasks", "chat-followup.js");
   await run("fixture reset", "setup.js");
+  await run("paste chat screenshots", "chat-paste.js");
+  await run("fixture reset", "setup.js");
   await run("unified customer profile/followup/policies", "customer-detail.js");
   await run("fixture reset", "setup.js");
   await run("AI configuration and connected analysis", "ai-settings.js");
@@ -144,6 +146,8 @@ function command(args) {
   await run("global notices, category deletion and breathing motion", "global-notifications.js");
   await run("fixture reset", "setup.js");
   await run("recording import, segmentation and neutral summary", "audio-import.js");
+  await run("fixture reset", "setup.js");
+  await run("profile wheel scrolling and long-text collapse", "profile-scroll.js");
   await run("component acceptance", "acceptance.js");
   fs.writeFileSync(
     path.join(out, "results.json"),

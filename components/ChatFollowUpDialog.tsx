@@ -128,6 +128,19 @@ export default function ChatFollowUpDialog({
     setFiles(next);
     if (next.length) void recognize(next);
   }
+  function pasteImages(event: React.ClipboardEvent<HTMLDialogElement>) {
+    if (busyRef.current) return;
+    const items = event.clipboardData
+      ? (Array.from(event.clipboardData.items) as DataTransferItem[])
+      : [];
+    const pasted = items
+      .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .filter((file): file is File => Boolean(file));
+    if (!pasted.length) return;
+    event.preventDefault();
+    addFiles(pasted);
+  }
   function manual() {
     summaryRevision.current = contact ? revision(contact) : "";
     setSummaries(
@@ -274,6 +287,7 @@ export default function ChatFollowUpDialog({
       bodyClassName="min-h-0 overflow-y-auto p-0"
       onClose={close}
       closeDisabled={busy === "save"}
+      onPaste={pasteImages}
     >
       <fieldset disabled={!!busy || confirmClose} className="min-w-0">
         {!initialContactId && (
@@ -432,7 +446,7 @@ export default function ChatFollowUpDialog({
                 </div>
                 {!messages.length && (
                   <div className="chat-empty">
-                    添加聊天截图
+                    添加或粘贴聊天截图
                   </div>
                 )}
                 {grouped.map(([d, rows]) => (

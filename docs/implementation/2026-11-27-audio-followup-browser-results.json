@@ -118,6 +118,16 @@
       "loaded": true
     },
     {
+      "name": "paste chat screenshots",
+      "pastedScreenshot": true,
+      "uploadClickRequired": false,
+      "mobile": true
+    },
+    {
+      "name": "fixture reset",
+      "loaded": true
+    },
+    {
       "name": "unified customer profile/followup/policies",
       "passed": true,
       "sharedCustomer": true,
@@ -303,6 +313,17 @@
       "profileRetry": true,
       "saveFailureRetained": true,
       "archivedTextOnly": true,
+      "mobile": true
+    },
+    {
+      "name": "fixture reset",
+      "loaded": true
+    },
+    {
+      "name": "profile wheel scrolling and long-text collapse",
+      "wheelScrolled": true,
+      "profileBottomReachable": true,
+      "collapsibleHistory": true,
       "mobile": true
     },
     {

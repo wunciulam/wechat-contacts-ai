@@ -26,6 +26,7 @@ import Input from "./ui/Input";
 import Tag from "./ui/Tag";
 import {isTaskOverdue,groupHistoryYears,channelLabel} from "../services/followupPresentation";
 import type { BundleSave } from "./FollowupDialogs";
+import ExpandableText from "./ExpandableText";
 export function FollowupAvatar({ contact }: { contact: Contact }) {
   return (
     <span aria-hidden="true" className="followup-avatar">
@@ -532,7 +533,7 @@ export default function FollowupCustomerPanel({
                   <time dateTime={record.date}>{record.date.slice(5).replace("-","月")}日</time>
                   <span className="followup-history-mark" aria-hidden="true" />
                   <div>
-                    <div className="followup-history-copy"><p>{record.content}</p>{onHistoryEdit&&onHistoryDelete&&<div className="followup-record-actions"><IconButton aria-label={'编辑跟进记录：'+record.content} title="编辑记录" onClick={()=>onHistoryEdit(record)}><Pencil size={14}/></IconButton><IconButton aria-label={'删除跟进记录：'+record.content} title="删除记录" onClick={()=>onHistoryDelete(record)}><Trash2 size={14}/></IconButton></div>}</div>
+                    <div className="followup-history-copy"><ExpandableText text={record.content}/>{onHistoryEdit&&onHistoryDelete&&<div className="followup-record-actions"><IconButton aria-label={'编辑跟进记录：'+record.content} title="编辑记录" onClick={()=>onHistoryEdit(record)}><Pencil size={14}/></IconButton><IconButton aria-label={'删除跟进记录：'+record.content} title="删除记录" onClick={()=>onHistoryDelete(record)}><Trash2 size={14}/></IconButton></div>}</div>
                     {channelLabel(record)&&<div className="followup-history-channel"><Tag>{channelLabel(record)}</Tag></div>}
                     {record.chat?.transcript&&<Button size="sm" variant="text" onClick={()=>setOriginal(record)}>{record.chat.source==='audio'?'查看录音原文':'查看原话'}</Button>}
                   </div>

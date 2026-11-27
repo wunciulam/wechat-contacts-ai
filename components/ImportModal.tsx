@@ -764,7 +764,11 @@ const ImportModal: React.FC<ImportModalProps> = ({
       )}
       <div
         data-contact-scroll
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        className={
+          embedded
+            ? "min-h-0"
+            : "min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        }
       >
         <fieldset disabled={profileBusy} className="min-w-0 p-5 space-y-4">
           {error && activeTab !== "manual" && (

@@ -20,6 +20,7 @@ type Props = {
   presentation?: "modal" | "drawer";
   hideHeader?: boolean;
   closeOnBackdrop?: boolean;
+  onPaste?: React.ClipboardEventHandler<HTMLDialogElement>;
 };
 export default function WorkspaceDialog({
   title,
@@ -36,6 +37,7 @@ export default function WorkspaceDialog({
   presentation = "modal",
   hideHeader = false,
   closeOnBackdrop = false,
+  onPaste,
 }: Props) {
   const titleId = useId(),
     ref = useRef<HTMLDialogElement>(null);
@@ -77,6 +79,7 @@ export default function WorkspaceDialog({
         event.stopPropagation();
         if (!closeDisabled) onClose();
       }}
+      onPaste={onPaste}
       onClick={(event) => {
         if (closeOnBackdrop && !closeDisabled && event.target === ref.current) {
           const r = ref.current!.getBoundingClientRect();
