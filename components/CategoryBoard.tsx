@@ -47,6 +47,7 @@ interface CategoryBoardProps {
   onCategoryReorder: (categories: Category[]) => void;
   onOpenCategoryManager: () => void;
   onImportChat: () => void;
+  onImportAudio?: () => void;
   onCompleteChatTask: (contactId: string, record: ProgressRecord) => Promise<void>;
 }
 
@@ -134,6 +135,7 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
   onCategoryReorder,
   onOpenCategoryManager,
   onImportChat,
+  onImportAudio,
   onCompleteChatTask,
 }) => {
   const [activeContact, setActiveContact] = useState<Contact | null>(null);
@@ -257,7 +259,7 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
     <div className="flex-1 h-full min-h-0 flex flex-col overflow-hidden">
       {movePending&&<p role="status" className="px-5 py-3 text-sm text-gray-500">正在保存分类…</p>}
       {moveError&&<p role="alert" className="px-5 py-3 text-sm text-danger-600">{moveError}</p>}
-      {!embedded && <div className="shrink-0 border-b border-gray-100 bg-white"><PageHeader compactActions title="跟进工作台" count={filteredContacts.length} actionButton={<div className="flex items-center gap-2"><Button variant="secondary" size="sm" onClick={onImportChat}>导入聊天</Button><IconButton onClick={onOpenCategoryManager} className="" aria-label="管理分类" title="管理分类"><Settings size={20}/></IconButton></div>}/></div>}
+      {!embedded && <div className="shrink-0 border-b border-gray-100 bg-white"><PageHeader compactActions title="跟进工作台" count={filteredContacts.length} actionButton={<div className="flex items-center gap-2">{onImportAudio&&<Button variant="secondary" size="sm" onClick={onImportAudio}>导入录音</Button>}<Button variant="secondary" size="sm" onClick={onImportChat}>导入聊天</Button><IconButton onClick={onOpenCategoryManager} className="" aria-label="管理分类" title="管理分类"><Settings size={20}/></IconButton></div>}/></div>}
 
 
       <DndContext

@@ -107,6 +107,7 @@ export default function FollowupCustomerPanel({
   onClose,
   onEdit,
   onImport,
+  onImportAudio,
   onWrite,
   onResult,
   onSchedule,
@@ -135,6 +136,7 @@ export default function FollowupCustomerPanel({
   onClose: () => void;
   onEdit: () => void;
   onImport: () => void;
+  onImportAudio?: () => void;
   onWrite: () => void;
   onResult: (task: ProgressRecord) => void;
   onSchedule: (text: string, source?: string) => void;
@@ -503,6 +505,11 @@ export default function FollowupCustomerPanel({
               <div className="followup-history-heading">
                 <h3>跟进记录</h3>
                 <div className="flex gap-2">
+                  {onImportAudio && (
+                    <Button size="sm" onClick={onImportAudio}>
+                      导入录音
+                    </Button>
+                  )}
                   <Button size="sm" onClick={onImport}>
                     导入聊天
                   </Button>
@@ -527,7 +534,7 @@ export default function FollowupCustomerPanel({
                   <div>
                     <div className="followup-history-copy"><p>{record.content}</p>{onHistoryEdit&&onHistoryDelete&&<div className="followup-record-actions"><IconButton aria-label={'编辑跟进记录：'+record.content} title="编辑记录" onClick={()=>onHistoryEdit(record)}><Pencil size={14}/></IconButton><IconButton aria-label={'删除跟进记录：'+record.content} title="删除记录" onClick={()=>onHistoryDelete(record)}><Trash2 size={14}/></IconButton></div>}</div>
                     {channelLabel(record)&&<div className="followup-history-channel"><Tag>{channelLabel(record)}</Tag></div>}
-                    {record.chat?.transcript&&<Button size="sm" variant="text" onClick={()=>setOriginal(record)}>查看原话</Button>}
+                    {record.chat?.transcript&&<Button size="sm" variant="text" onClick={()=>setOriginal(record)}>{record.chat.source==='audio'?'查看录音原文':'查看原话'}</Button>}
                   </div>
                 </article>
               ))}</section>)}

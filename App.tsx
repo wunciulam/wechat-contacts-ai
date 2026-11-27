@@ -48,6 +48,7 @@ import BatchTagModal from "./components/BatchTagModal";
 import ConfirmModal from "./components/ConfirmModal";
 import QuickFollowUpModal from "./components/QuickFollowUpModal";
 import ChatFollowUpDialog from "./components/ChatFollowUpDialog";
+import AudioFollowUpDialog from "./components/AudioFollowUpDialog";
 import ManualPolicyModal from "./components/ManualPolicyModal";
 import CategoryBoard from "./components/CategoryBoard";
 import CategoryManager from "./components/CategoryManager";
@@ -238,6 +239,10 @@ const App: React.FC = () => {
   );
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
   const [chatImport, setChatImport] = useState<{
+    contactId?: string;
+    restoreProfile?: boolean;
+  } | null>(null);
+  const [audioImport, setAudioImport] = useState<{
     contactId?: string;
     restoreProfile?: boolean;
   } | null>(null);
@@ -992,6 +997,10 @@ const App: React.FC = () => {
     if (contactId) setIsModalOpen(false);
     setChatImport({ contactId, restoreProfile: isModalOpen });
   };
+  const openAudioImport = (contactId?: string) => {
+    if (contactId) setIsModalOpen(false);
+    setAudioImport({ contactId, restoreProfile: isModalOpen });
+  };
   const closeChatImport = (saved?: Contact) => {
     const original = chatImport?.contactId;
     setChatImport(null);
@@ -1012,6 +1021,27 @@ const App: React.FC = () => {
     const saved = await saveFollowupBundle(contactId, { writes });
     acceptSavedFollowup(saved);
     closeChatImport(saved);
+  };
+  const closeAudioImport = (saved?: Contact) => {
+    const original = audioImport?.contactId;
+    setAudioImport(null);
+    if (original && audioImport?.restoreProfile) {
+      const contact =
+        saved || contactsRef.current.find((item) => item.id === original);
+      if (contact) {
+        setEditingContact(contact);
+        setIsModalOpen(true);
+      }
+    }
+  };
+  const saveAudioFollowup = async (
+    contactId: string,
+    writes: import("./services/followupMutation").FollowupWrite[],
+  ) => {
+    await beforePolicySave();
+    const saved = await saveFollowupBundle(contactId, { writes });
+    acceptSavedFollowup(saved);
+    closeAudioImport(saved);
   };
   const completeChatTask = async (
     contactId: string,
@@ -1428,6 +1458,7 @@ const App: React.FC = () => {
             onManageCategories={() => setIsCategoryManagerOpen(true)}
             contacts={filteredByCustomer}
             onImport={openChatImport}
+            onImportAudio={openAudioImport}
             onEdit={(contact) => {
               setEditingContact(contact);
               setIsModalOpen(true);
@@ -1456,6 +1487,7 @@ const App: React.FC = () => {
                 onCategoryReorder={handleReorderCategories}
                 onOpenCategoryManager={() => setIsCategoryManagerOpen(true)}
                 onImportChat={() => openChatImport()}
+                onImportAudio={() => openAudioImport()}
                 onCompleteChatTask={completeChatTask}
               />
             )}
@@ -1646,6 +1678,7 @@ const App: React.FC = () => {
             setIsModalOpen(true);
           }}
           onImport={() => openChatImport(customerDetail.id)}
+          onImportAudio={() => openAudioImport(customerDetail.id)}
           onSave={async (id, bundle) => {
             await beforePolicySave();
             const saved = await saveFollowupBundle(id, bundle);
@@ -1715,6 +1748,7 @@ const App: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         onSave={handleSaveContact}
         onImportChat={openChatImport}
+        onImportAudio={openAudioImport}
         onPersistFollowup={async (contactId, kind, record, expected) => {
           const saved = await saveFollowup(contactId, kind, record, expected);
           acceptSavedFollowup(saved);
@@ -1732,6 +1766,16 @@ const App: React.FC = () => {
           initialContactId={chatImport.contactId}
           onSave={saveChatFollowup}
           onClose={() => closeChatImport()}
+        />
+      )}
+
+      {audioImport && (
+        <AudioFollowUpDialog
+          onOpenAiSettings={() => setAiSettingsOpen(true)}
+          contacts={contacts}
+          initialContactId={audioImport.contactId}
+          onSave={saveAudioFollowup}
+          onClose={() => closeAudioImport()}
         />
       )}
 

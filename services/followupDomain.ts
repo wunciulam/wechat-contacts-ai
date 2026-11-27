@@ -285,11 +285,20 @@ export function importRecords(
   c: Contact,
   messages: ChatMessage[],
   summaries: Record<string, string>,
+  options: {
+    channel?: ProgressRecord["channel"];
+    source?: NonNullable<ProgressRecord["chat"]>["source"];
+    mergeSameDay?: boolean;
+    recordId?: string;
+  } = {},
 ) {
   return groupMessages(messages)
     .map(([date, rows]) => {
       if (!isChatDate(date)) throw Error("请先确认所选消息的日期。");
-      const old = notes(c).find((r) => r.chat?.messages && r.date === date);
+      const old =
+        options.mergeSameDay === false
+          ? undefined
+          : notes(c).find((r) => r.chat?.messages && r.date === date);
       const merged = mergeMessages(old?.chat?.messages || [], rows);
       if (
         old &&
@@ -301,18 +310,28 @@ export function importRecords(
         return null;
       return {
         record: {
-          id: old?.id || "chat-day:" + c.id + ":" + date,
+          id: old?.id || options.recordId || "chat-day:" + c.id + ":" + date,
           date,
           kind: "communication",
-          channel: "wechat",
+          channel: options.channel || old?.channel || "wechat",
           content: summaries[date]?.trim() || dailyDraft(merged),
           completed: true,
           chat: {
             messages: merged,
+            source:
+              old?.chat?.source && options.source && old.chat.source !== options.source
+                ? "mixed"
+                : options.source || old?.chat?.source,
             transcript: merged
               .map(
                 (m) =>
-                  (m.speaker === "self" ? "我" : "客户") +
+                  (m.speaker === "self"
+                    ? "我"
+                    : m.speaker === "customer"
+                      ? "客户"
+                      : options.source === "audio"
+                        ? "录音"
+                        : "待核对") +
                   " " +
                   m.time +
                   "：" +

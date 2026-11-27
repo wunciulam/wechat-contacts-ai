@@ -49,6 +49,7 @@ export default function FollowupWorkspace({
   onDeleteTask,
   onSave,
   onImport,
+  onImportAudio,
   onEdit,
   renderCategories,
   onManageCategories,
@@ -59,6 +60,7 @@ export default function FollowupWorkspace({
   onDeleteTask:DeleteTask;
   onSave: BundleSave;
   onImport: (id?: string) => void;
+  onImportAudio: (id?: string) => void;
   onEdit: (c: Contact) => void;
   onManageCategories: () => void;
   onOpenAiSettings?:()=>void;
@@ -397,6 +399,9 @@ export default function FollowupWorkspace({
           actionButton={
             <>
               <Button size="sm" onClick={onOpenAiSettings}>AI 设置</Button>
+              <Button size="sm" onClick={() => onImportAudio()}>
+                导入录音
+              </Button>
               <Button size="sm" onClick={() => onImport()}>
                 导入聊天
               </Button>
@@ -616,6 +621,7 @@ export default function FollowupWorkspace({
             onEdit(selected);
           }}
           onImport={() => onImport(selected.id)}
+          onImportAudio={() => onImportAudio(selected.id)}
           onWrite={() => setManual(selected.id)}
           onResult={(task) => setResult({ contactId: selected.id, task })}
           onSchedule={(text, source) => scheduleFor(selected, text, source)}

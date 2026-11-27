@@ -16,6 +16,7 @@ export interface FollowupRules { unanswered: number; following: number; paused: 
 export interface ChatFollowup {
   transcript: string;
   messages?: ChatMessage[];
+  source?: 'chat' | 'audio' | 'mixed';
   note?: string;
   analysis?: {
     stage: string;

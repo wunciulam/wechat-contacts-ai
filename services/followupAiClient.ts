@@ -19,8 +19,12 @@ async function request(body: unknown, signal?: AbortSignal) {
 export async function summarizeDays(
   messages: ChatMessage[],
   signal?: AbortSignal,
+  options: { neutralSpeaker?: boolean } = {},
 ): Promise<Record<string, string>> {
-  const data = await request({ mode: "daily", messages }, signal);
+  const data = await request(
+    { mode: "daily", messages, neutralSpeaker: options.neutralSpeaker },
+    signal,
+  );
   if (!data?.summaries || typeof data.summaries !== "object")
     throw Error("梗概格式有误，请重新生成。");
   const dates = new Set(messages.map((m) => m.date));

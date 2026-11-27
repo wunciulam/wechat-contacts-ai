@@ -1,6 +1,7 @@
 import { revision, addDays } from '../services/followupDomain';
 import { chinaDate } from '../services/chatAnalysis';
 import {recognizeChatVision} from './chatVision';
+import {transcribeAudio} from './audioTranscription';
 import { runFollowupAi } from './followupAi';
 import {createDeepseekSettings} from './deepseekSettings';
 import {mergeCustomerProfile} from '../services/customerProfileMutation';
@@ -121,7 +122,8 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
         const url = new URL(req.url || '/', CHAT_PREVIEW_URL);
         const settingsRequest=url.pathname==='/api/ai-settings';
         const vision=url.pathname==='/api/chat-vision';
-        const analysis = vision || url.pathname === '/api/chat-followup' || url.pathname === '/api/followup-ai';
+        const audio=url.pathname==='/api/audio-transcribe';
+        const analysis = vision || audio || url.pathname === '/api/chat-followup' || url.pathname === '/api/followup-ai';
         if (!analysis && !settingsRequest && !url.pathname.startsWith('/rest/v1/')) return next();
         if (req.headers.host !== new URL(CHAT_PREVIEW_URL).host ||
           (req.headers.origin && req.headers.origin !== CHAT_PREVIEW_URL) ||
@@ -140,6 +142,7 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
             }
             if (!activeEnv.DEEPSEEK_API_KEY) return send(res, 503, { message: '尚未配置 DeepSeek Key。可以先保存对话。' });
             if(vision)return send(res,200,await recognizeChatVision(await readJson(req,4_000_000),activeEnv));
+            if(audio)return send(res,200,await transcribeAudio(await readJson(req,4_200_000),activeEnv));
             return send(res, 200, url.pathname === '/api/followup-ai' ? await runFollowupAi(await readJson(req), activeEnv) : await analyze(await readJson(req), activeEnv));
           }
           const kind = url.searchParams.get('data_type') || '';

@@ -142,6 +142,8 @@ function command(args) {
   await run("profile autosave, shared selection and original dialog", "autosave-components.js");
   await run("fixture reset", "setup.js");
   await run("global notices, category deletion and breathing motion", "global-notifications.js");
+  await run("fixture reset", "setup.js");
+  await run("recording import, segmentation and neutral summary", "audio-import.js");
   await run("component acceptance", "acceptance.js");
   fs.writeFileSync(
     path.join(out, "results.json"),

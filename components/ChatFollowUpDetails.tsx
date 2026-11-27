@@ -21,7 +21,7 @@ export default function ChatFollowUpDetails({ record }: { record: ProgressRecord
       <p className="mt-2 whitespace-pre-wrap break-words">{chat.note}</p>
     </details>}
     {chat.transcript && <details>
-      <summary className="cursor-pointer text-gray-600">查看原话</summary>
+      <summary className="cursor-pointer text-gray-600">{chat.source==='audio'?'查看录音原文':'查看原话'}</summary>
       <ol className="mt-2 space-y-1 whitespace-pre-wrap break-words">
         {transcriptLines(chat.transcript).map((line, index) => <li key={index} className={evidence.has(index + 1) ? 'border-l-2 border-gray-400 pl-2 font-medium' : 'pl-2'}>{line}</li>)}
       </ol>

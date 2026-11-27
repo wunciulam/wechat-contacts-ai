@@ -29,6 +29,7 @@ export default function CustomerDetailDialog({
   onClose,
   onEdit,
   onImport,
+  onImportAudio,
   onSave,
   onSaveProfile,
   onCreateCategory,
@@ -45,6 +46,7 @@ export default function CustomerDetailDialog({
   onClose: () => void;
   onEdit: () => void;
   onImport: () => void;
+  onImportAudio: () => void;
   onSave: BundleSave;
   onCreateCategory:(name:string)=>Promise<Category>;
   onSaveProfile: (input: Contact, expected: Contact) => Promise<Contact>;
@@ -215,6 +217,7 @@ export default function CustomerDetailDialog({
         }}
         onEdit={onEdit}
         onImport={onImport}
+        onImportAudio={onImportAudio}
         onHistoryEdit={record=>setHistoryAction({record,mode:"edit"})}
         onHistoryDelete={record=>setHistoryAction({record,mode:"delete"})}
         onWrite={() => setResult({})}

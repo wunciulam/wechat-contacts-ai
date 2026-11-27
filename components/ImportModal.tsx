@@ -69,6 +69,7 @@ interface ImportModalProps {
   onManagePolicies?: (contactId: string) => void;
   onClose: () => void;
   onImportChat?: (contactId: string) => void;
+  onImportAudio?: (contactId: string) => void;
   onSave: (contacts: NewContact[], requestId?: string) => Promise<void>;
   onPersistFollowup?: (
     contactId: string,
@@ -93,6 +94,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
   onPolicyImport,
   onClose,
   onImportChat,
+  onImportAudio,
   onSave,
   onPersistFollowup,
   onTableSave,
@@ -1429,6 +1431,18 @@ const ImportModal: React.FC<ImportModalProps> = ({
                         <Clock size={16} strokeWidth={2} /> 跟进历史
                       </div>
                       <div className="flex flex-wrap justify-end gap-2">
+                        {initialData && onImportAudio && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={historyBusy || profileBusy}
+                            onClick={() => {
+                              if (canLeave()) onImportAudio(initialData.id);
+                            }}
+                          >
+                            导入录音
+                          </Button>
+                        )}
                         {initialData && onImportChat && (
                           <Button
                             variant="secondary"

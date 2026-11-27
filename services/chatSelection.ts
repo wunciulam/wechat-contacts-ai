@@ -33,12 +33,14 @@ export function applyMarquee(
 export function summarySelection(
   messages: ChatMessage[],
   selected: Set<string>,
+  options: { allowUnknownSpeaker?: boolean } = {},
 ) {
   const picked = messages.filter((m) => selected.has(m.id));
   const ready = picked.filter(
     (m) =>
       isChatDate(m.date) &&
-      ["self", "customer"].includes(m.speaker) &&
+      (options.allowUnknownSpeaker ||
+        ["self", "customer"].includes(m.speaker)) &&
       Boolean(m.text.trim()),
   );
   return { picked, ready, skipped: picked.length - ready.length };
