@@ -1,5 +1,6 @@
 import type { Contact, ChatMessage } from "../types";
 import { validateAnalysis, revision } from "./followupDomain";
+import { normalizeAudioProfile } from "./audioProfile.ts";
 async function request(body: unknown, signal?: AbortSignal) {
   const response = await fetch("/api/followup-ai", {
     method: "POST",
@@ -37,6 +38,23 @@ export async function summarizeDays(
   return Object.fromEntries(
     [...dates].map((d) => [d, data.summaries[d].slice(0, 12000)]),
   );
+}
+
+export async function organizeAudioFollowup(
+  text: string,
+  date: string,
+  signal?: AbortSignal,
+) {
+  const data = await request(
+    { mode: "audio-followup", text, date },
+    signal,
+  );
+  if (typeof data?.summary !== "string" || !data.summary.trim())
+    throw Error("录音梗概未完整返回，请重试。");
+  return {
+    summary: data.summary,
+    profile: normalizeAudioProfile(data.profile),
+  };
 }
 export async function analyzeCustomer(contact: Contact, signal?: AbortSignal) {
   const data = await request(

@@ -94,3 +94,47 @@ test("missing key and incomplete JSON response fail without pretending successfu
     globalThis.fetch = original;
   }
 });
+
+test("audio organization separates explicit basics and neutral follow-up without redacting the request", async () => {
+  const original = globalThis.fetch;
+  let sent: any;
+  globalThis.fetch = async (_url, init) => {
+    sent = JSON.parse(String(init?.body));
+    return new Response(
+      JSON.stringify({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({
+                summary: "双方讨论医疗保障，并约定周五确认。",
+                profile: {
+                  phoneNumber: "13800000000",
+                  birthday: "1990-01-02",
+                  address: "深圳市福田区",
+                },
+              }),
+            },
+          },
+        ],
+      }),
+    );
+  };
+  try {
+    const result = await runFollowupAi(
+      {
+        mode: "audio-followup",
+        date: "2026-11-20",
+        text: "客户说手机号13800000000，生日1990年1月2日。医疗保障不够，周五确认。",
+      },
+      { DEEPSEEK_API_KEY: "fixture" },
+    );
+    assert.equal(result.summary, "双方讨论医疗保障，并约定周五确认。");
+    assert.equal(result.profile.phoneNumber, "13800000000");
+    assert.equal(result.profile.birthday, "1990-01-02");
+    assert.ok(String(sent.messages[1].content).includes("13800000000"));
+    assert.ok(!String(sent.messages[1].content).includes("[手机号]"));
+  } finally {
+    globalThis.fetch = original;
+  }
+});

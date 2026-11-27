@@ -1775,6 +1775,11 @@ const App: React.FC = () => {
           contacts={contacts}
           initialContactId={audioImport.contactId}
           onSave={saveAudioFollowup}
+          onSaveProfile={async (input, expected) => {
+            const saved = await saveCustomerProfile(input, expected);
+            acceptSavedFollowup(saved);
+            return saved;
+          }}
           onClose={() => closeAudioImport()}
         />
       )}

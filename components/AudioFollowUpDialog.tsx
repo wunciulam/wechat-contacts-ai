@@ -12,10 +12,18 @@ import {
   recordingSegmentPlan,
 } from "../services/audioImport";
 import { transcribeAudioSegment } from "../services/audioTranscriptionClient";
-import { summarizeDays } from "../services/followupAiClient";
+import { organizeAudioFollowup } from "../services/followupAiClient";
 import { importRecords, revision } from "../services/followupDomain";
 import { isChatDate } from "../services/chatAnalysis";
 import type { FollowupWrite } from "../services/followupMutation";
+import {
+  AUDIO_PROFILE_FIELDS,
+  AUDIO_PROFILE_LABELS,
+  buildAudioProfilePatch,
+  defaultAudioProfileSelection,
+  type AudioProfileCandidate,
+  type AudioProfileSelection,
+} from "../services/audioProfile";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import Button, { IconButton } from "./ui/Button";
 import Field from "./ui/Field";
@@ -37,12 +45,14 @@ export default function AudioFollowUpDialog({
   contacts,
   initialContactId,
   onSave,
+  onSaveProfile,
   onClose,
   onOpenAiSettings,
 }: {
   contacts: Contact[];
   initialContactId?: string;
   onSave: (id: string, writes: FollowupWrite[]) => Promise<void>;
+  onSaveProfile: (input: Contact, expected: Contact) => Promise<Contact>;
   onClose: () => void;
   onOpenAiSettings?: () => void;
 }) {
@@ -58,6 +68,10 @@ export default function AudioFollowUpDialog({
     [reviewed, setReviewed] = useState(false),
     [step, setStep] = useState<"review" | "summary">("review"),
     [summary, setSummary] = useState(""),
+    [profile, setProfile] = useState<AudioProfileCandidate>({}),
+    [profileSelection, setProfileSelection] = useState<AudioProfileSelection>(
+      () => defaultAudioProfileSelection({}),
+    ),
     [busy, setBusy] = useState(""),
     [progress, setProgress] = useState(""),
     [error, setError] = useState(""),
@@ -95,6 +109,12 @@ export default function AudioFollowUpDialog({
     allDone &&
     isChatDate(date) &&
     Boolean(transcript.trim());
+  const profileFields = AUDIO_PROFILE_FIELDS.filter(
+    (field) => Boolean(profile[field]?.trim()),
+  );
+  const profilePatch = contact
+    ? buildAudioProfilePatch(contact, profile, profileSelection)
+    : null;
   const message: ChatMessage = {
     id: "audio-transcript",
     date,
@@ -122,6 +142,8 @@ export default function AudioFollowUpDialog({
     setReviewed(false);
     setStep("review");
     setSummary("");
+    setProfile({});
+    setProfileSelection(defaultAudioProfileSelection({}));
     setError("");
     setManualOption(false);
     recordId.current = "";
@@ -245,6 +267,8 @@ export default function AudioFollowUpDialog({
   function changeDate(value: string) {
     setDate(value);
     setSummary("");
+    setProfile({});
+    setProfileSelection(defaultAudioProfileSelection({}));
     setStep("review");
     setError("");
   }
@@ -258,11 +282,16 @@ export default function AudioFollowUpDialog({
     operation.current = controller;
     summaryRevision.current = revision(contact);
     try {
-      const result = await summarizeDays([message], controller.signal, {
-        neutralSpeaker: true,
-      });
-      if (!result[date]?.trim()) throw Error("有日期未生成梗概，请重试。");
-      setSummary(result[date]);
+      const result = await organizeAudioFollowup(
+        transcript,
+        date,
+        controller.signal,
+      );
+      setSummary(result.summary);
+      setProfile(result.profile);
+      setProfileSelection(
+        defaultAudioProfileSelection(result.profile, contact),
+      );
       setStep("summary");
     } catch (nextError) {
       setError(
@@ -283,18 +312,30 @@ export default function AudioFollowUpDialog({
     if (!summaryRevision.current && contact)
       summaryRevision.current = revision(contact);
     setSummary(transcript);
+    setProfile({});
+    setProfileSelection(defaultAudioProfileSelection({}));
     setStep("summary");
     setError("");
   }
 
   async function save() {
     if (!contact || running.current) return;
+    let profileSaved = false;
     try {
       if (summaryRevision.current !== revision(contact))
         throw Error("梗概生成后记录有变化，请返回重新生成。");
       if (!isChatDate(date) || !transcript.trim())
         throw Error("请确认录音日期和原文。");
       if (!summary.trim()) throw Error("请填写每日梗概。");
+      const profilePatch = buildAudioProfilePatch(
+        contact,
+        profile,
+        profileSelection,
+      );
+      if (profilePatch) {
+        await onSaveProfile(profilePatch, contact);
+        profileSaved = true;
+      }
       if (!recordId.current) recordId.current = "audio:" + crypto.randomUUID();
       const writes = importRecords(
         contact,
@@ -313,10 +354,12 @@ export default function AudioFollowUpDialog({
       setError("");
       await onSave(contact.id, writes);
     } catch (nextError) {
-      setError(
+      const message =
         nextError instanceof Error
           ? nextError.message
-          : "保存失败，草稿已保留。",
+          : "保存失败，草稿已保留。";
+      setError(
+        profileSaved ? `客户资料已保存；${message}` : message,
       );
     } finally {
       running.current = false;
@@ -397,6 +440,8 @@ export default function AudioFollowUpDialog({
                       setTranscript("");
                       setReviewed(false);
                       setSummary("");
+                      setProfile({});
+                      setProfileSelection(defaultAudioProfileSelection({}));
                       setStep("review");
                       setError("");
                       setManualOption(false);
@@ -504,6 +549,54 @@ export default function AudioFollowUpDialog({
               </>
             ) : (
               <>
+                {profileFields.length > 0 && contact && (
+                  <section className="audio-profile-section">
+                    <h3 className="text-sm font-semibold">客户资料</h3>
+                    <div className="audio-profile-fields">
+                      {profileFields.map((field) => {
+                        const value = profile[field] || "";
+                        const existing = String(contact[field] || "").trim();
+                        const conflict = Boolean(existing && existing !== value);
+                        return (
+                          <div className="audio-profile-row" key={field}>
+                            <label className="audio-profile-check">
+                              <input
+                                type="checkbox"
+                                aria-label={"写入" + AUDIO_PROFILE_LABELS[field]}
+                                checked={profileSelection[field]}
+                                onChange={(event) =>
+                                  setProfileSelection((current) => ({
+                                    ...current,
+                                    [field]: event.target.checked,
+                                  }))
+                                }
+                              />
+                              <span>{AUDIO_PROFILE_LABELS[field]}</span>
+                            </label>
+                            <Input
+                              type={field === "birthday" ? "date" : "text"}
+                              aria-label={
+                                "录音中的" + AUDIO_PROFILE_LABELS[field]
+                              }
+                              value={value}
+                              onChange={(event) =>
+                                setProfile((current) => ({
+                                  ...current,
+                                  [field]: event.target.value,
+                                }))
+                              }
+                            />
+                            {conflict && (
+                              <small className="audio-profile-existing">
+                                现有：{existing}
+                              </small>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold">每日梗概</h3>
                   <Button
@@ -515,6 +608,8 @@ export default function AudioFollowUpDialog({
                         )
                       ) {
                         setSummary("");
+                        setProfile({});
+                        setProfileSelection(defaultAudioProfileSelection({}));
                         setStep("review");
                       }
                     }}
@@ -577,7 +672,11 @@ export default function AudioFollowUpDialog({
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-gray-500">
-                {step === "summary" ? "覆盖 1 天" : ""}
+                {step === "summary"
+                  ? profilePatch
+                    ? "客户资料 + 覆盖 1 天"
+                    : "覆盖 1 天"
+                  : ""}
               </div>
               <div className="flex gap-2">
                 {step === "summary" ? (
@@ -590,7 +689,7 @@ export default function AudioFollowUpDialog({
                       disabled={Boolean(busy) || !summary.trim()}
                       onClick={save}
                     >
-                      保存 1 天梗概
+                      {profilePatch ? "保存资料和梗概" : "保存 1 天梗概"}
                     </Button>
                   </>
                 ) : (

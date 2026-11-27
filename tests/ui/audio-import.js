@@ -50,7 +50,7 @@ async (page) => {
     completedSegments.add(body.segmentIndex);
     const text =
       body.segmentIndex === 1
-        ? "客户说现有医疗保障不够。"
+        ? "客户说手机号13800000000，生日1990年1月2日，住在深圳市福田区。现有医疗保障不够。"
         : body.segmentIndex === 2
           ? "我回应会整理两版方案。"
           : "双方约定周五下午确认。";
@@ -62,12 +62,18 @@ async (page) => {
     summaryRequest = route.request().postDataJSON();
     return route.fulfill({
       json: {
-        summaries: {
-          "2026-11-20": "双方讨论现有医疗保障，并约定整理两版方案后于周五确认。",
+        summary: "双方讨论现有医疗保障，并约定整理两版方案后于周五确认。",
+        profile: {
+          phoneNumber: "13800000000",
+          birthday: "1990-01-02",
+          address: "深圳市福田区",
         },
       },
     });
   });
+  state.contacts[0].phoneNumber = "13900000000";
+  await page.reload();
+  await page.getByRole("heading", { name: "示例客户", exact: true }).click();
   await customer.getByRole("tab", { name: "跟进", exact: true }).click();
   await customer.getByRole("button", { name: "导入录音", exact: true }).click();
   await dialog.waitFor();
@@ -82,7 +88,7 @@ async (page) => {
     .waitFor({ timeout: 30000 });
   if (
     !(await dialog.getByLabel("录音原文", { exact: true }).inputValue()).includes(
-      "客户说现有医疗保障不够",
+      "现有医疗保障不够",
     )
   )
     throw Error("completed audio segment was lost after a later failure");
@@ -129,10 +135,24 @@ async (page) => {
   const summary = dialog.getByLabel("2026-11-20每日梗概");
   await summary.waitFor({ timeout: 30000 });
   if (
-    summaryRequest?.neutralSpeaker !== true ||
-    summaryRequest?.messages?.[0]?.speaker !== "unknown"
+    summaryRequest?.mode !== "audio-followup" ||
+    !String(summaryRequest?.text || "").includes("13800000000") ||
+    summaryRequest?.date !== "2026-11-20"
   )
-    throw Error("audio summary did not preserve neutral speaker handling");
+    throw Error("audio organization did not receive the exact transcript");
+  const phoneChoice = dialog.getByLabel("写入手机号");
+  if (await phoneChoice.isChecked())
+    throw Error("conflicting existing phone was selected by default");
+  await dialog.getByText("现有：13900000000", { exact: true }).waitFor();
+  if (!(await dialog.getByLabel("写入生日").isChecked()))
+    throw Error("empty birthday was not selected");
+  if (!(await dialog.getByLabel("写入地址").isChecked()))
+    throw Error("empty address was not selected");
+  await phoneChoice.check();
+  if (
+    (await dialog.getByLabel("录音中的手机号").inputValue()) !== "13800000000"
+  )
+    throw Error("extracted phone was not editable");
   await page.screenshot({
     timeout: 30000,
     path: "output/ui-regression/audio-summary-desktop.png",
@@ -143,21 +163,36 @@ async (page) => {
     path: "output/ui-regression/audio-summary-mobile.png",
   });
   const saveBox = await dialog
-    .getByRole("button", { name: "保存 1 天梗概" })
+    .getByRole("button", { name: "保存资料和梗概" })
     .boundingBox();
   if (!saveBox || saveBox.y + saveBox.height > 844)
     throw Error("audio save action is not reachable on mobile");
-  state.fail = true;
-  await dialog.getByRole("button", { name: "保存 1 天梗概" }).click();
+  state.profileFail = true;
+  await dialog.getByRole("button", { name: "保存资料和梗概" }).click();
   await dialog
     .getByRole("alert")
-    .filter({ hasText: "测试保存失败" })
+    .filter({ hasText: "客户资料已在另一页面修改" })
     .waitFor();
   if (!(await summary.inputValue()).includes("医疗保障"))
     throw Error("summary draft was lost on save failure");
+  if (state.contacts[0].phoneNumber !== "13900000000")
+    throw Error("failed profile save changed the existing phone");
+  state.profileFail = false;
+  state.fail = true;
+  await dialog.getByRole("button", { name: "保存资料和梗概" }).click();
+  await dialog
+    .getByRole("alert")
+    .filter({ hasText: "客户资料已保存；测试保存失败" })
+    .waitFor();
   state.fail = false;
   await dialog.getByRole("button", { name: "保存 1 天梗概" }).click();
   await dialog.waitFor({ state: "hidden" });
+  if (
+    state.contacts[0].phoneNumber !== "13800000000" ||
+    state.contacts[0].birthday !== "1990-01-02" ||
+    state.contacts[0].address !== "深圳市福田区"
+  )
+    throw Error("separated audio basics were not saved to the customer profile");
   const record = state.contacts[0].progressHistory.find(
     (item) => item.chat?.source === "audio",
   );
@@ -190,6 +225,8 @@ async (page) => {
     segmentCount: completedSegments.size,
     retryWithoutRedo: true,
     neutralSummary: true,
+    separatedProfile: true,
+    profileRetry: true,
     saveFailureRetained: true,
     archivedTextOnly: true,
     mobile: true,

@@ -299,6 +299,8 @@
       "segmentCount": 3,
       "retryWithoutRedo": true,
       "neutralSummary": true,
+      "separatedProfile": true,
+      "profileRetry": true,
       "saveFailureRetained": true,
       "archivedTextOnly": true,
       "mobile": true
