@@ -1,0 +1,34 @@
+{
+  "deploymentId": "dpl_36f3K1MYyZnmtgkfs5xBCL6KiDi9",
+  "deploymentUrl": "https://insurance-d3pl951rv-lamwunciu-2597s-projects.vercel.app",
+  "status": "READY",
+  "assets": {
+    "main": "assets/main-BPS1ZKFG.js",
+    "index": "assets/index-IU2RWmQ2.js",
+    "css": "assets/index-BnnJrYkE.css",
+    "upload": "assets/upload-DPLdr6Rg.js"
+  },
+  "protectedBrowserChecks": {
+    "chatFollowup": {
+      "passed": true,
+      "visionOCR": true,
+      "dailyMerge": true,
+      "desktopMobile": true,
+      "saveFailure": true
+    },
+    "audioImport": {
+      "passed": true,
+      "upload": true,
+      "retryWithoutRedo": true,
+      "neutralSummary": true,
+      "mobile": true
+    },
+    "profileScroll": {
+      "passed": true,
+      "wheelScrolled": true,
+      "profileBottomReachable": true,
+      "collapsibleHistory": true,
+      "mobile": true
+    }
+  }
+}

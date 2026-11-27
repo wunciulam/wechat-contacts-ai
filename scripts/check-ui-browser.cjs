@@ -73,6 +73,13 @@ function command(args) {
     base = "http://127.0.0.1:" + server.address().port;
   }
   const config = path.join(out, "cli.config.json");
+  const contextOptions = process.env.VERCEL_OIDC_TOKEN
+    ? {
+        extraHTTPHeaders: {
+          "x-vercel-trusted-oidc-idp-token": process.env.VERCEL_OIDC_TOKEN,
+        },
+      }
+    : undefined;
   fs.writeFileSync(
     config,
     JSON.stringify({
@@ -83,6 +90,7 @@ function command(args) {
           channel: process.env.CI ? "chromium" : "chrome",
           headless: true,
         },
+        ...(contextOptions ? { contextOptions } : {}),
       },
       outputDir: out,
       outputMode: "file",
@@ -161,5 +169,6 @@ function command(args) {
   })
   .finally(async () => {
     await command(["close"]).catch(() => {});
+    fs.rmSync(path.join(out, "cli.config.json"), { force: true });
     server?.close();
   });

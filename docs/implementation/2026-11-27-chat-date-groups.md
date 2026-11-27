@@ -17,6 +17,7 @@
 - 桌面检查尺寸：1304×880；手机检查尺寸：390×844。
 - `VITE_APP_ID=app_yp9dq7mofjm npm run check:release` 通过：106 项业务测试、91 个界面文件零违规、生产构建和 38 个浏览器流程全部通过。
 - 截图证据：`output/ui-regression/chat-review-desktop.png`、`chat-date-groups-desktop.png`、`chat-date-groups-mobile.png`、`chat-date-calendar-mobile.png`、`chat-summary-desktop.png`、`chat-summary-mobile.png`、`chat-save-failed-mobile.png`。
+- 预发布部署 `dpl_36f3K1MYyZnmtgkfs5xBCL6KiDi9` 状态 READY；带 Vercel 访问保护的真实浏览器回归通过聊天日期分组、录音导入与资料页滚动。证据：`docs/implementation/2026-11-27-chat-date-groups-preview-results.json`。
 
 ## 文案
 
