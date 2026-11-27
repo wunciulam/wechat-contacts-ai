@@ -544,6 +544,11 @@ select.input { padding-right: 32px; }
   .chat-empty {font-size:14px;color:#737373;padding:48px 0;text-align:center;}
   .chat-day {display:flex;flex-direction:column;gap:14px;}
   .chat-day-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:#737373;}
+  .chat-day-date {display:flex;align-items:center;gap:4px;min-width:0;}
+  .chat-day-date time {font-weight:500;color:#404040;}
+  .chat-date-inferred {color:#b45309;}
+  .chat-day-date .ui-date-field {opacity:0;transition:opacity .12s ease;}
+  .chat-day:hover .chat-day-date .ui-date-field,.chat-day-date .ui-date-field:focus-within,.chat-date-unknown .chat-day-date .ui-date-field {opacity:1;}
   .chat-date-unknown {border:1px dashed #d4d4d4;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:14px;}
   .chat-message {display:flex;align-items:flex-start;gap:10px;}
   .chat-message>input {margin-top:12px;}
@@ -611,6 +616,7 @@ select.input { padding-right: 32px; }
     .chat-summary-grid .chat-sources {max-height:220px;}
     .audio-summary-grid .audio-sources {display:none;}
     .chat-review {max-height:none;padding:16px;}
+    .chat-day-date .ui-date-field {opacity:1;}
     .chat-import-dialog .chat-import-grid {min-height:420px;}
     .chat-import-dialog fieldset>.px-5 {padding-left:16px;padding-right:16px;}
     .audio-import-dialog fieldset>.px-5 {padding-left:16px;padding-right:16px;}

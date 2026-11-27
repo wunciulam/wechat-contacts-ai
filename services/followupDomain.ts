@@ -264,7 +264,20 @@ export function groupMessages(messages: ChatMessage[]) {
     rows.push(m);
     groups.set(m.date, rows);
   }
-  return [...groups].sort(([a], [b]) => b.localeCompare(a));
+  return [...groups]
+    .sort(([a], [b]) =>
+      !a && b ? 1 : a && !b ? -1 : a.localeCompare(b),
+    )
+    .map(([date, rows]) => [
+      date,
+      rows
+        .map((row, index) => ({ row, index }))
+        .sort((a, b) => {
+          if (!a.row.time || !b.row.time) return a.index - b.index;
+          return a.row.time.localeCompare(b.row.time) || a.index - b.index;
+        })
+        .map(({ row }) => row),
+    ]) as [string, ChatMessage[]][];
 }
 export function dailyDraft(messages: ChatMessage[]) {
   return messages

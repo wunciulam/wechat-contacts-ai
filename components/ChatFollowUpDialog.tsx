@@ -13,7 +13,12 @@ import { summarizeDays } from "../services/followupAiClient";
 import type { FollowupWrite } from "../services/followupMutation";
 import { recognizeChatImage } from "../services/chatVisionClient";
 import {mergeVisionPages} from "../services/chatVision";
-import { isChatDate } from "../services/chatAnalysis";
+import { chinaDate, isChatDate } from "../services/chatAnalysis";
+import {
+  assignChatDate,
+  inferChatTimeline,
+  shiftChatDateGroups,
+} from "../services/chatTimeline";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import Button, { IconButton } from "./ui/Button";
 import Input, { Textarea } from "./ui/Input";
@@ -100,6 +105,15 @@ export default function ChatFollowUpDialog({
     });
     setSummaries({});
   }
+  function changeGroupDate(date: string, next: string, rows: ChatMessage[]) {
+    if (!isChatDate(next) || next === date) return;
+    setMessages((current) =>
+      date
+        ? shiftChatDateGroups(current, date, next)
+        : assignChatDate(current, new Set(rows.map((m) => m.id)), next),
+    );
+    setSummaries({});
+  }
   async function recognize(incoming:File[],only?:File){
     if(busyRef.current)return;busyRef.current=true;setBusy('ocr');setError('');
     const ctl=new AbortController();operation.current=ctl;const failed=new Map<File,string>(errorsRef.current);
@@ -111,7 +125,7 @@ export default function ChatFollowUpDialog({
       }
       ctl.signal.throwIfAborted();
       const previous=new Map(messageRef.current.map(m=>[m.id,m]));
-      const rows=mergeVisionPages(incoming.map((file,source)=>(visionCache.current.get(file)||[]).map(m=>({...(previous.get(m.id)||m),source}))));
+      const rows=inferChatTimeline(mergeVisionPages(incoming.map((file,source)=>(visionCache.current.get(file)||[]).map(m=>({...(previous.get(m.id)||m),source})))),chinaDate());
       setMessages(rows);setSelected(new Set(rows.filter(m=>!previous.has(m.id)||selectionRef.current.has(m.id)).map(m=>m.id)));setSummaries({});setManualOption(false);
       const visibleErrors=new Map([...failed].filter(([file])=>incoming.includes(file)));setFileErrors(visibleErrors);
       if(visibleErrors.size)setError(`${visibleErrors.size} 张截图识别失败，可在截图旁重试。已识别的内容已保留。`);
@@ -231,12 +245,6 @@ export default function ChatFollowUpDialog({
                 <option value="self">我</option>
                 <option value="unknown">待核对</option>
               </Select>
-              <Input
-                type="date"
-                aria-label="消息日期"
-                value={m.date}
-                onChange={(e) => patch(m.id, { date: e.target.value })}
-              />
               <Textarea
                 aria-label="消息原文"
                 rows={2}
@@ -449,39 +457,45 @@ export default function ChatFollowUpDialog({
                     添加或粘贴聊天截图
                   </div>
                 )}
-                {grouped.map(([d, rows]) => (
-                  <section
-                    key={d || "unknown"}
-                    className={!d ? "chat-date-unknown" : "chat-day"}
-                  >
-                    <div className="chat-day-heading">
-                      <span>{d || "日期待确认"}</span>
-                      {!d && (
-                        <div className="w-44">
+                {grouped.map(([d, rows]) => {
+                  const inferred =
+                    Boolean(d) && rows.every((message) => message.dateInferred);
+                  return (
+                    <section
+                      key={d || "unknown"}
+                      className={!d ? "chat-date-unknown" : "chat-day"}
+                      data-chat-day-date={d}
+                    >
+                      <div className="chat-day-heading">
+                        <div className="chat-day-date">
+                          <time dateTime={d || undefined}>
+                            {d || "日期待确认"}
+                          </time>
+                          {inferred && (
+                            <span className="chat-date-inferred">日期推断</span>
+                          )}
                           <Input
                             type="date"
-                            aria-label="补充消息日期"
-                            value=""
-                            onChange={(e) => {
-                              if (isChatDate(e.target.value)) {
-                                const ids = new Set(rows.map((m) => m.id));
-                                setMessages((v) =>
-                                  v.map((m) =>
-                                    ids.has(m.id)
-                                      ? { ...m, date: e.target.value }
-                                      : m,
-                                  ),
-                                );
-                                setSummaries({});
-                              }
-                            }}
+                            appearance="date-icon"
+                            aria-label={
+                              d ? `修改 ${d} 的日期` : "补充消息日期"
+                            }
+                            title={
+                              d
+                                ? "修改后，后面的日期按原间隔顺延"
+                                : undefined
+                            }
+                            value={d}
+                            onChange={(e) =>
+                              changeGroupDate(d, e.target.value, rows)
+                            }
                           />
                         </div>
-                      )}
-                    </div>
-                    {rows.map(reviewMessage)}
-                  </section>
-                ))}
+                      </div>
+                      {rows.map(reviewMessage)}
+                    </section>
+                  );
+                })}
               </>
             ) : (
               <>
@@ -537,7 +551,7 @@ export default function ChatFollowUpDialog({
           {error && (
             <p role="alert" className="mb-2 text-sm text-danger-600">
               {error}
-              {onOpenAiSettings&&<Button variant="text" onClick={onOpenAiSettings}>AI 设置</Button>}
+              {onOpenAiSettings&&<Button variant="text" className="ml-2" onClick={onOpenAiSettings}>AI 设置</Button>}
             </p>
           )}
           {busy && (

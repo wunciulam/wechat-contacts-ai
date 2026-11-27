@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-27",
+  "baseProductionAssets": {
+    "main": "assets/main-BetFRuwf.js",
+    "index": "assets/index-qVQlBW7l.js",
+    "css": "assets/index-AM1KCGHr.css"
+  },
+  "releaseChecks": {
+    "businessTests": 106,
+    "businessFailures": 0,
+    "uiFiles": 91,
+    "uiViolations": 0,
+    "build": true,
+    "browserScenarios": 38,
+    "browserPassed": true
+  },
+  "chatDateGroups": {
+    "datesInferred": [
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22"
+    ],
+    "latestDateAtBottom": true,
+    "afterEditingMiddleDate": [
+      "2026-11-20",
+      "2026-11-23",
+      "2026-11-24"
+    ],
+    "suffixShiftPreservedInterval": true,
+    "desktopAndMobile": true,
+    "mobileDateTargetMinimumPx": 44,
+    "fixedFooter": true,
+    "saveFailureRetainedDraft": true
+  },
+  "screenshots": [
+    "output/ui-regression/chat-review-desktop.png",
+    "output/ui-regression/chat-date-groups-desktop.png",
+    "output/ui-regression/chat-date-groups-mobile.png",
+    "output/ui-regression/chat-date-calendar-mobile.png",
+    "output/ui-regression/chat-summary-desktop.png",
+    "output/ui-regression/chat-summary-mobile.png",
+    "output/ui-regression/chat-save-failed-mobile.png"
+  ]
+}

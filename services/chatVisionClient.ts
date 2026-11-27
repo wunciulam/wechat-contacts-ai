@@ -1,5 +1,7 @@
 import type {ChatMessage} from '../types';
 import {validateVisionBubbles,mergeLocatedBubbles,type VisionTile,type LocatedBubble} from './chatVision';
+import {chinaDate,isChatDate} from './chatAnalysis';
+import {inferChatTimeline} from './chatTimeline';
 export async function recognizeChatImage(file:File,onProgress:(message:string)=>void,signal:AbortSignal):Promise<ChatMessage[]>{
  let image:ImageBitmap;try{image=await createImageBitmap(file);}catch{throw Error('无法打开这张截图，请换成PNG或JPEG后重试。');}
  const tiles:VisionTile[]=[];
@@ -23,11 +25,12 @@ export async function recognizeChatImage(file:File,onProgress:(message:string)=>
  for(let start=0;start<tiles.length;){signal.throwIfAborted();let end=start;let bytes=100;
   while(end<tiles.length&&end-start<4&&bytes+tiles[end].dataUrl.length<3800000){bytes+=tiles[end].dataUrl.length;end++;}
   if(end===start)throw Error('这段截图文件过大，请改用较小截图。');const images=tiles.slice(start,end);onProgress(`正在识别截图分段 ${start+1}–${end} / ${tiles.length}…`);
-  const response=await fetch('/api/chat-vision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appId:import.meta.env.VITE_APP_ID,images,contextDate:rows.at(-1)?.date||''}),signal:AbortSignal.any([signal,AbortSignal.timeout(130000)])});
+  const contextDate=[...inferChatTimeline(rows,chinaDate())].reverse().find(m=>isChatDate(m.date))?.date||'';
+  const response=await fetch('/api/chat-vision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appId:import.meta.env.VITE_APP_ID,images,contextDate}),signal:AbortSignal.any([signal,AbortSignal.timeout(130000)])});
   const data=await response.json().catch(()=>null);if(!response.ok)throw Error(data?.message||'截图识别失败，请重试。');
   const incoming=validateVisionBubbles(data,images.length).map(m=>({...m,segmentTop:images[m.image].top,top:images[m.image].top+m.box[1]*images[m.image].height/1000,bottom:images[m.image].top+m.box[3]*images[m.image].height/1000}));rows=mergeLocatedBubbles(rows,incoming);
   if(end===tiles.length)break;start=end-1;
  }
  if(!rows.length)throw Error('未识别到聊天气泡，请核对截图内容或改用清晰截图。');
- return rows.map(m=>({id:crypto.randomUUID(),date:m.date,time:m.time,speaker:m.speaker,text:m.text,reviewRequired:m.reviewRequired||m.continuesBefore||m.continuesAfter,dateLabel:m.dateLabel}));
+ return inferChatTimeline(rows.map(m=>({id:crypto.randomUUID(),date:m.date,time:m.time,speaker:m.speaker,text:m.text,reviewRequired:m.reviewRequired||m.continuesBefore||m.continuesAfter,dateLabel:m.dateLabel})),chinaDate());
 }
