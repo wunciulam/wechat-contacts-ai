@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-27",
+  "status": "已上线，视觉待验收",
+  "productionUrl": "https://insurance-rose-seven.vercel.app/",
+  "deployment": {
+    "id": "dpl_Hatp4BfHf1cfhBVyqmiob56Ko2LN",
+    "url": "https://insurance-142ub67t5-lamwunciu-2597s-projects.vercel.app",
+    "target": "production",
+    "ready": true
+  },
+  "assets": {
+    "main": "assets/main-BetFRuwf.js",
+    "index": "assets/index-qVQlBW7l.js",
+    "css": "assets/index-AM1KCGHr.css"
+  },
+  "api": {
+    "followupConfigured": true,
+    "aiSettingsConfigured": true,
+    "audioTranscribeColdStart": "录音分段为空，请重新处理。"
+  },
+  "productionBrowserChecks": {
+    "profileWheelScrolling": true,
+    "profileBottomReachable": true,
+    "longHistoryCollapse": true,
+    "pastedChatScreenshot": true,
+    "audioImportAndProfileSeparation": true
+  },
+  "releaseChecks": {
+    "businessTests": 101,
+    "uiFiles": 90,
+    "uiViolations": 0,
+    "build": true,
+    "localBrowserRegression": true
+  }
+}

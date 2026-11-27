@@ -1,6 +1,8 @@
 # 录音导入跟进验收
 
-开发分支：`codex/audio-followup-import`，工作树 `.worktrees/audio-followup-import`。基于当前已上线跟进能力所在的 `codex/release-followup-20261125` 创建；未修改发布分支，未发布线上，未写入真实客户数据。
+开发分支：`codex/audio-followup-import`，工作树 `.worktrees/audio-followup-import`。基于当前已上线跟进能力所在的 `codex/release-followup-20261125` 创建；未修改发布分支，未写入真实客户数据。
+
+> 当前发布状态已更新：2026-11-27 已部署到正式域名，详见项目根目录《线上正式版说明.md》。状态为“已上线，视觉待验收”。
 
 ## 已实现
 
