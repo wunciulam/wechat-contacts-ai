@@ -25,5 +25,9 @@
 - `VITE_APP_ID=app_yp9dq7mofjm npm run build`：通过。
 - `npm run check:ui:browser`：全部 fixture 流程通过，包括日期分组、批量顺延、每日梗概、AI 提供商切换、20 张上限、录音导入和保存失败恢复。
 - 视觉截图位于 `output/ui-regression/`，已检查桌面 1304×880 和手机 390×844 的设置、超限提示、梗概编辑与固定底栏。
+- 使用线上相同数据空间 `app_yp9dq7mofjm` 重建预览 `dpl_FN1YDgSapXrktwBKxrSF3Ft9KKPp`，完整浏览器回归通过。
+- 从已验证预览提升生成正式部署 `dpl_7LGap7iPTY8LW6gpCygVwT7RE1F4`，状态 READY，正式域名已切换并通过完整浏览器回归。
+- 正式域名 `https://insurance-rose-seven.vercel.app/api/ai-settings` 返回 `editable: true`、`storage: "device"`，提供 DeepSeek 与 MiniMax 切换且不包含任何 API Key。
+- 正式域名当前资源为 `main-CFE9aLTi.js`、`index-CDwXiqKS.js`、`index-c6oYr7DM.css`、`upload-D8hsMyg9.js`。
 
 当前环境没有真实 MiniMax 订阅 Key，因此 MiniMax 的三类接口只完成模拟请求和错误处理验证，未声称真实账号联调成功。
