@@ -1,3 +1,8 @@
+import {
+  minimaxSpeechUrl,
+  resolveAiProvider,
+} from "./aiProvider.ts";
+
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 const MAX_AUDIO_MS = 120000;
 const VALID_RATES = new Set([8000, 16000, 22050, 24000, 32000, 44100, 48000]);
@@ -56,8 +61,7 @@ function audioBuffer(input: unknown) {
 }
 
 export async function transcribeAudio(input: any, env: Record<string, string | undefined>) {
-  if (!env.DEEPSEEK_API_KEY)
-    throw Error("尚未配置 DeepSeek，请先打开 AI 设置。");
+  const provider = resolveAiProvider(env, input?.provider);
   const bytes = audioBuffer(input?.audio);
   const meta = validateWav(bytes);
   const form = new FormData();
@@ -66,24 +70,34 @@ export async function transcribeAudio(input: any, env: Record<string, string | u
     new Blob([bytes], { type: "audio/wav" }),
     `followup-${input?.segmentIndex || 1}.wav`,
   );
-  const response = await fetch("https://api.deepseek.com/v1/tools/asr", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.DEEPSEEK_API_KEY}` },
-    body: form,
-    signal: AbortSignal.timeout(140000),
-  });
+  if (provider.id === "minimax")
+    form.append("model", "asr-1.0");
+  const response = await fetch(
+    provider.id === "minimax"
+      ? minimaxSpeechUrl(provider.region || "global")
+      : "https://api.deepseek.com/v1/tools/asr",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${provider.key}` },
+      body: form,
+      signal: AbortSignal.timeout(140000),
+    },
+  );
   if (!response.ok) {
+    const label = provider.id === "minimax" ? "MiniMax" : "DeepSeek";
     throw Error(
       response.status === 400
         ? "录音格式无效，请重新处理。"
         : response.status === 401
-          ? "DeepSeek Key 无效，请检查 AI 设置。"
+          ? provider.id === "minimax"
+            ? "MiniMax Key 无效或接口地区不匹配，请检查 AI 设置。"
+            : "DeepSeek Key 无效，请检查 AI 设置。"
           : response.status === 402
-            ? "DeepSeek 余额不足，请充值后重试。"
+            ? `${label} 额度不足，请检查订阅或余额。`
             : response.status === 413
               ? "录音分段过大，请重新处理。"
               : response.status === 429
-                ? "转录请求较多，请稍后重试。"
+                ? `${label} 请求较多，请稍后重试。`
                 : response.status === 503 || response.status === 504
                   ? "语音转录服务繁忙，请稍后重试。"
                   : "录音转录失败，请重试。",
@@ -94,8 +108,11 @@ export async function transcribeAudio(input: any, env: Record<string, string | u
     throw Error("这一段没有识别到文字，请检查录音后重试。");
   return {
     text: data.text.trim(),
-    durationMs: Number.isFinite(data.duration_ms)
-      ? Math.round(data.duration_ms)
-      : meta.durationMs,
+    durationMs:
+      provider.id === "minimax" && Number.isFinite(data.duration)
+        ? Math.round(data.duration * 1000)
+        : Number.isFinite(data.duration_ms)
+          ? Math.round(data.duration_ms)
+          : meta.durationMs,
   };
 }

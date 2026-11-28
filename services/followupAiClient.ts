@@ -1,12 +1,14 @@
 import type { Contact, ChatMessage } from "../types";
 import { validateAnalysis, revision } from "./followupDomain";
 import { normalizeAudioProfile } from "./audioProfile.ts";
+import { selectedAiProvider } from "./aiProvider.ts";
 async function request(body: unknown, signal?: AbortSignal) {
   const response = await fetch("/api/followup-ai", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       appId: import.meta.env.VITE_APP_ID,
+      provider: selectedAiProvider(),
       ...(body as object),
     }),
     signal: signal

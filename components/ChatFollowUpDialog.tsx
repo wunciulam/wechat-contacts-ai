@@ -27,6 +27,7 @@ import Field from "./ui/Field";
 import ChatScreenshotViewer from "./ChatScreenshotViewer";
 import useChatMarquee from "./useChatMarquee";
 import {summarySelection} from "../services/chatSelection";
+import {appendChatImages,MAX_CHAT_IMAGES} from "../services/chatImageBatch";
 function Screenshot({ file }: { file: File }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
@@ -61,6 +62,7 @@ export default function ChatFollowUpDialog({
     [zoomFile,setZoomFile]=useState<File|null>(null);
   const [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
+    [fileNotice, setFileNotice] = useState(""),
     [progress, setProgress] = useState(""),
     [confirmClose, setConfirmClose] = useState(false),
     [manualOption, setManualOption] = useState(false);
@@ -118,11 +120,23 @@ export default function ChatFollowUpDialog({
     if(busyRef.current)return;busyRef.current=true;setBusy('ocr');setError('');
     const ctl=new AbortController();operation.current=ctl;const failed=new Map<File,string>(errorsRef.current);
     try{
-      for(const [i,file]of incoming.entries()){
-        if(visionCache.current.has(file)||(only&&file!==only))continue;
-        try{const rows=await recognizeChatImage(file,p=>setProgress(`第 ${i+1} / ${incoming.length} 张：${p}`),ctl.signal);visionCache.current.set(file,rows);failed.delete(file);}
-        catch(e){if(ctl.signal.aborted)return;failed.set(file,e instanceof Error?e.message:'这张截图识别失败，请重试。');}
+      const queue=incoming.map((file,index)=>({file,index})).filter(({file})=>!visionCache.current.has(file)&&(!only||file===only));
+      let cursor=0,finished=0;
+      async function worker(){
+        while(cursor<queue.length){
+          const item=queue[cursor++];
+          if(!item)break;
+          const {file,index}=item;
+          try{
+            const rows=await recognizeChatImage(file,p=>setProgress(`已完成 ${finished} / ${incoming.length} 张；第 ${index+1} 张：${p}`),ctl.signal);
+            visionCache.current.set(file,rows);failed.delete(file);
+          }catch(e){
+            if(ctl.signal.aborted)return;
+            failed.set(file,e instanceof Error?e.message:'这张截图识别失败，请重试。');
+          }finally{finished++;setProgress(`已完成 ${finished} / ${incoming.length} 张`);}
+        }
       }
+      await Promise.all(Array.from({length:Math.min(3,queue.length)},()=>worker()));
       ctl.signal.throwIfAborted();
       const previous=new Map(messageRef.current.map(m=>[m.id,m]));
       const rows=inferChatTimeline(mergeVisionPages(incoming.map((file,source)=>(visionCache.current.get(file)||[]).map(m=>({...(previous.get(m.id)||m),source})))),chinaDate());
@@ -137,9 +151,13 @@ export default function ChatFollowUpDialog({
         /^image\/(png|jpeg|webp|bmp|gif)$/.test(f.type) &&
         f.size <= 30 * 1024 * 1024,
     );
-    if (valid.length !== list.length) setError("请选择30MB以内的图片。");
-    const next = [...files, ...valid].slice(0, 12);
+    const batch=appendChatImages(files,valid);
+    const next=batch.files;
     setFiles(next);
+    const messages=[];
+    if (valid.length !== list.length) messages.push("请选择30MB以内的图片。");
+    if(batch.rejected)messages.push(`一次最多 ${MAX_CHAT_IMAGES} 张截图，${batch.rejected} 张未添加。`);
+    setFileNotice(messages.join(" "));
     if (next.length) void recognize(next);
   }
   function pasteImages(event: React.ClipboardEvent<HTMLDialogElement>) {
@@ -330,7 +348,7 @@ export default function ChatFollowUpDialog({
               <>
                 <div className="flex justify-between text-xs text-gray-500">
                   <span>原始截图</span>
-                  <span>{files.length} 张</span>
+                  <span>{files.length} / {MAX_CHAT_IMAGES} 张</span>
                 </div>
                 <input
                   ref={upload}
@@ -548,6 +566,11 @@ export default function ChatFollowUpDialog({
       </fieldset>
       <WorkspaceDialogFooter>
         <div className="w-full">
+          {fileNotice && (
+            <p role="alert" className="mb-2 text-sm text-danger-600">
+              {fileNotice}
+            </p>
+          )}
           {error && (
             <p role="alert" className="mb-2 text-sm text-danger-600">
               {error}

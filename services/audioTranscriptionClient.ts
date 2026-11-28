@@ -1,3 +1,5 @@
+import { selectedAiProvider } from "./aiProvider";
+
 export interface AudioTranscriptionResult {
   text: string;
   durationMs: number;
@@ -14,6 +16,7 @@ export async function transcribeAudioSegment(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       appId: import.meta.env.VITE_APP_ID,
+      provider: selectedAiProvider(),
       audio,
       segmentIndex,
       segmentCount,

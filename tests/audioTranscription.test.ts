@@ -50,6 +50,48 @@ test("audio segments are forwarded as a WAV file with the server-side key", asyn
   }
 });
 
+test("MiniMax subscription handles recording transcription and converts its duration", async () => {
+  const original = globalThis.fetch;
+  let request: { url: string; form: FormData } | null = null;
+  globalThis.fetch = async (url, init) => {
+    request = { url: String(url), form: init?.body as FormData };
+    return new Response(
+      JSON.stringify({
+        text: "客户询问医疗保障。",
+        duration: 1.25,
+      }),
+      { status: 200 },
+    );
+  };
+  try {
+    const result = await transcribeAudio(
+      {
+        audio: wav(),
+        provider: "minimax",
+        segmentIndex: 1,
+        segmentCount: 1,
+      },
+      {
+        MINIMAX_API_KEY: "fixture-minimax",
+        MINIMAX_REGION: "cn",
+      },
+    );
+    assert.equal(result.text, "客户询问医疗保障。");
+    assert.equal(result.durationMs, 1250);
+    assert.equal(
+      request?.url,
+      "https://api.minimaxi.com/v1/speech_to_text",
+    );
+    assert.equal(request?.form.get("model"), "asr-1.0");
+    assert.equal(
+      (request?.form.get("file") as Blob).type,
+      "audio/wav",
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 test("missing key, malformed audio and long segments fail without false success", async () => {
   await assert.rejects(
     transcribeAudio({ audio: wav() }, {}),

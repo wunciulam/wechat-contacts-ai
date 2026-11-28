@@ -1,11 +1,10 @@
 import { runFollowupAi } from "../server/followupAi.js";
+import { aiStatus } from "../server/aiProvider.js";
 const requests = new Map<string, { at: number; count: number }>();
 export default async function handler(req: any, res: any) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "GET")
-    return res
-      .status(200)
-      .json({ configured: Boolean(process.env.DEEPSEEK_API_KEY) });
+    return res.status(200).json(aiStatus(process.env));
   if (req.method !== "POST")
     return res.status(405).json({ message: "仅支持POST。" });
   if (!process.env.VITE_APP_ID || req.body?.appId !== process.env.VITE_APP_ID)
@@ -17,7 +16,7 @@ export default async function handler(req: any, res: any) {
     row = { at: now, count: 0 };
     requests.set(ip, row);
   }
-  if (++row.count > 10)
+  if (++row.count > 40)
     return res.status(429).json({ message: "请求较多，请稍后重试。" });
   if (requests.size > 1000)
     for (const [key, value] of requests)

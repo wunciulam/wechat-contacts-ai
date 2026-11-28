@@ -3,7 +3,8 @@ import { chinaDate } from '../services/chatAnalysis';
 import {recognizeChatVision} from './chatVision';
 import {transcribeAudio} from './audioTranscription';
 import { runFollowupAi } from './followupAi';
-import {createDeepseekSettings} from './deepseekSettings';
+import {createAiSettings} from './aiSettings';
+import {aiStatus} from './aiProvider';
 import {mergeCustomerProfile} from '../services/customerProfileMutation';
 import { applyFollowupBundle } from '../services/followupMutation';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -112,7 +113,7 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
     name: 'followup-workbench-local',
     configureServer(server) {
       let data = loadPreview();
-      const aiSettings=createDeepseekSettings(env);
+      const aiSettings=createAiSettings(env);
       const save = (nextData: typeof data) => {
         writeFileSync('.followup-workbench-data.tmp.local', JSON.stringify(nextData), { mode: 0o600 });
         renameSync('.followup-workbench-data.tmp.local', '.followup-workbench-data.local');
@@ -136,11 +137,10 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
           }
           if (analysis) {
             const activeEnv=aiSettings.effective();
-            if (url.pathname === '/api/followup-ai' && req.method === 'GET') return send(res, 200, { configured: Boolean(activeEnv.DEEPSEEK_API_KEY) });
+            if (url.pathname === '/api/followup-ai' && req.method === 'GET') return send(res, 200, aiStatus(activeEnv));
             if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) {
               return send(res, 405, { message: '请求格式有误。' });
             }
-            if (!activeEnv.DEEPSEEK_API_KEY) return send(res, 503, { message: '尚未配置 DeepSeek Key。可以先保存对话。' });
             if(vision)return send(res,200,await recognizeChatVision(await readJson(req,4_000_000),activeEnv));
             if(audio)return send(res,200,await transcribeAudio(await readJson(req,4_200_000),activeEnv));
             return send(res, 200, url.pathname === '/api/followup-ai' ? await runFollowupAi(await readJson(req), activeEnv) : await analyze(await readJson(req), activeEnv));

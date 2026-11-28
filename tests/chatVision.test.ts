@@ -4,9 +4,13 @@ import {validateVisionBubbles,mergeLocatedBubbles,mergeVisionPages} from '../ser
 import {recognizeChatVision} from '../server/chatVision.ts';
 const bubble=(text='第一行\n第二行',more:any={})=>({text,speaker:'customer',date:'2026-11-25',time:'10:30',reviewRequired:false,image:0,box:[100,100,800,300],...more});
 const tile={dataUrl:'data:image/png;base64,iVBORw0KGgo=',width:780,height:1200,top:0};
-test('vision sends actual image blocks with Flash independently of selected analysis model',async()=>{
+test('vision sends actual image blocks with the selected DeepSeek model',async()=>{
  const original=fetch;let sent:any;globalThis.fetch=async(url,init)=>{assert.equal(url,'https://api.deepseek.com/chat/completions');sent=JSON.parse(String(init?.body));return new Response(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify({messages:[bubble()]})}}]}));};
- try{const out=await recognizeChatVision({images:[tile]},{DEEPSEEK_API_KEY:'fixture-not-real',DEEPSEEK_MODEL:'deepseek-v4-pro'});assert.equal(sent.model,'deepseek-flash');assert.equal(sent.messages[1].content[1].image_url.url,tile.dataUrl);assert.equal(sent.messages[1].content[1].image_url.detail,'original');assert.equal(out.messages.length,1);assert.equal(out.messages[0].text,'第一行\n第二行');}finally{globalThis.fetch=original;}
+ try{const out=await recognizeChatVision({images:[tile]},{DEEPSEEK_API_KEY:'fixture-not-real',DEEPSEEK_MODEL:'deepseek-v4-pro'});assert.equal(sent.model,'deepseek-v4-pro');assert.equal(sent.messages[1].content[1].image_url.url,tile.dataUrl);assert.equal(sent.messages[1].content[1].image_url.detail,'original');assert.equal(out.messages.length,1);assert.equal(out.messages[0].text,'第一行\n第二行');}finally{globalThis.fetch=original;}
+});
+test('MiniMax subscription can recognize screenshots through its compatible endpoint',async()=>{
+ const original=fetch;let url='',sent:any;globalThis.fetch=async(next,init)=>{url=String(next);sent=JSON.parse(String(init?.body));return new Response(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify({messages:[bubble()]})}}],base_resp:{status_code:0}}));};
+ try{const out=await recognizeChatVision({images:[tile],provider:'minimax'},{MINIMAX_API_KEY:'fixture-minimax',MINIMAX_REGION:'cn'});assert.equal(url,'https://api.minimaxi.com/v1/chat/completions');assert.equal(sent.model,'MiniMax-M3.1-Flash');assert.equal(sent.messages[1].content[1].image_url.detail,'high');assert.equal(out.messages[0].text,'第一行\n第二行');}finally{globalThis.fetch=original;}
 });
 test('unknown dates are not fabricated and unreadable/unknown-role content needs review',()=>{
  const rows=validateVisionBubbles({messages:[bubble('看不清',{date:'11月25日',speaker:'unknown',reviewRequired:false})]},1);assert.equal(rows[0].date,'');assert.equal(rows[0].reviewRequired,true);assert.equal(validateVisionBubbles({messages:[bubble('x',{image:4})]},1)[0].reviewRequired,true);assert.equal(validateVisionBubbles({messages:[bubble('x',{box:[1,3,1,3]})]},1)[0].reviewRequired,true);

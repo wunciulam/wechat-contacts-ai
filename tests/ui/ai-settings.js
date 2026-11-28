@@ -1,7 +1,28 @@
 async (page) => {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /跟进工作台/ }).click();
-  const cfg = { configured: false, model: "deepseek-flash", editable: true };
+  const cfg = {
+    configured: false,
+    model: "deepseek-flash",
+    provider: "deepseek",
+    editable: true,
+    providers: [
+      {
+        id: "deepseek",
+        label: "DeepSeek",
+        configured: false,
+        model: "deepseek-flash",
+        region: null,
+      },
+      {
+        id: "minimax",
+        label: "MiniMax 订阅",
+        configured: false,
+        model: "MiniMax-M3.1-Flash",
+        region: "global",
+      },
+    ],
+  };
   let providerFail = true,
     saveFail = false,
     tested = false;
@@ -26,12 +47,23 @@ async (page) => {
     if (!tested)
       return route.fulfill({ status: 400, json: { message: "请先测试" } });
     cfg.configured = true;
+    cfg.provider = body.provider;
     cfg.model = body.model;
+    const provider = cfg.providers.find((item) => item.id === body.provider);
+    provider.configured = true;
+    provider.model = body.model;
+    if (body.provider === "minimax") provider.region = body.region;
     return route.fulfill({ json: cfg });
   });
   await page.route("**/api/followup-ai", async (route) => {
     if (route.request().method() === "GET")
-      return route.fulfill({ json: { configured: cfg.configured } });
+      return route.fulfill({
+        json: {
+          configured: cfg.configured,
+          provider: cfg.provider,
+          providers: cfg.providers,
+        },
+      });
     if (!cfg.configured)
       return route.fulfill({
         status: 503,
@@ -63,7 +95,7 @@ async (page) => {
   const settings = page.getByRole("dialog", { name: "AI 设置", exact: true });
   await page.getByRole("button", { name: "AI 设置", exact: true }).click();
   await settings.getByText("未配置", { exact: true }).waitFor();
-  const key = settings.getByLabel("API Key", { exact: true });
+  let key = settings.getByLabel("API Key", { exact: true });
   await key.fill("fixture-only-no-real-key");
   await settings.getByRole("button", { name: "测试连接", exact: true }).click();
   await settings
@@ -83,12 +115,24 @@ async (page) => {
     path: "output/ui-regression/ai-settings-error-desktop.png",
   });
   providerFail = false;
+  await settings
+    .getByRole("combobox", { name: "AI 提供商", exact: true })
+    .click();
+  await page
+    .getByRole("option", { name: "MiniMax 订阅", exact: true })
+    .click();
+  key = settings.getByLabel("API Key", { exact: true });
+  if ((await key.inputValue()) !== "")
+    throw Error("provider switch retained another provider's key");
+  await key.fill("fixture-minimax-no-real-key");
+  await settings.getByRole("combobox", { name: "接口地区", exact: true }).click();
+  await page.getByRole("option", { name: "中国大陆", exact: true }).click();
   await settings.getByRole("button", { name: "测试连接", exact: true }).click();
   await settings
-    .getByText("连接成功，可以生成梗概和客户分析。", { exact: true })
+    .getByText("连接成功，可以使用全部 AI 导入功能。", { exact: true })
     .waitFor();
   await settings.getByRole("combobox", { name: "模型", exact: true }).click();
-  await page.getByRole("option", { name: "DeepSeek Pro", exact: true }).click();
+  await page.getByRole("option", { name: "MiniMax M3", exact: true }).click();
   if (
     !(await settings
       .getByRole("button", { name: "保存并启用", exact: true })
@@ -97,7 +141,7 @@ async (page) => {
     throw Error("model change kept verification");
   await settings.getByRole("button", { name: "测试连接", exact: true }).click();
   await settings
-    .getByText("连接成功，可以生成梗概和客户分析。", { exact: true })
+    .getByText("连接成功，可以使用全部 AI 导入功能。", { exact: true })
     .waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   const footer = await settings
@@ -110,7 +154,7 @@ async (page) => {
     .getByRole("button", { name: "保存并启用", exact: true })
     .click();
   await settings.getByRole("alert").filter({ hasText: "未能保存" }).waitFor();
-  if ((await key.inputValue()) !== "fixture-only-no-real-key")
+  if ((await key.inputValue()) !== "fixture-minimax-no-real-key")
     throw Error("save failure lost key");
   await page.screenshot({
     timeout: 30000,
@@ -132,6 +176,12 @@ async (page) => {
   await page.setViewportSize({ width: 1304, height: 880 });
   await page.getByRole("button", { name: "AI 设置", exact: true }).click();
   await settings.getByText("已配置", { exact: true }).waitFor();
+  if (
+    !(await settings
+      .getByRole("combobox", { name: "AI 提供商", exact: true })
+      .textContent())?.includes("MiniMax 订阅")
+  )
+    throw Error("saved provider was not restored");
   if ((await key.inputValue()) !== "")
     throw Error("server credential was echoed");
   await page.screenshot({

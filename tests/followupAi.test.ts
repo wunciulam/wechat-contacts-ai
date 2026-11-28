@@ -67,7 +67,15 @@ test("all saved history reaches customer analysis, including old chunks; no real
 });
 test("missing key and incomplete JSON response fail without pretending successful analysis", async () => {
   await assert.rejects(
-    runFollowupAi({ mode: "daily", messages: [] }, {}),
+    runFollowupAi(
+      {
+        mode: "daily",
+        messages: [
+          { date: "2026-11-23", speaker: "customer", text: "请核对" },
+        ],
+      },
+      {},
+    ),
     /Key/,
   );
   const original = globalThis.fetch;
@@ -134,6 +142,73 @@ test("audio organization separates explicit basics and neutral follow-up without
     assert.equal(result.profile.birthday, "1990-01-02");
     assert.ok(String(sent.messages[1].content).includes("13800000000"));
     assert.ok(!String(sent.messages[1].content).includes("[手机号]"));
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("daily summaries are explicitly limited to 2-3 concise sentences and MiniMax uses the subscription endpoint", async () => {
+  const original = globalThis.fetch;
+  let url = "";
+  let sent: any;
+  globalThis.fetch = async (nextUrl, init) => {
+    url = String(nextUrl);
+    sent = JSON.parse(String(init?.body));
+    return new Response(
+      JSON.stringify({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({
+                summary:
+                  "原定聚餐改约周六下午茶；对方次日陪女儿庆生；保险朋友同行提议被婉拒，港险暂无明确需求。",
+              }),
+            },
+          },
+        ],
+        base_resp: { status_code: 0 },
+      }),
+    );
+  };
+  try {
+    const result = await runFollowupAi(
+      {
+        mode: "daily",
+        provider: "minimax",
+        messages: [
+          {
+            date: "2026-11-05",
+            time: "09:10",
+            speaker: "self",
+            text: "早上好，今晚一起吃饭吗？",
+          },
+          {
+            date: "2026-11-05",
+            time: "09:12",
+            speaker: "customer",
+            text: "今晚不行，改周六下午茶吧。",
+          },
+        ],
+      },
+      {
+        MINIMAX_API_KEY: "fixture-minimax",
+        MINIMAX_REGION: "cn",
+      },
+    );
+    assert.equal(
+      url,
+      "https://api.minimaxi.com/v1/chat/completions",
+    );
+    assert.equal(sent.model, "MiniMax-M3.1-Flash");
+    assert.equal(sent.reasoning_effort, "low");
+    assert.ok(String(sent.messages[0].content).includes("2至3句"));
+    assert.ok(String(sent.messages[0].content).includes("最多100个汉字"));
+    assert.ok(String(sent.messages[0].content).includes("明确约定"));
+    assert.equal(
+      result.summaries["2026-11-05"],
+      "原定聚餐改约周六下午茶；对方次日陪女儿庆生；保险朋友同行提议被婉拒，港险暂无明确需求。",
+    );
   } finally {
     globalThis.fetch = original;
   }

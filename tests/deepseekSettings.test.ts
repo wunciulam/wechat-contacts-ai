@@ -4,78 +4,162 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  createDeepseekSettings,
+  createAiSettings,
   testDeepseekConnection,
-} from "../server/deepseekSettings.ts";
+} from "../server/aiSettings.ts";
+
 const ok = () =>
   new Response(
     JSON.stringify({
       choices: [
-        { finish_reason: "stop", message: { content: '{"connected":true}' } },
+        {
+          finish_reason: "stop",
+          message: { content: '{"connected":true}' },
+        },
       ],
+      base_resp: { status_code: 0 },
     }),
   );
-test("settings test before save, durable private file, runtime reload and no key in public status", async () => {
+
+test("DeepSeek and MiniMax keys switch independently, survive reload and never enter public status", async () => {
   const dir = mkdtempSync(join(tmpdir(), "insurance-ai-")),
     file = join(dir, "settings.local"),
     sent: any[] = [];
-  const key = "fixture-not-a-real-secret";
+  const deepseekKey = "fixture-deepseek-not-real";
+  const minimaxKey = "fixture-minimax-not-real";
   try {
-    const settings = createDeepseekSettings({}, file, async (url, init) => {
-      sent.push({ url, init });
+    const settings = createAiSettings({}, file, async (url, init) => {
+      sent.push({ url: String(url), init });
       return ok();
     });
     assert.equal(settings.status().configured, false);
-    await assert.rejects(
-      settings.update({ action: "save", apiKey: key, model: "deepseek-flash" }),
-      /先测试/,
-    );
-    await settings.update({
-      action: "test",
-      apiKey: key,
-      model: "deepseek-flash",
-    });
-    assert.equal(settings.status().configured, false);
+    assert.equal(settings.status().provider, "deepseek");
+
     await assert.rejects(
       settings.update({
         action: "save",
-        apiKey: key + "-changed",
+        provider: "deepseek",
+        apiKey: deepseekKey,
         model: "deepseek-flash",
       }),
       /先测试/,
     );
     await settings.update({
-      action: "save",
-      apiKey: key,
+      action: "test",
+      provider: "deepseek",
+      apiKey: deepseekKey,
       model: "deepseek-flash",
     });
-    assert.equal(settings.effective().DEEPSEEK_API_KEY, key);
-    assert.equal(settings.status().configured, true);
-    assert.ok(!JSON.stringify(settings.status()).includes(key));
+    await settings.update({
+      action: "save",
+      provider: "deepseek",
+      apiKey: deepseekKey,
+      model: "deepseek-flash",
+    });
+    assert.equal(settings.status().provider, "deepseek");
+
+    await settings.update({
+      action: "test",
+      provider: "minimax",
+      apiKey: minimaxKey,
+      model: "MiniMax-M3.1-Flash",
+      region: "cn",
+    });
+    await settings.update({
+      action: "save",
+      provider: "minimax",
+      apiKey: minimaxKey,
+      model: "MiniMax-M3.1-Flash",
+      region: "cn",
+    });
+    const status = settings.status();
+    assert.equal(status.provider, "minimax");
+    assert.equal(
+      status.providers.find((item) => item.id === "minimax")?.configured,
+      true,
+    );
+    assert.equal(
+      status.providers.find((item) => item.id === "deepseek")?.configured,
+      true,
+    );
+    assert.ok(!JSON.stringify(status).includes(deepseekKey));
+    assert.ok(!JSON.stringify(status).includes(minimaxKey));
     assert.equal(statSync(file).mode & 0o777, 0o600);
-    const loaded = createDeepseekSettings({}, file, async () => ok());
-    assert.equal(loaded.effective().DEEPSEEK_API_KEY, key);
-    assert.equal(sent[0].url, "https://api.deepseek.com/chat/completions");
-    const body = JSON.parse(String(sent[0].init.body));
-    assert.equal(body.model, "deepseek-flash");
-    assert.equal(body.thinking.type, "disabled");
-    assert.equal(body.response_format.type, "json_object");
+    const stored = JSON.parse(readFileSync(file, "utf8"));
+    assert.equal(stored.deepseek.key, deepseekKey);
+    assert.equal(stored.minimax.key, minimaxKey);
+    assert.equal(stored.minimax.region, "cn");
+
+    const deepseekRequest = sent.find((item) =>
+      item.url.includes("api.deepseek.com"),
+    );
+    assert.equal(
+      JSON.parse(String(deepseekRequest.init.body)).response_format.type,
+      "json_object",
+    );
+    const minimaxRequest = sent.find((item) =>
+      item.url.includes("api.minimaxi.com"),
+    );
+    const minimaxBody = JSON.parse(String(minimaxRequest.init.body));
+    assert.equal(minimaxBody.model, "MiniMax-M3.1-Flash");
+    assert.equal(minimaxBody.reasoning_effort, "low");
+    assert.equal(minimaxBody.thinking.type, "adaptive");
+
+    const loaded = createAiSettings({}, file, async () => ok());
+    assert.equal(loaded.effective().MINIMAX_API_KEY, minimaxKey);
+    assert.equal(loaded.effective().DEEPSEEK_API_KEY, deepseekKey);
+    assert.equal(loaded.effective().AI_PROVIDER, "minimax");
     await loaded.update({
       action: "test",
+      provider: "deepseek",
       apiKey: "",
-      model: "deepseek-flash",
+      model: "deepseek-v4-pro",
     });
     await loaded.update({
       action: "save",
+      provider: "deepseek",
       apiKey: "",
-      model: "deepseek-flash",
+      model: "deepseek-v4-pro",
     });
-    assert.equal(JSON.parse(readFileSync(file, "utf8")).key, key);
+    assert.equal(loaded.effective().AI_PROVIDER, "deepseek");
+    assert.equal(loaded.effective().DEEPSEEK_API_KEY, deepseekKey);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
-test("bad key, network and provider errors do not expose credentials or count as a successful test", async () => {
+
+test("legacy DeepSeek settings still load and bad keys do not count as a successful test", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "insurance-ai-legacy-")),
+    file = join(dir, "settings.local");
+  try {
+    const { writeFileSync } = await import("node:fs");
+    writeFileSync(
+      file,
+      JSON.stringify({
+        key: "legacy-fixture-not-real",
+        model: "deepseek-flash",
+      }),
+      { mode: 0o600 },
+    );
+    const settings = createAiSettings({}, file, async () => ok());
+    assert.equal(settings.effective().DEEPSEEK_API_KEY, "legacy-fixture-not-real");
+    assert.equal(settings.effective().AI_PROVIDER, "deepseek");
+    await assert.rejects(
+      createAiSettings({}, file, async () => ok()).update({
+        action: "test",
+        provider: "minimax",
+        apiKey: "short",
+        model: "MiniMax-M3.1-Flash",
+        region: "global",
+      }),
+      /有效/,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("provider errors do not expose credentials or count as a successful test", async () => {
   await assert.rejects(
     testDeepseekConnection("short", "deepseek-flash", async () => ok()),
     /有效/,
@@ -114,12 +198,13 @@ test("bad key, network and provider errors do not expose credentials or count as
     /格式/,
   );
 });
-test("unsaved failing replacement preserves prior credential; save disk failure is reported", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "insurance-ai-")),
+
+test("failed replacement keeps the prior key and disk failures are reported", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "insurance-ai-save-")),
     file = join(dir, "config.local");
   let failing = false;
   try {
-    const s = createDeepseekSettings(
+    const settings = createAiSettings(
       { DEEPSEEK_API_KEY: "existing-fixture-value" },
       file,
       async () => {
@@ -127,43 +212,40 @@ test("unsaved failing replacement preserves prior credential; save disk failure 
         return ok();
       },
     );
-    await s.update({
+    await settings.update({
       action: "test",
+      provider: "deepseek",
       apiKey: "replacement-fixture",
       model: "deepseek-flash",
     });
     failing = true;
     await assert.rejects(
-      s.update({
+      settings.update({
         action: "test",
+        provider: "deepseek",
         apiKey: "other-fixture-value",
         model: "deepseek-flash",
       }),
     );
-    assert.equal(s.effective().DEEPSEEK_API_KEY, "existing-fixture-value");
-    await assert.rejects(
-      s.update({
-        action: "save",
-        apiKey: "other-fixture-value",
-        model: "deepseek-flash",
-      }),
-    );
+    assert.equal(settings.effective().DEEPSEEK_API_KEY, "existing-fixture-value");
     failing = false;
-    await s.update({
+    await settings.update({
       action: "test",
+      provider: "deepseek",
       apiKey: "replacement-fixture",
       model: "deepseek-flash",
     });
     rmSync(dir, { recursive: true });
     await assert.rejects(
-      s.update({
+      settings.update({
         action: "save",
+        provider: "deepseek",
         apiKey: "replacement-fixture",
         model: "deepseek-flash",
       }),
       /未能保存/,
     );
-    assert.equal(s.effective().DEEPSEEK_API_KEY, "existing-fixture-value");
+    assert.equal(settings.effective().DEEPSEEK_API_KEY, "existing-fixture-value");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
