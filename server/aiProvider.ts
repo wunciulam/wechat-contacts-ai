@@ -216,24 +216,97 @@ function providerError(
   return Error(`${label} ${action}处理失败，请稍后重试。`);
 }
 
+function jsonObjectText(text: string) {
+  const start = text.indexOf("{");
+  if (start < 0) return "";
+  let depth = 0,
+    inString = false,
+    escaped = false;
+  for (let index = start; index < text.length; index++) {
+    const char = text[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth++;
+    else if (char === "}" && --depth === 0)
+      return text.slice(start, index + 1);
+  }
+  return "";
+}
+
+function repairJsonText(text: string) {
+  let repaired = "",
+    inString = false,
+    escaped = false;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index],
+      code = char.charCodeAt(0);
+    if (inString && code < 0x20) {
+      if (char === "\n") repaired += "\\n";
+      else if (char === "\r") {
+        repaired += "\\r";
+        if (text[index + 1] === "\n") index++;
+      } else if (char === "\t") repaired += "\\t";
+      else repaired += `\\u${code.toString(16).padStart(4, "0")}`;
+      continue;
+    }
+    repaired += char;
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+    } else if (char === '"') inString = true;
+  }
+
+  let withoutTrailingCommas = "",
+    commaInString = false,
+    commaEscaped = false;
+  for (let index = 0; index < repaired.length; index++) {
+    const char = repaired[index];
+    if (commaInString) {
+      withoutTrailingCommas += char;
+      if (commaEscaped) commaEscaped = false;
+      else if (char === "\\") commaEscaped = true;
+      else if (char === '"') commaInString = false;
+      continue;
+    }
+    if (char === '"') {
+      commaInString = true;
+      withoutTrailingCommas += char;
+      continue;
+    }
+    if (char === ",") {
+      let next = index + 1;
+      while (next < repaired.length && /\s/.test(repaired[next])) next++;
+      if (repaired[next] === "}" || repaired[next] === "]") continue;
+    }
+    withoutTrailingCommas += char;
+  }
+  return withoutTrailingCommas;
+}
+
 export function parseAiJson(value: unknown) {
   if (typeof value !== "string") throw Error("AI 返回格式不完整，请重试。");
   const text = value
+    .replace(/^\uFEFF/, "")
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/, "");
-  try {
-    return JSON.parse(text);
-  } catch {
-    const start = text.indexOf("{");
-    const end = text.lastIndexOf("}");
-    if (start >= 0 && end > start) {
-      try {
-        return JSON.parse(text.slice(start, end + 1));
-      } catch {}
-    }
-    throw Error("分析格式有误，请重试。");
+  const object = jsonObjectText(text),
+    candidates = object && object !== text ? [text, object] : [text];
+  for (const candidate of candidates) {
+    try {
+      return JSON.parse(candidate);
+    } catch {}
+    try {
+      return JSON.parse(repairJsonText(candidate));
+    } catch {}
   }
+  throw Error("分析格式有误，请重试。");
 }
 
 async function aiChat(
@@ -329,12 +402,27 @@ export async function askAiJson(
   } = {},
 ) {
   const provider = resolveAiProvider(env, requestedProvider);
-  const text = await aiChat(provider, system, content, {
-    maxTokens: options.maxTokens || 4000,
-    action: options.action || "文本",
-    signal: options.signal,
-  });
-  return parseAiJson(text);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const text = await aiChat(
+      provider,
+      attempt === 0
+        ? system
+        : system +
+            "\n上一次输出不是有效 JSON。请只输出严格有效的 JSON 对象，字符串内的换行必须转义，不得添加解释或 Markdown。",
+      content,
+      {
+        maxTokens: options.maxTokens || 4000,
+        action: options.action || "文本",
+        signal: options.signal,
+      },
+    );
+    try {
+      return parseAiJson(text);
+    } catch (error) {
+      if (attempt === 1) throw error;
+    }
+  }
+  throw Error("分析格式有误，请重试。");
 }
 
 export async function askAiText(

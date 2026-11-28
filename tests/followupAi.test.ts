@@ -1,6 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runFollowupAi } from "../server/followupAi.ts";
+import { parseAiJson } from "../server/aiProvider.ts";
+
+test("AI JSON tolerates raw string line breaks and trailing commas", () => {
+  assert.deepEqual(
+    parseAiJson(`\`\`\`json
+{"summary":"第一句。
+第二句。","items":[{"done":true,},],}
+\`\`\``),
+    {
+      summary: "第一句。\n第二句。",
+      items: [{ done: true }],
+    },
+  );
+});
 test("all saved history reaches customer analysis, including old chunks; no real API needed", async () => {
   const original = globalThis.fetch;
   const sent: any[] = [];
@@ -210,6 +224,52 @@ test("daily summaries are explicitly limited to 2-3 concise sentences and MiniMa
     assert.equal(
       result.summaries["2026-11-05"],
       "原定聚餐改约周六下午茶；对方次日陪女儿庆生；保险朋友同行提议被婉拒，港险暂无明确需求。",
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("one malformed AI response is retried without failing the daily summary", async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return new Response(
+      JSON.stringify({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content:
+                calls === 1
+                  ? '{"summary":客户已确认，'
+                  : JSON.stringify({ summary: "客户确认保障范围，约定周五回复。" }),
+            },
+          },
+        ],
+      }),
+    );
+  };
+  try {
+    const result = await runFollowupAi(
+      {
+        mode: "daily",
+        messages: [
+          {
+            date: "2026-11-05",
+            time: "09:10",
+            speaker: "customer",
+            text: "保障范围清楚了，周五回复。",
+          },
+        ],
+      },
+      { DEEPSEEK_API_KEY: "fixture" },
+    );
+    assert.equal(calls, 2);
+    assert.equal(
+      result.summaries["2026-11-05"],
+      "客户确认保障范围，约定周五回复。",
     );
   } finally {
     globalThis.fetch = original;
