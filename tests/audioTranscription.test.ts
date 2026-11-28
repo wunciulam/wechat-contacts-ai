@@ -67,14 +67,16 @@ test("MiniMax subscription handles recording transcription and converts its dura
     const result = await transcribeAudio(
       {
         audio: wav(),
-        provider: "minimax",
+        aiConfig: {
+          provider: "minimax",
+          apiKey: "fixture-minimax",
+          model: "MiniMax-M3.1-Flash",
+          region: "cn",
+        },
         segmentIndex: 1,
         segmentCount: 1,
       },
-      {
-        MINIMAX_API_KEY: "fixture-minimax",
-        MINIMAX_REGION: "cn",
-      },
+      {},
     );
     assert.equal(result.text, "客户询问医疗保障。");
     assert.equal(result.durationMs, 1250);

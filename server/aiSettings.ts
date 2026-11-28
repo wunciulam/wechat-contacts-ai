@@ -14,6 +14,7 @@ import {
   aiStatus,
   askAiText,
   isAiProvider,
+  isAiProviderModel,
   isMiniMaxRegion,
   minimaxBaseUrl,
   parseAiJson,
@@ -192,6 +193,33 @@ async function testConnection(
   } catch {
     throw Error("连接返回格式不完整，请重新测试。");
   }
+}
+
+export async function testAiConnection(
+  input: any,
+  env: Record<string, string | undefined>,
+  fetcher: typeof fetch = fetch,
+) {
+  if (!isAiProvider(input?.provider))
+    throw Error("AI 提供商无效，请重新选择。");
+  if (!isAiProviderModel(input.provider, input?.model))
+    throw Error("AI 模型无效，请重新选择。");
+  const provider = input.provider as AiProviderId;
+  const region =
+    provider === "minimax" && isMiniMaxRegion(input?.region)
+      ? input.region
+      : "global";
+  const requestedKey =
+    typeof input?.apiKey === "string" ? input.apiKey.trim() : "";
+  const fallbackKey =
+    provider === "deepseek"
+      ? env.DEEPSEEK_API_KEY || ""
+      : env.MINIMAX_API_KEY || "";
+  const apiKey = requestedKey || fallbackKey;
+  if (!apiKey)
+    throw Error("尚未配置 AI Key，请先填写并测试。");
+  await testConnection(apiKey, provider, input.model, region, fetcher);
+  return { tested: true };
 }
 
 export function createAiSettings(

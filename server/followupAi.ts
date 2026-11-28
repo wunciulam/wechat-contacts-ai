@@ -2,16 +2,17 @@ import type { Contact, ChatMessage } from "../types";
 import { STAGES, groupMessages } from "../services/followupDomain.ts";
 import { isChatDate } from "../services/chatAnalysis.ts";
 import { normalizeAudioProfile } from "../services/audioProfile.ts";
-import { askAiJson } from "./aiProvider.ts";
+import { aiRequestEnv, askAiJson } from "./aiProvider.ts";
 const LIMIT = 24000;
 export async function runFollowupAi(
   input: any,
   env: Record<string, string | undefined>,
 ) {
+  const activeEnv = aiRequestEnv(env, input?.aiConfig);
   async function ask(system: string, value: unknown, redact = true) {
     const content = JSON.stringify(value);
     return askAiJson(
-      env,
+      activeEnv,
       input?.provider,
       system,
       redact

@@ -5,8 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   createAiSettings,
+  testAiConnection,
   testDeepseekConnection,
 } from "../server/aiSettings.ts";
+import { aiRequestEnv } from "../server/aiProvider.ts";
 
 const ok = () =>
   new Response(
@@ -196,6 +198,66 @@ test("provider errors do not expose credentials or count as a successful test", 
       async () => new Response("{}"),
     ),
     /格式/,
+  );
+});
+
+test("a visitor can test a private request key without persisting it on the server", async () => {
+  let request: { url: string; authorization: string; body: any } | null = null;
+  await testAiConnection(
+    {
+      provider: "minimax",
+      apiKey: "visitor-fixture-key",
+      model: "MiniMax-M3.1-Flash",
+      region: "cn",
+    },
+    {},
+    async (url, init) => {
+      request = {
+        url: String(url),
+        authorization: String((init?.headers as any)?.Authorization),
+        body: JSON.parse(String(init?.body)),
+      };
+      return ok();
+    },
+  );
+  assert.equal(
+    request?.url,
+    "https://api.minimaxi.com/v1/chat/completions",
+  );
+  assert.equal(request?.authorization, "Bearer visitor-fixture-key");
+  assert.equal(request?.body.model, "MiniMax-M3.1-Flash");
+  assert.ok(
+    !JSON.stringify(request?.body).includes("visitor-fixture-key"),
+  );
+});
+
+test("request-scoped AI configuration overrides server defaults without mutation", () => {
+  const server = {
+    DEEPSEEK_API_KEY: "server-deepseek-fixture",
+    MINIMAX_API_KEY: "server-minimax-fixture",
+    AI_PROVIDER: "deepseek",
+  };
+  const effective = aiRequestEnv(server, {
+    provider: "minimax",
+    apiKey: "visitor-minimax-fixture",
+    model: "MiniMax-M3",
+    region: "cn",
+  });
+  assert.equal(effective.AI_PROVIDER, "minimax");
+  assert.equal(effective.MINIMAX_API_KEY, "visitor-minimax-fixture");
+  assert.equal(effective.MINIMAX_MODEL, "MiniMax-M3");
+  assert.equal(effective.MINIMAX_REGION, "cn");
+  assert.equal(server.MINIMAX_API_KEY, "server-minimax-fixture");
+  assert.equal(server.AI_PROVIDER, "deepseek");
+  assert.throws(
+    () =>
+      aiRequestEnv(server, {
+        provider: "minimax",
+        apiKey: "short",
+        model: "MiniMax-M3",
+        region: "cn",
+      }),
+    /Key 格式/,
   );
 });
 

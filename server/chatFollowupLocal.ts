@@ -3,7 +3,7 @@ import { chinaDate } from '../services/chatAnalysis';
 import {recognizeChatVision} from './chatVision';
 import {transcribeAudio} from './audioTranscription';
 import { runFollowupAi } from './followupAi';
-import {createAiSettings} from './aiSettings';
+import {createAiSettings,testAiConnection} from './aiSettings';
 import {aiStatus} from './aiProvider';
 import {mergeCustomerProfile} from '../services/customerProfileMutation';
 import { applyFollowupBundle } from '../services/followupMutation';
@@ -130,13 +130,15 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
           (req.headers.origin && req.headers.origin !== CHAT_PREVIEW_URL) ||
           req.headers['sec-fetch-site'] === 'cross-site') return send(res, 403, { message: '仅在本机预览地址可用。' });
         try {
+          const activeEnv=aiSettings.effective();
           if(settingsRequest){
-            if(req.method==='GET')return send(res,200,aiSettings.status());
+            if(req.method==='GET')return send(res,200,{...aiSettings.status(),storage:'device'});
             if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return send(res,405,{message:'请求格式有误。'});
-            return send(res,200,await aiSettings.update(await readJson(req)));
+            const body=await readJson(req);
+            if(body?.action!=='test')return send(res,400,{message:'仅支持测试当前设备配置。'});
+            return send(res,200,await testAiConnection(body,activeEnv));
           }
           if (analysis) {
-            const activeEnv=aiSettings.effective();
             if (url.pathname === '/api/followup-ai' && req.method === 'GET') return send(res, 200, aiStatus(activeEnv));
             if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) {
               return send(res, 405, { message: '请求格式有误。' });

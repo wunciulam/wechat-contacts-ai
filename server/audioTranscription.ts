@@ -1,4 +1,5 @@
 import {
+  aiRequestEnv,
   minimaxSpeechUrl,
   resolveAiProvider,
 } from "./aiProvider.ts";
@@ -61,7 +62,10 @@ function audioBuffer(input: unknown) {
 }
 
 export async function transcribeAudio(input: any, env: Record<string, string | undefined>) {
-  const provider = resolveAiProvider(env, input?.provider);
+  const provider = resolveAiProvider(
+    aiRequestEnv(env, input?.aiConfig),
+    input?.provider,
+  );
   const bytes = audioBuffer(input?.audio);
   const meta = validateWav(bytes);
   const form = new FormData();

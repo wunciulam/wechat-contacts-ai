@@ -6,32 +6,39 @@ import Input from "./ui/Input";
 import Select from "./ui/Select";
 import Field from "./ui/Field";
 import {
+  AI_MODELS,
+  AI_PROVIDERS,
+  loadAiDeviceSettings,
   rememberAiProvider,
-  selectedAiProvider,
+  saveAiDeviceProvider,
+  type AiDeviceSettings,
   type AiProviderId,
+  type MiniMaxRegion,
 } from "../services/aiProvider";
 
-type Provider = {
+type ServerProvider = {
   id: AiProviderId;
   label: string;
   configured: boolean;
   model: string;
-  region: "global" | "cn" | null;
+  region: MiniMaxRegion | null;
 };
-type Status = {
-  configured: boolean;
-  model: string;
+type ServerStatus = {
   provider: AiProviderId;
-  providers: Provider[];
-  editable: boolean;
+  providers: ServerProvider[];
 };
 
 export async function aiSettingsRequest(body?: object): Promise<any> {
   const response = await fetch("/api/ai-settings", {
     method: body ? "POST" : "GET",
     headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(25000),
+    body: body
+      ? JSON.stringify({
+          appId: import.meta.env.VITE_APP_ID,
+          ...body,
+        })
+      : undefined,
+    signal: AbortSignal.timeout(30000),
   });
   const data = await response.json().catch(() => null);
   if (!response.ok || !data)
@@ -46,59 +53,68 @@ export default function AiSettingsDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [status, setStatus] = useState<Status | null>(null),
+  const initial = useRef(loadAiDeviceSettings());
+  const [device, setDevice] = useState<AiDeviceSettings>(initial.current),
+    [server, setServer] = useState<ServerStatus | null>(null),
+    [provider, setProvider] = useState<AiProviderId>(initial.current.provider),
     [apiKey, setApiKey] = useState(""),
-    [provider, setProvider] = useState<AiProviderId>("deepseek"),
-    [model, setModel] = useState("deepseek-flash"),
-    [region, setRegion] = useState<"global" | "cn">("global"),
+    [model, setModel] = useState(
+      initial.current.providers[initial.current.provider].model,
+    ),
+    [region, setRegion] = useState<MiniMaxRegion>(
+      initial.current.providers[initial.current.provider].region,
+    ),
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
-    [tested, setTested] = useState(false),
+    [tested, setTested] = useState(
+      Boolean(initial.current.providers[initial.current.provider].key),
+    ),
     [saved, setSaved] = useState(false);
   const running = useRef(false);
-
-  function applyStatus(data: Status, preferStored: boolean) {
-    setStatus(data);
-    const stored = selectedAiProvider(),
-      storedProvider = data.providers.find((item) => item.id === stored),
-      availableProvider =
-        data.providers.find((item) => item.id === data.provider) ||
-        data.providers[0];
-    const active =
-      preferStored && storedProvider
-        ? storedProvider
-        : !data.editable && storedProvider?.configured
-          ? storedProvider
-          : availableProvider;
-    setProvider(active.id);
-    setModel(active.model);
-    setRegion(active.region || "global");
-    if (!data.editable) rememberAiProvider(active.id);
-  }
 
   useEffect(() => {
     let cancelled = false;
     aiSettingsRequest()
-      .then((data) => {
-        if (!cancelled) applyStatus(data, true);
+      .then((data: ServerStatus) => {
+        if (cancelled) return;
+        setServer(data);
+        const local = device.providers[device.provider];
+        const remote = data.providers.find(
+          (item) => item.id === device.provider,
+        );
+        if (!local.key && remote) {
+          setModel(remote.model);
+          setRegion(remote.region || "global");
+        }
+        if (local.key || remote?.configured) setTested(true);
       })
-      .catch((reason) => {
-        if (!cancelled) setError(reason.message);
+      .catch(() => {
+        if (!cancelled)
+          setError("无法读取部署配置；仍可填写自己的 Key 后测试连接。");
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const current = status?.providers.find((item) => item.id === provider);
-  const configuredCount =
-    status?.providers.filter((item) => item.configured).length || 0;
+  const local = device.providers[provider],
+    remote = server?.providers.find((item) => item.id === provider),
+    configured = Boolean(local.key || remote?.configured || apiKey.trim()),
+    status = local.key
+      ? "本机已配置"
+      : remote?.configured
+        ? "部署已配置"
+        : "未配置";
   const changed = Boolean(
-    status?.editable &&
-      (apiKey ||
-        provider !== status.provider ||
-        model !== current?.model ||
-        (provider === "minimax" && region !== current?.region)),
+    apiKey.trim() ||
+      provider !== initial.current.provider ||
+      model !==
+        (local.key
+          ? local.model
+          : remote?.model || initial.current.providers[provider].model) ||
+      (provider === "minimax" &&
+        region !==
+          (local.key ? local.region : remote?.region || "global")),
   );
 
   function close() {
@@ -109,56 +125,75 @@ export default function AiSettingsDialog({
   }
 
   function chooseProvider(next: AiProviderId) {
-    const info = status?.providers.find((item) => item.id === next);
+    const nextLocal = device.providers[next],
+      nextRemote = server?.providers.find((item) => item.id === next);
     setProvider(next);
     setApiKey("");
-    setModel(
-      info?.model ||
-        (next === "minimax" ? "MiniMax-M3.1-Flash" : "deepseek-flash"),
+    setModel(nextLocal.key ? nextLocal.model : nextRemote?.model || AI_MODELS[next][0].value);
+    setRegion(
+      nextLocal.key ? nextLocal.region : nextRemote?.region || "global",
     );
-    setRegion(info?.region || "global");
-    setTested(false);
+    setTested(Boolean(nextLocal.key || nextRemote?.configured));
     setSaved(false);
     setError("");
-    if (status && !status.editable) {
-      rememberAiProvider(next);
-      notify("已切换当前设备的 AI 提供商", { id: "ai-provider" });
-      onSaved();
-    }
   }
 
-  async function submit(action: "test" | "save") {
+  async function test() {
     if (running.current) return;
+    const key = apiKey.trim() || local.key;
+    if (!key && !remote?.configured) {
+      setError("请填写 API Key。");
+      return;
+    }
     running.current = true;
-    setBusy(action);
+    setBusy("test");
     setError("");
     try {
-      const data = await aiSettingsRequest({
-        action,
+      await aiSettingsRequest({
+        action: "test",
         provider,
-        apiKey,
+        apiKey: key,
         model,
         region,
       });
-      if (action === "test") {
-        setTested(true);
-        notify("连接成功，可以使用全部 AI 导入功能。", { id: "ai-config" });
-      } else {
-        applyStatus(data, false);
-        rememberAiProvider(data.provider);
-        setApiKey("");
-        setSaved(true);
-        setTested(false);
-        notify("已保存并启用", { id: "ai-config" });
-        onSaved();
-      }
+      setTested(true);
+      notify("连接成功，可以使用全部 AI 导入功能。", { id: "ai-config" });
     } catch (reason) {
-      if (action === "test") setTested(false);
+      setTested(false);
       setError(reason instanceof Error ? reason.message : "连接失败，请重试。");
     } finally {
       running.current = false;
       setBusy("");
     }
+  }
+
+  function save() {
+    if (running.current || !tested) return;
+    if (!apiKey.trim() && !local.key && !remote?.configured) {
+      setError("请填写 API Key。");
+      return;
+    }
+    let next: AiDeviceSettings;
+    try {
+      next = saveAiDeviceProvider(provider, {
+        apiKey: apiKey.trim() || undefined,
+        model,
+        region,
+      });
+    } catch (reason) {
+      setError(
+        reason instanceof Error ? reason.message : "AI 设置未能保存，请重试。",
+      );
+      return;
+    }
+    setDevice(next);
+    initial.current = next;
+    rememberAiProvider(provider);
+    setApiKey("");
+    setSaved(true);
+    setError("");
+    notify("已保存并启用", { id: "ai-config" });
+    onSaved();
   }
 
   return (
@@ -169,118 +204,80 @@ export default function AiSettingsDialog({
       closeDisabled={Boolean(busy)}
     >
       <div className="space-y-5">
-        {!status && !error && (
-          <p role="status" className="text-sm text-gray-500">
-            正在读取配置…
-          </p>
+        <Field label="AI 提供商">
+          <Select
+            value={provider}
+            disabled={Boolean(busy)}
+            onValueChange={(value) =>
+              chooseProvider(value as AiProviderId)
+            }
+          >
+            {AI_PROVIDERS.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <div className="-mt-2 flex justify-end">
+          <span className="text-xs text-gray-500">{status}</span>
+        </div>
+        <Field label="API Key">
+          <Input
+            type="password"
+            autoComplete="new-password"
+            value={apiKey}
+            disabled={Boolean(busy)}
+            placeholder={
+              local.key
+                ? "已保存在本机，留空不改"
+                : provider === "minimax"
+                  ? "填写 MiniMax 订阅 Key"
+                  : "填写 DeepSeek API Key"
+            }
+            onChange={(event) => {
+              setApiKey(event.target.value);
+              setTested(false);
+              setSaved(false);
+            }}
+          />
+        </Field>
+        {provider === "minimax" && (
+          <Field label="接口地区">
+            <Select
+              value={region}
+              disabled={Boolean(busy)}
+              onValueChange={(value) => {
+                setRegion(value as MiniMaxRegion);
+                setTested(false);
+                setSaved(false);
+              }}
+            >
+              <option value="global">国际</option>
+              <option value="cn">中国大陆</option>
+            </Select>
+          </Field>
         )}
-        {status && current && (
-          <>
-            <Field label="AI 提供商">
-              <Select
-                value={provider}
-                disabled={Boolean(busy)}
-                onValueChange={(value) =>
-                  chooseProvider(value as AiProviderId)
-                }
-              >
-                {status.providers.map((item) => (
-                  <option
-                    key={item.id}
-                    value={item.id}
-                    disabled={
-                      !status.editable &&
-                      !item.configured &&
-                      item.id !== provider
-                    }
-                  >
-                    {item.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <div className="-mt-2 flex justify-end">
-              <span className="text-xs text-gray-500">
-                {current.configured ? "已配置" : "未配置"}
-              </span>
-            </div>
-            {status.editable ? (
-              <>
-                <Field label="API Key">
-                  <Input
-                    type="password"
-                    autoComplete="new-password"
-                    value={apiKey}
-                    disabled={Boolean(busy)}
-                    placeholder={
-                      current.configured
-                        ? "留空沿用已保存密钥"
-                        : provider === "minimax"
-                          ? "填写 MiniMax 订阅 Key"
-                          : "填写 DeepSeek API Key"
-                    }
-                    onChange={(event) => {
-                      setApiKey(event.target.value);
-                      setTested(false);
-                      setSaved(false);
-                    }}
-                  />
-                </Field>
-                {provider === "minimax" && (
-                  <Field label="接口地区">
-                    <Select
-                      value={region}
-                      disabled={Boolean(busy)}
-                      onValueChange={(value) => {
-                        setRegion(value as "global" | "cn");
-                        setTested(false);
-                        setSaved(false);
-                      }}
-                    >
-                      <option value="global">国际</option>
-                      <option value="cn">中国大陆</option>
-                    </Select>
-                  </Field>
-                )}
-                <Field label="模型">
-                  <Select
-                    value={model}
-                    disabled={Boolean(busy)}
-                    onValueChange={(value) => {
-                      setModel(value);
-                      setTested(false);
-                      setSaved(false);
-                    }}
-                  >
-                    {provider === "minimax" ? (
-                      <>
-                        <option value="MiniMax-M3.1-Flash">
-                          MiniMax M3.1 Flash
-                        </option>
-                        <option value="MiniMax-M3">MiniMax M3</option>
-                      </>
-                    ) : (
-                      <>
-                        <option value="deepseek-flash">DeepSeek Flash</option>
-                        <option value="deepseek-v4-pro">DeepSeek Pro</option>
-                      </>
-                    )}
-                  </Select>
-                </Field>
-                <p className="text-xs text-gray-500">
-                  密钥仅保存在本机服务端。文本分析、截图识别和录音转录都会使用
-                  {current.label}。
-                </p>
-              </>
-            ) : (
-              <p className="text-sm text-gray-600">
-                {configuredCount > 1
-                  ? "切换仅影响当前设备。所有 AI 任务使用所选提供商。"
-                  : "此部署的密钥由服务端管理员配置。"}
-              </p>
-            )}
-          </>
-        )}
+        <Field label="模型">
+          <Select
+            value={model}
+            disabled={Boolean(busy)}
+            onValueChange={(value) => {
+              setModel(value);
+              setTested(false);
+              setSaved(false);
+            }}
+          >
+            {AI_MODELS[provider].map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <p className="text-xs text-gray-500">
+          密钥保存在当前浏览器，仅在该设备发起 AI 请求时临时交给服务端；服务端不保存。
+        </p>
         {error && (
           <p role="alert" className="text-sm text-danger-600">
             {error}
@@ -288,39 +285,19 @@ export default function AiSettingsDialog({
         )}
       </div>
       <WorkspaceDialogFooter>
-        {!status && error && (
-          <Button
-            onClick={() => {
-              setError("");
-              aiSettingsRequest()
-                .then((data) => applyStatus(data, true))
-                .catch((reason) => setError(reason.message));
-            }}
-          >
-            重新读取
-          </Button>
-        )}
-        {status?.editable ? (
-          <>
-            <Button
-              disabled={
-                Boolean(busy) || (!apiKey && !current?.configured)
-              }
-              onClick={() => submit("test")}
-            >
-              {busy === "test" ? "连接中…" : "测试连接"}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={Boolean(busy) || !tested}
-              onClick={() => submit("save")}
-            >
-              {busy === "save" ? "保存中…" : "保存并启用"}
-            </Button>
-          </>
-        ) : (
-          <Button onClick={close}>完成</Button>
-        )}
+        <Button
+          disabled={Boolean(busy) || (!apiKey.trim() && !local.key && !remote?.configured)}
+          onClick={() => void test()}
+        >
+          {busy === "test" ? "连接中…" : "测试连接"}
+        </Button>
+        <Button
+          variant="primary"
+          disabled={Boolean(busy) || !tested || !configured}
+          onClick={save}
+        >
+          保存并启用
+        </Button>
       </WorkspaceDialogFooter>
     </WorkspaceDialog>
   );

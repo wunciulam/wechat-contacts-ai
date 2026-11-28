@@ -24,6 +24,13 @@ export type ResolvedAiProvider = AiProviderInfo & {
   key: string;
 };
 
+export type AiRequestConfig = {
+  provider: AiProviderId;
+  apiKey?: string;
+  model?: string;
+  region?: MiniMaxRegion;
+};
+
 const PROVIDER_ORDER: AiProviderId[] = ["deepseek", "minimax"];
 
 export function isAiProvider(value: unknown): value is AiProviderId {
@@ -32,6 +39,19 @@ export function isAiProvider(value: unknown): value is AiProviderId {
 
 export function isMiniMaxRegion(value: unknown): value is MiniMaxRegion {
   return value === "global" || value === "cn";
+}
+
+export function isAiProviderModel(
+  provider: AiProviderId,
+  value: unknown,
+): value is string {
+  return provider === "deepseek"
+    ? DEEPSEEK_MODELS.includes(value as (typeof DEEPSEEK_MODELS)[number])
+    : MINIMAX_MODELS.includes(value as (typeof MINIMAX_MODELS)[number]);
+}
+
+function aiKeyIsValid(value: string) {
+  return value.length >= 12 && value.length <= 512 && !/\s/.test(value);
 }
 
 export function minimaxBaseUrl(region: MiniMaxRegion) {
@@ -66,6 +86,49 @@ function providerRegion(
   env: Record<string, string | undefined>,
 ): MiniMaxRegion {
   return isMiniMaxRegion(env.MINIMAX_REGION) ? env.MINIMAX_REGION : "global";
+}
+
+export function aiRequestEnv(
+  env: Record<string, string | undefined>,
+  value: unknown,
+) {
+  if (value == null) return env;
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw Error("AI 配置格式有误，请重新保存。");
+  const config = value as Partial<AiRequestConfig>;
+  if (!isAiProvider(config.provider))
+    throw Error("AI 提供商无效，请重新选择。");
+  const provider = config.provider;
+  const model =
+    config.model === undefined ? providerModel(env, provider) : config.model;
+  if (!isAiProviderModel(provider, model))
+    throw Error("AI 模型无效，请重新选择。");
+  const apiKey =
+    config.apiKey === undefined || config.apiKey === ""
+      ? ""
+      : typeof config.apiKey === "string"
+        ? config.apiKey.trim()
+        : "";
+  if (config.apiKey !== undefined && config.apiKey !== "" && !aiKeyIsValid(apiKey))
+    throw Error("AI Key 格式无效，请重新填写。");
+  const region =
+    provider === "minimax"
+      ? isMiniMaxRegion(config.region)
+        ? config.region
+        : "global"
+      : undefined;
+  return {
+    ...env,
+    AI_PROVIDER: provider,
+    ...(provider === "deepseek"
+      ? { DEEPSEEK_MODEL: model }
+      : { MINIMAX_MODEL: model, MINIMAX_REGION: region }),
+    ...(apiKey
+      ? provider === "deepseek"
+        ? { DEEPSEEK_API_KEY: apiKey }
+        : { MINIMAX_API_KEY: apiKey }
+      : {}),
+  };
 }
 
 export function aiProviderInfo(

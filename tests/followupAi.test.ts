@@ -175,7 +175,12 @@ test("daily summaries are explicitly limited to 2-3 concise sentences and MiniMa
     const result = await runFollowupAi(
       {
         mode: "daily",
-        provider: "minimax",
+        aiConfig: {
+          provider: "minimax",
+          apiKey: "fixture-minimax",
+          model: "MiniMax-M3.1-Flash",
+          region: "cn",
+        },
         messages: [
           {
             date: "2026-11-05",
@@ -191,10 +196,7 @@ test("daily summaries are explicitly limited to 2-3 concise sentences and MiniMa
           },
         ],
       },
-      {
-        MINIMAX_API_KEY: "fixture-minimax",
-        MINIMAX_REGION: "cn",
-      },
+      {},
     );
     assert.equal(
       url,

@@ -29,6 +29,7 @@ import {
 import { chinaDate, isChatDate } from "../services/chatAnalysis";
 import { analyzeCustomer } from "../services/followupAiClient";
 import { loadFromCloud, saveToCloud } from "../services/supabaseService";
+import { aiRequestConfig } from "../services/aiProvider";
 import Button from "./ui/Button";
 import Input from "./ui/Input";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
@@ -191,7 +192,12 @@ export default function FollowupWorkspace({
       try {
         if (localStorage.getItem(key) === today) return;
         const status = await fetch("/api/followup-ai").then((r) => r.json());
-        if (!status.configured || cancelled || busyRef.current) return;
+        if (
+          (!status.configured && !aiRequestConfig().apiKey) ||
+          cancelled ||
+          busyRef.current
+        )
+          return;
         busyRef.current = true;
         owns = true;
         setBusy(true);
