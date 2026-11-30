@@ -18,6 +18,7 @@ import {
   assignChatDate,
   inferChatTimeline,
   shiftChatDateGroups,
+  shiftChatDatesFromMessage,
 } from "../services/chatTimeline";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import Button, { IconButton } from "./ui/Button";
@@ -263,6 +264,20 @@ export default function ChatFollowUpDialog({
                 <option value="self">我</option>
                 <option value="unknown">待核对</option>
               </Select>
+              <Field label="消息日期">
+                <Input
+                  type="date"
+                  aria-label="消息日期"
+                  value={m.date}
+                  title="从这条起，后续消息按原日期间隔顺延"
+                  onChange={(e) => {
+                    if (!isChatDate(e.target.value)) return;
+                    setMessages((rows) => shiftChatDatesFromMessage(rows, m.id, e.target.value));
+                    setSummaries({});
+                  }}
+                  disabled={!!busy}
+                />
+              </Field>
               <Textarea
                 aria-label="消息原文"
                 rows={2}

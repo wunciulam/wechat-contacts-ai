@@ -273,6 +273,7 @@ export function groupMessages(messages: ChatMessage[]) {
       rows
         .map((row, index) => ({ row, index }))
         .sort((a, b) => {
+          if (!date) return a.index - b.index;
           if (!a.row.time || !b.row.time) return a.index - b.index;
           return a.row.time.localeCompare(b.row.time) || a.index - b.index;
         })

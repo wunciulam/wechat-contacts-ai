@@ -1,5 +1,6 @@
 import type { ChatMessage } from "../types.ts";
 import { chinaDate, isChatDate } from "./chatAnalysis.ts";
+import { groupMessages } from "./followupDomain.ts";
 
 type DatedMessage = Pick<ChatMessage, "date" | "time" | "dateLabel"> &
   Partial<Pick<ChatMessage, "dateInferred" | "timeInferred">>;
@@ -235,4 +236,33 @@ export function shiftChatDateGroups(
       dateInferred: undefined,
     };
   });
+}
+
+// Use review order, including unchecked messages; leave earlier rows untouched.
+export function shiftChatDatesFromMessage(
+  messages: ChatMessage[],
+  id: string,
+  to: string,
+) {
+  const ordered = groupMessages(messages).flatMap(([, rows]) => rows);
+  const index = ordered.findIndex((message) => message.id === id);
+  if (index < 0 || !isChatDate(to)) return messages;
+  const anchor = ordered[index];
+  if (anchor.date === to) return messages;
+  const delta = isChatDate(anchor.date) ? chatDaysBetween(anchor.date, to) : 0;
+  let date = to;
+  let previousTime = anchor.time;
+  const updates = new Map(ordered.slice(index).map((message, offset) => {
+    if (isChatDate(message.date)) {
+      date = addChatDays(message.date, delta);
+    } else if (offset > 0) {
+      const before = clockMinutes(previousTime);
+      const after = clockMinutes(message.time);
+      if (before !== null && after !== null && after < before - 240)
+        date = addChatDays(date, 1);
+    }
+    if (message.time) previousTime = message.time;
+    return [message.id, { ...message, date, dateInferred: undefined }] as const;
+  }));
+  return messages.map((message) => updates.get(message.id) || message);
 }

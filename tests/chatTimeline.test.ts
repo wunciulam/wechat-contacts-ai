@@ -4,6 +4,7 @@ import {
   inferChatTimeline,
   shiftChatDateGroups,
   assignChatDate,
+  shiftChatDatesFromMessage,
 } from "../services/chatTimeline.ts";
 
 const message = (
@@ -12,6 +13,22 @@ const message = (
   time = "",
   date = "",
 ): any => ({ id, date, dateLabel, time, speaker: "customer", text: id });
+
+test("message date edits split a day and shift the visible suffix, preserving times and source order", () => {
+  const rows = [message('c', '', '11:00', '2026-11-30'), message('a', '', '09:00', '2026-11-30'), message('b', '', '10:00', '2026-11-30'), message('d', '', '08:00', '2026-12-02')];
+  const result = shiftChatDatesFromMessage(rows, 'b', '2026-12-01');
+  assert.deepEqual(result.map(m => [m.id, m.date, m.time]), [['c','2026-12-01','11:00'],['a','2026-11-30','09:00'],['b','2026-12-01','10:00'],['d','2026-12-03','08:00']]);
+  assert.equal(result[1], rows[1]);
+  const back = shiftChatDatesFromMessage(result, 'b', '2026-11-30');
+  assert.deepEqual(back.map(m => m.date), rows.map(m => m.date));
+  assert.equal(shiftChatDatesFromMessage(rows, 'b', '2026-02-30'), rows);
+  assert.equal(shiftChatDatesFromMessage(rows, 'missing', '2026-12-01'), rows);
+});
+
+test("undated suffix inherits the confirmed day and handles midnight", () => {
+  const rows = [message('a','','22:00'),message('b','','23:55'),message('c','','00:05'),message('d','','00:10')];
+  assert.deepEqual(shiftChatDatesFromMessage(rows,'b','2026-12-31').map(m=>m.date), ['', '2026-12-31','2027-01-01','2027-01-01']);
+});
 
 test("chat timeline infers the same day from date, month-day and visible time separators", () => {
   const rows = inferChatTimeline(
