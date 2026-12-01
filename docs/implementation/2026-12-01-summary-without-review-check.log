@@ -1,0 +1,198 @@
+
+> 微信通讯录-ai-助手@0.0.0 check:release
+> npm run check:types && npm run check:business && npm run build && npm run check:ui:browser
+
+
+> 微信通讯录-ai-助手@0.0.0 check:types
+> node node_modules/typescript/bin/tsc --noEmit -p tsconfig.web.json
+
+
+> 微信通讯录-ai-助手@0.0.0 check:business
+> node --experimental-strip-types --experimental-specifier-resolution=node --test tests/*.test.ts tests/*.test.cjs tests/*.test.mjs
+
+✔ AI settings stay on this device and migrate the previous provider choice (0.667167ms)
+✔ recording dates come only from explicit filename dates (9.560792ms)
+✔ long recordings split without omitting the final partial segment (1.25825ms)
+✔ browser conversion emits a standard 16 kHz mono 16-bit PCM WAV (2.107042ms)
+✔ audio basics keep exact numbers, normalize full birthdays and ignore guesses (2.007542ms)
+✔ conflicting existing basics are not selected by default (0.167791ms)
+✔ only checked profile fields are written and unchanged fields are skipped (0.152792ms)
+✔ audio segments are forwarded as a WAV file with the server-side key (13.344291ms)
+✔ MiniMax subscription handles recording transcription and converts its duration (0.425792ms)
+✔ missing key, malformed audio and long segments fail without false success (10.510042ms)
+✔ provider throttling and empty transcripts surface actionable failures (7.373875ms)
+✔ formats source lines by bubble position without inventing a sender (0.905333ms)
+✔ joins screenshot overlap and keeps isolated short replies (0.145625ms)
+✔ analysis references only available original lines and validates date (2.229958ms)
+✔ analysis payload keeps line mapping and excludes raw profile identifiers (0.294584ms)
+✔ chat screenshot batch keeps at least 20 images and reports overflow instead of truncating silently (1.050209ms)
+✔ marquee selects and cancels intersecting bubbles from an unchanged baseline in either drag direction (0.529875ms)
+✔ unreviewed selected text with known date and speaker can generate, unfinished unrelated rows never block it (1.054375ms)
+✔ deleted last history does not leave a phantom effective contact date; revision invalidates prior analysis (0.162708ms)
+✔ message date edits split a day and shift the visible suffix, preserving times and source order (7.918208ms)
+✔ undated suffix inherits the confirmed day and handles midnight (0.280041ms)
+✔ chat timeline infers the same day from date, month-day and visible time separators (1.05525ms)
+✔ chat timeline resolves relative dates and keeps cross-midnight messages on the next day (0.195125ms)
+✔ an explicitly unreadable date label is not silently inherited (0.135625ms)
+✔ suffix date change preserves the original interval between later groups (0.165125ms)
+✔ setting an undated group does not move unrelated dated groups (0.118417ms)
+✔ vision sends actual image blocks with the selected DeepSeek model (19.080041ms)
+✔ MiniMax subscription can recognize screenshots through its compatible endpoint (1.21225ms)
+✔ unknown dates are not fabricated and unreadable/unknown-role content needs review (0.106833ms)
+✔ overlapping crops merge same physical bubble, without deleting distinct repeated replies (0.15375ms)
+✔ page overlap uses conversation context; isolated short identical replies are preserved (0.108625ms)
+✔ bad image, missing key and incomplete upstream output fail without false success (1.535542ms)
+✔ real synthetic long screenshot response merges cut + full versions of the same multiline bubble (2.167917ms)
+✔ all pages and nested details; credentials stay out of export (33.676042ms)
+✔ ignored page parameter never reports a complete export (5.876292ms)
+✔ detail failure retains the list and records the failure (5.931542ms)
+✔ expired login stops fetching details (6.15775ms)
+✔ export preserves identifiers, zero premium, formula-like text, nested values and long fields (16.334208ms)
+✔ names ignore whitespace and case and fall back to nickname (0.702375ms)
+✔ explicit multiple memberships supersede the old category without duplication (0.552042ms)
+✔ same contact has a different drag identifier in every column (0.18625ms)
+✔ tag and customer categories intersect; multiple choices within each group match any, including uncategorized and legacy links (0.301834ms)
+✔ inline profile save preserves concurrently added history, policies and analysis (0.427791ms)
+✔ concurrent profile changes conflict, safe retries remain idempotent (0.177667ms)
+✔ autosave only applies profile fields from a stale draft across sequential saves (0.069833ms)
+✔ DeepSeek and MiniMax keys switch independently, survive reload and never enter public status (21.761583ms)
+✔ legacy DeepSeek settings still load and bad keys do not count as a successful test (0.487375ms)
+✔ provider errors do not expose credentials or count as a successful test (1.132833ms)
+✔ a visitor can test a private request key without persisting it on the server (0.557625ms)
+✔ request-scoped AI configuration overrides server defaults without mutation (0.284334ms)
+✔ failed replacement keeps the prior key and disk failures are reported (0.984ms)
+✔ daily summaries accept unreviewed and unknown speakers without guessing identities (17.650291ms)
+✔ AI JSON tolerates raw string line breaks and trailing commas (0.364875ms)
+✔ all saved history reaches customer analysis, including old chunks; no real API needed (19.667125ms)
+✔ missing key and incomplete JSON response fail without pretending successful analysis (0.239333ms)
+✔ audio organization separates explicit basics and neutral follow-up without redacting the request (0.290541ms)
+✔ daily summaries are explicitly limited to 2-3 concise sentences and MiniMax uses the subscription endpoint (0.62125ms)
+✔ one malformed AI response is retried without failing the daily summary (0.91825ms)
+✔ only past unfinished dates are overdue; today, future, missing, completed dates are neutral (3.35725ms)
+✔ timeline groups each year once and labels only recorded channels (0.33825ms)
+✔ customer labels share stable semantic palette and categories follow their configured colors (0.084417ms)
+✔ dates belong to each message; ambiguous relative dates never silently become today (3.215958ms)
+✔ known-time overlap merges by day; repeated untimed replies stay (7.840916ms)
+✔ today/overdue, future and undated are exclusive; legacy notes are not tasks (0.128625ms)
+✔ completion and result commit atomically; retries do not duplicate, undo keeps history (0.289917ms)
+✔ attempts and internal preparation do not count as effective contact (0.06175ms)
+✔ leads need exact evidence, respect waiting and corresponding tasks, and question threshold (0.254333ms)
+✔ single-period, cumulative, paid and reference amounts are separate (2.518917ms)
+✔ missing fee never falls back to cumulative premium (0.574875ms)
+✔ different risk paid dates do not invent a policy-level paid fact (0.325292ms)
+✔ adds by applicant and repeated imports do not duplicate or alter follow-up data (2.212083ms)
+✔ same name alone requires confirmation; explicit selection merges and preserves manual info (0.327875ms)
+✔ shared phone does not merge different people; conflicting identity does not merge same name (0.241916ms)
+✔ matching policy anchors other policies of the same verified person, independent of row order (0.358125ms)
+✔ global duplicate policies and insurer mismatches never silently add (0.1495ms)
+✔ input duplicates are collapsed, unknown states stay explicit, encrypted summary values are not imported as IDs (0.149583ms)
+✔ renewal terms sharing a policy number remain separate; repeat import stays idempotent (0.251792ms)
+✔ uses website effective date instead of underwriting date; JSON key order does not change data comparison (0.113917ms)
+✔ repairs the known v1 cumulative-premium bug while preserving an unrelated manual premium (0.82ms)
+✔ future detail captures update source-owned premium without undoing a user edit (0.260042ms)
+✔ data repair changes only source-linked financial data in both stores, and is idempotent (14.403167ms)
+✔ trusteeship coverage comes from main risk, not payment period, and fills existing blanks (0.361583ms)
+✔ coverage does not infer expiry from payment end or unknown risk codes (0.080708ms)
+✔ filters ended and cancelled policies before customer matching, retaining the existing database (0.180375ms)
+✔ does not confuse suspended or cancellation-in-progress with final cancellation (0.106458ms)
+✔ same-name policy import cannot create an independent duplicate (0.083375ms)
+✔ leading zero aliases merge into the existing ID and preserve the exact source number (0.088791ms)
+✔ numeric JSON with unsafe long policy number is rejected rather than silently rounded (0.111917ms)
+✔ old/new source order collapses duplicates already in the database, preserving paid/contacted history (1.143792ms)
+✔ renewal years and genuinely different numbers or insurers do not collapse (0.156834ms)
+✔ insured order and an authoritative full insured list can enrich the same contract (0.143209ms)
+✔ projection and insured copies cannot resurrect aliases or move ownership (0.16725ms)
+✔ unsafe long numeric policy numbers are blocked while exact text is preserved (7.259708ms)
+✔ terminal display uses the same rules as import, including legacy suffixes and codes (0.626083ms)
+✔ suspension, in-progress cancellation and unknown status stay visible (0.249958ms)
+✔ reimport keeps identity and overwrites one installment, retaining audit (1.215583ms)
+✔ only latest unpaid installment; thirty-day window and inactive exclusions (0.242125ms)
+✔ duplicate status headers use policy status, not business category (8.013375ms)
+✔ name alone never auto-merges; contradictory identifiers rejected (0.1125ms)
+✔ paid latest installment does not resurrect old unpaid history (0.048834ms)
+✔ annual next payment is estimated and stops at payment term (0.209916ms)
+✔ month end uses original anchor; explicit due dates win (0.075333ms)
+✔ single payment and incomplete term do not invent next date (0.047334ms)
+✔ both customer roles project same policy identity (0.091917ms)
+✔ policy numbers with leading zero merge into the existing record (0.131083ms)
+✔ remaining installments include current due and stop at payment end (0.134333ms)
+✔ conflicting paid due date requires reconciliation instead of guessing its installment (0.052333ms)
+✔ actual confirmation date never moves the contractual next date (0.090333ms)
+✔ Mingya source identity preserves separate annual terms and old payment history (0.15175ms)
+✔ unrecognized Mingya states do not create renewal alerts (0.032709ms)
+✔ detail paid date resolves the old unpaid installment and shows the official next date as a reference (0.275416ms)
+✔ manual payment changes after capture take priority over the old detail snapshot (0.094083ms)
+✔ merging a detail-paid installment preserves its source audit rather than turning it into a manual change (0.10175ms)
+✔ policy workbook filters terminal and cancellation rows before checking identifiers (2.363375ms)
+✔ Mingya workbook status codes use the verified cancellation mapping (1.323417ms)
+✔ expired payment term with no billing history cannot invent an overdue first installment (0.067333ms)
+✔ term end does not erase a real unpaid historical installment (0.040792ms)
+✔ missing billing history is not proof of an unpaid first premium in an ongoing term (0.030333ms)
+✔ compiled serverless AI entrypoints cold-start using emitted JS dependencies (106.949ms)
+ℹ tests 119
+ℹ suites 0
+ℹ pass 119
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 454.545875
+
+> 微信通讯录-ai-助手@0.0.0 prebuild
+> npm run check:ui
+
+
+> 微信通讯录-ai-助手@0.0.0 check:ui
+> node scripts/check-ui-contract.cjs --self-test && node scripts/check-ui-contract.cjs
+
+UI guard self-test: prohibited controls, icon overlap styles, missing names, tiny text, independent dialog and unlayered CSS rejected.
+UI contract: 93 files, 0 violations
+
+> 微信通讯录-ai-助手@0.0.0 build
+> node node_modules/vite/bin/vite.js build
+
+vite v6.4.1 building for production...
+transforming...
+✓ 1823 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/module-acceptance.html                 0.69 kB │ gzip:   0.38 kB
+dist/index.html                             0.69 kB │ gzip:   0.45 kB
+dist/ui-acceptance.html                     0.71 kB │ gzip:   0.39 kB
+dist/assets/ui-acceptance-DTxllnNs.css      1.60 kB │ gzip:   0.48 kB
+dist/assets/index-D1qCdN0C.css            103.46 kB │ gzip:  18.44 kB
+dist/assets/acceptance-BegplojM.js          0.20 kB │ gzip:   0.18 kB
+dist/assets/upload-BFttdqRT.js              2.86 kB │ gzip:   0.89 kB
+dist/assets/modules-CahQIPuo.js            13.72 kB │ gzip:   4.73 kB
+dist/assets/ui-acceptance-CDfixK79.js      28.61 kB │ gzip:   9.56 kB
+dist/assets/index-BXXl-MGn.js             272.32 kB │ gzip:  86.67 kB
+dist/assets/main-Uk1L31RY.js            1,725.02 kB │ gzip: 429.40 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.70s
+
+> 微信通讯录-ai-助手@0.0.0 check:ui:browser
+> node scripts/check-ui-browser.cjs
+
+node:events:486
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EPERM: operation not permitted 127.0.0.1
+    at Server.setupListenHandle [as _listen2] (node:net:1926:21)
+    at listenInCluster (node:net:2005:12)
+    at node:net:2214:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:1984:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EPERM',
+  errno: -1,
+  syscall: 'listen',
+  address: '127.0.0.1'
+}
+
+Node.js v24.14.1
