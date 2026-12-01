@@ -1,4 +1,5 @@
 import { supabase } from "./supabaseService";
+import { resolveSpaceId } from "./appSpace";
 import type { Contact } from "../types";
 import type { FollowupBundle } from "./followupMutation";
 export async function saveFollowupBundle(
@@ -10,7 +11,7 @@ export async function saveFollowupBundle(
   try {
     const { data, error } = await supabase
       .rpc("save_followup_bundle_v1", {
-        p_app_id: import.meta.env.VITE_APP_ID,
+        p_app_id: resolveSpaceId(),
         p_contact_id: contactId,
         p_bundle: bundle,
       })

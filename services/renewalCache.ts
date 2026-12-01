@@ -1,4 +1,5 @@
 import { supabase } from './supabaseService';
+import { resolveSpaceId } from './appSpace';
 import { emptyData, type RenewalData } from './renewal';
 
 // Share the successful snapshot across workspace mounts in this browser session.
@@ -34,7 +35,7 @@ export function loadRenewalSnapshot(force = false): Promise<RenewalData> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8_000);
     try {
-      const appId = import.meta.env.VITE_APP_ID;
+      const appId = resolveSpaceId();
       if (!appId) throw new Error('缺少保单数据连接配置');
       const { data: row, error } = await supabase.from('app_data')
         .select('data').eq('app_id', appId).eq('data_type', 'renewal_v1')

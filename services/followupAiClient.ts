@@ -1,4 +1,5 @@
 import type { Contact, ChatMessage } from "../types";
+import { resolveSpaceId } from "./appSpace";
 import { validateAnalysis, revision } from "./followupDomain";
 import { normalizeAudioProfile } from "./audioProfile.ts";
 import { aiRequestConfig } from "./aiProvider.ts";
@@ -7,7 +8,7 @@ async function request(body: unknown, signal?: AbortSignal) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      appId: import.meta.env.VITE_APP_ID,
+      appId: resolveSpaceId() || '',
       aiConfig: aiRequestConfig(),
       ...(body as object),
     }),

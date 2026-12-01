@@ -109,6 +109,8 @@ async (page) => {
     const req = route.request(),
       u = new URL(req.url()),
       type = u.searchParams.get("data_type") || "";
+    if (u.pathname.endsWith("/rpc/ensure_user_space"))
+      return route.fulfill({ json: "app_yp9dq7mofjm" });
     const row = (data_type, data) => ({
       id: "test",
       app_id: "app_yp9dq7mofjm",
@@ -211,6 +213,30 @@ async (page) => {
           .map((x) => ({ data_type: x.data_type, data: x.data })),
       });
     return route.fulfill({ json: [] });
+  });
+  // 预置测试登录会话：账号体系上线后所有界面回归都以此进入主应用
+  await page.addInitScript(() => {
+    const existing = localStorage.getItem("auth_last_user_id");
+    if (existing && existing !== "u1") return; // 账号切换场景由专用测试处理
+    localStorage.setItem(
+      "sb-ulgqiixqaxxgodyowrep-auth-token",
+      JSON.stringify({
+        access_token: "fixture-access-token",
+        refresh_token: "fixture-refresh-token",
+        token_type: "bearer",
+        expires_in: 604800,
+        expires_at: 1900000000,
+        user: {
+          id: "u1",
+          aud: "authenticated",
+          role: "authenticated",
+          email: "fixture@example.com",
+          app_metadata: { provider: "email" },
+          user_metadata: {},
+          created_at: "2026-01-01T00:00:00Z",
+        },
+      }),
+    );
   });
   await page.setViewportSize({ width: 1304, height: 880 });
   await page.goto("__BASE_URL__/");

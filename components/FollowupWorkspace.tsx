@@ -1,3 +1,4 @@
+import { resolveSpaceId } from "../services/appSpace";
 import {notify} from '../services/notifications';
 import FollowupTaskDelete,{type DeleteTask} from './FollowupTaskDelete';
 import React, { useEffect, useRef, useState } from "react";
@@ -187,7 +188,7 @@ export default function FollowupWorkspace({
     let cancelled = false,
       owns = false;
     const ctl = new AbortController();
-    const key = "followup-daily:" + import.meta.env.VITE_APP_ID;
+    const key = "followup-daily:" + (resolveSpaceId() || "default");
     void (async () => {
       try {
         if (localStorage.getItem(key) === today) return;

@@ -1,3 +1,4 @@
+import { resolveSpaceId } from "../services/appSpace";
 import { notify } from "../services/notifications";
 import React, { useEffect, useRef, useState } from "react";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
@@ -34,7 +35,7 @@ export async function aiSettingsRequest(body?: object): Promise<any> {
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body
       ? JSON.stringify({
-          appId: import.meta.env.VITE_APP_ID,
+          appId: resolveSpaceId() || "",
           ...body,
         })
       : undefined,

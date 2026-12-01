@@ -1,5 +1,6 @@
 import { aiStatus } from "../server/aiProvider.js";
 import { testAiConnection } from "../server/aiSettings.js";
+const APP_ID_PATTERN = /^app_[a-z0-9]{6,32}$/;
 
 const requests = new Map<string, { at: number; count: number }>();
 
@@ -15,7 +16,7 @@ export default async function handler(req: any, res: any) {
       });
   if (req.method !== "POST")
     return res.status(405).json({ message: "仅支持读取或测试连接。" });
-  if (!process.env.VITE_APP_ID || req.body?.appId !== process.env.VITE_APP_ID)
+  if (!APP_ID_PATTERN.test(String(req.body?.appId || '')))
     return res.status(403).json({ message: "数据空间不匹配。" });
   if (req.body?.action !== "test")
     return res.status(400).json({ message: "仅支持测试当前设备配置。" });

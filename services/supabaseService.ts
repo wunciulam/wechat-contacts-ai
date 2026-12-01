@@ -1,9 +1,10 @@
 
 import { createClient } from '@supabase/supabase-js';
+import { resolveSpaceId } from './appSpace';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
-const configuredAppId = import.meta.env.VITE_APP_ID || '';
+
 
 const APP_ID_STORAGE_KEY = 'wechat_app_id';
 
@@ -40,17 +41,17 @@ const setStoredAppId = (appId: string) => {
  * - 配置 VITE_APP_ID（推荐）让不同设备/域名访问同一份云端数据
  * - 或者在第一次读取时自动探测已有 app_id（仅在你自己的 Supabase 项目里使用）
  */
-const resolveAppIdForWrite = (): string => {
-  if (configuredAppId) return configuredAppId;
+const resolveAppIdForWrite = (): string | null => {
+  const spaceId = resolveSpaceId();
+  if (spaceId) return spaceId;
+  // 兜底：老版本浏览器本地记录的数据空间（未登录或未激活时为空）
   const stored = getStoredAppId();
-  if (stored) return stored;
-  const fresh = generateAppId();
-  setStoredAppId(fresh);
-  return fresh;
+  return stored || null;
 };
 
 const resolveAppIdForRead = async (dataType: string): Promise<string> => {
-  if (configuredAppId) return configuredAppId;
+  const spaceId = resolveSpaceId();
+  if (spaceId) return spaceId;
   const stored = getStoredAppId();
   if (stored) return stored;
 
@@ -85,6 +86,10 @@ export const saveToCloud = async (dataType: string, data: any): Promise<boolean>
 
   try {
     const appId = resolveAppIdForWrite();
+    if (!appId) {
+      console.log('数据空间尚未绑定，跳过云端同步');
+      return false;
+    }
     console.log('💾 正在保存到云端，appId:', appId, 'dataType:', dataType);
     
     // 先检查是否存在
@@ -306,7 +311,7 @@ export interface ContactImportSnapshot {
 }
 
 export const readContactImportSnapshot = async (): Promise<Omit<ContactImportSnapshot, 'localVersion'>> => {
-  const appId = configuredAppId || getStoredAppId();
+  const appId = resolveSpaceId() || getStoredAppId();
   if (!appId) throw new Error('尚未确定当前数据空间，请先加载客户数据。');
   const {data,error}=await supabase.from('app_data').select('id,app_id,data_type,data,updated_at')
     .eq('app_id',appId).in('data_type',['contacts','renewal_v1']);
@@ -317,7 +322,7 @@ export const readContactImportSnapshot = async (): Promise<Omit<ContactImportSna
 };
 
 export const commitContactImport = async (snapshot: ContactImportSnapshot, contacts: import('../types').Contact[], renewalData: import('./renewal').RenewalData): Promise<void> => {
-  const appId=configuredAppId||getStoredAppId();
+  const appId=resolveSpaceId()||getStoredAppId();
   if(!appId||snapshot.appId!==appId)throw new Error('数据空间已变化，请重新预览导入。');
   const {error}=await supabase.rpc('commit_mingya_import_v2',{
     p_app_id:appId,p_contact_id:snapshot.id,p_contact_revision:snapshot.revision,
@@ -328,7 +333,7 @@ export const commitContactImport = async (snapshot: ContactImportSnapshot, conta
 };
 
 export const archiveMingyaCapture = async (snapshot: ContactImportSnapshot, payload: unknown): Promise<string> => {
-  const appId = configuredAppId || getStoredAppId();
+  const appId = resolveSpaceId() || getStoredAppId();
   if (!appId || appId !== snapshot.appId) throw new Error('数据空间已变化，请重新预览导入。');
   const raw=new TextEncoder().encode(JSON.stringify(payload));
   const digest=await crypto.subtle.digest('SHA-256',raw);
@@ -346,7 +351,7 @@ export const archiveMingyaCapture = async (snapshot: ContactImportSnapshot, payl
 
 export const downloadMingyaCapture = async (hash: string): Promise<unknown> => {
   if(!/^[a-f0-9]{64}$/.test(hash))throw new Error('原始信息标识无效。');
-  const appId=configuredAppId||getStoredAppId();if(!appId)throw new Error('数据空间未加载。');
+  const appId=resolveSpaceId()||getStoredAppId();if(!appId)throw new Error('数据空间未加载。');
   const {data,error}=await supabase.from('app_data').select('data').eq('app_id',appId).eq('data_type',`mingya_capture:${hash}`).single();
   if(error||data?.data?.encoding!=='gzip-base64')throw new Error('无法读取原始采集信息，请检查网络后重试。');
   const bytes=Uint8Array.from(atob(data.data.content),c=>c.charCodeAt(0));

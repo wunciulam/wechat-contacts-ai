@@ -1,4 +1,5 @@
 import { aiRequestConfig } from "./aiProvider";
+import { resolveSpaceId } from "./appSpace";
 
 export interface AudioTranscriptionResult {
   text: string;
@@ -15,7 +16,7 @@ export async function transcribeAudioSegment(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      appId: import.meta.env.VITE_APP_ID,
+      appId: resolveSpaceId() || '',
       aiConfig: aiRequestConfig(),
       audio,
       segmentIndex,

@@ -5,7 +5,7 @@ import WorkspaceDialog from './WorkspaceDialog';
 import Button, {IconButton} from './ui/Button';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Users, PlusCircle, Trash2, Edit2, Check, X, Sparkles, ClipboardList, FileText, CheckSquare, Square, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Users, PlusCircle, Trash2, Edit2, Check, X, Sparkles, ClipboardList, FileText, CheckSquare, Square, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { Clock, CheckCircle2, CircleDashed } from 'lucide-react';
 
 interface SidebarProps {
@@ -31,10 +31,12 @@ interface SidebarProps {
   onFollowUpFilter?: (filter: 'idle' | 'following' | 'contacted' | null) => void;
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
+  userEmail?: string;
+  onSignOut?: () => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
-  categories,selectedCategories,onSelectCategory,onToggleAllCategories,onDeleteCategories,tags, selectedTags, onSelectTag, onAddNew, onDeleteTag, onRenameTag, onBatchDeleteTags, onToggleAllTags, totalContacts, followUpCount, policyCount, currentView, onChangeView, followUpFilter, onFollowUpFilter, isMobileOpen, onCloseMobile
+  categories,selectedCategories,onSelectCategory,onToggleAllCategories,onDeleteCategories,tags, selectedTags, onSelectTag, onAddNew, onDeleteTag, onRenameTag, onBatchDeleteTags, onToggleAllTags, totalContacts, followUpCount, policyCount, currentView, onChangeView, followUpFilter, onFollowUpFilter, isMobileOpen, onCloseMobile, userEmail, onSignOut
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [editingTag, setEditingTag] = useState<string | null>(null);
@@ -169,6 +171,20 @@ const Sidebar: React.FC<SidebarProps> = ({
               ))}
             </div>
             <section className="sidebar-category-filters" aria-label="客户分类筛选"><div className="flex items-center gap-2 px-3 mb-2"><Checkbox aria-label="全选客户分类" checked={categories.length>0&&selectedCategories.size===categories.length} indeterminate={selectedCategories.size>0&&selectedCategories.size<categories.length} onChange={e=>onToggleAllCategories(e.target.checked?categories.map(c=>c.id):[])}/><h2 className="text-xs font-semibold text-gray-500 flex-1">客户分类筛选</h2>{selectedCategories.size>0&&<IconButton aria-label="删除选中分类" onClick={()=>onDeleteCategories([...selectedCategories])}><Trash2 size={13}/></IconButton>}</div><div className="space-y-1">{categories.map(category=><label key={category.id} className="group flex items-center gap-2 px-3 py-2 text-sm rounded-md hover:bg-gray-50 cursor-pointer"><Checkbox aria-label={"筛选分类："+category.name} checked={selectedCategories.has(category.id)} onChange={()=>onSelectCategory(category.id)}/><span className="flex-1">{category.name}</span><IconButton className="sidebar-category-delete" aria-label={"删除分类："+category.name} onClick={e=>{e.preventDefault();onDeleteCategories([category.id]);}}><Trash2 size={13}/></IconButton></label>)}</div></section>
+            </div>
+          )}
+        </div>
+        <div className={`mt-auto border-t border-gray-100 ${compact ? 'px-2 py-3 flex justify-center' : 'px-4 py-3'}`}>
+          {compact ? (
+            <IconButton aria-label="退出登录" onClick={() => onSignOut?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
+              <LogOut size={16} />
+            </IconButton>
+          ) : (
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="text-xs text-gray-500 truncate" title={userEmail || undefined}>{userEmail || "已登录"}</span>
+              <IconButton aria-label="退出登录" onClick={() => onSignOut?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors shrink-0">
+                <LogOut size={15} />
+              </IconButton>
             </div>
           )}
         </div>

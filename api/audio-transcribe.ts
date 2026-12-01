@@ -1,4 +1,5 @@
 import { transcribeAudio } from "../server/audioTranscription.js";
+const APP_ID_PATTERN = /^app_[a-z0-9]{6,32}$/;
 
 const requests = new Map<string, { at: number; count: number }>();
 
@@ -6,7 +7,7 @@ export default async function handler(req: any, res: any) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST")
     return res.status(405).json({ message: "仅支持POST。" });
-  if (!process.env.VITE_APP_ID || req.body?.appId !== process.env.VITE_APP_ID)
+  if (!APP_ID_PATTERN.test(String(req.body?.appId || '')))
     return res.status(403).json({ message: "数据空间不匹配。" });
   const ip = String(req.headers["x-forwarded-for"] || "local").split(",")[0],
     now = Date.now();

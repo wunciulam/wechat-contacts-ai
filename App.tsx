@@ -25,6 +25,12 @@ import { migrate, projectContacts, mergePolicies } from "./services/renewal";
 import RenewalWorkspace from "./components/RenewalWorkspace";
 import React, { useState, useEffect, useRef } from "react";
 import Sidebar from "./components/Sidebar";
+import AuthGate from "./components/AuthGate";
+import {
+  bootstrap,
+  onAuthStateChange,
+  signOut,
+} from "./services/authService";
 import {
   Menu,
   Users,
@@ -187,7 +193,7 @@ const cacheContactsLocally = (value: Contact[]) => {
   }
 };
 
-const App: React.FC = () => {
+const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userEmail, onSignOut }) => {
   const [policyImportFiles, setPolicyImportFiles] = useState<FileList | null>(
     null,
   );
@@ -1560,6 +1566,8 @@ const App: React.FC = () => {
         onChangeView={changeView}
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
+        userEmail={userEmail}
+        onSignOut={onSignOut}
       />
 
       <div className="flex-1 h-full overflow-hidden relative flex flex-col">
@@ -1827,6 +1835,75 @@ const App: React.FC = () => {
         onReorder={handleReorderCategories}
       />
     </div>
+  );
+};
+
+type AuthPhase =
+  | { status: "loading" }
+  | { status: "signedOut" }
+  | { status: "needsInvite"; email: string; pendingInviteCode: string }
+  | { status: "signedIn"; email: string };
+
+const App: React.FC = () => {
+  const [phase, setPhase] = useState<AuthPhase>({ status: "loading" });
+
+  useEffect(() => {
+    let active = true;
+    bootstrap().then((state) => {
+      if (!active) return;
+      if (state.status === "needsInvite") {
+        setPhase({
+          status: "needsInvite",
+          email: state.email,
+          pendingInviteCode: state.pendingInviteCode || "",
+        });
+      } else if (state.status === "signedIn") {
+        setPhase({ status: "signedIn", email: state.email });
+      } else {
+        setPhase({ status: "signedOut" });
+      }
+    });
+    const unsubscribe = onAuthStateChange((_event, signedIn) => {
+      if (!active) return;
+      if (!signedIn) setPhase({ status: "signedOut" });
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  if (phase.status === "loading") {
+    return (
+      <div
+        className="min-h-screen bg-white flex items-center justify-center text-sm text-gray-500"
+        role="status"
+      >
+        正在检查登录状态…
+      </div>
+    );
+  }
+  if (phase.status === "signedOut") {
+    return <AuthGate mode="auth" onAuthenticated={setPhase} />;
+  }
+  if (phase.status === "needsInvite") {
+    return (
+      <AuthGate
+        mode="invite"
+        email={phase.email}
+        pendingInviteCode={phase.pendingInviteCode}
+        onAuthenticated={setPhase}
+      />
+    );
+  }
+  return (
+    <MainApp
+      userEmail={phase.email}
+      onSignOut={async () => {
+        await signOut();
+        setPhase({ status: "signedOut" });
+      }}
+    />
   );
 };
 

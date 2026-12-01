@@ -1,11 +1,12 @@
 import { supabase } from "./supabaseService";
+import { resolveSpaceId } from "./appSpace";
 import { nextPayment as importNextPayment } from "./renewal";
 import type { RenewalData } from "./renewal";
 import type { Contact } from "../types";
-const appId = import.meta.env.VITE_APP_ID;
 // One PostgREST insert statement commits both rows together; rejected on any constraint failure.
 export async function saveImport(data: RenewalData, contacts: Contact[]) {
-  if (!appId) throw new Error("缺少固定数据标识，已阻止导入");
+  const appId = resolveSpaceId();
+  if (!appId) throw new Error("数据空间尚未就绪，请刷新后重试");
   const { data: savedRows, error } = await supabase.from("app_data").upsert(
     [
       {
@@ -32,7 +33,8 @@ export async function saveImport(data: RenewalData, contacts: Contact[]) {
 export interface PolicyMarkResult { payments: import('./renewal').Payment[]; renewed?: boolean }
 // Send only the selected installment; the database updates both projections atomically.
 export async function savePolicyMark(policy: import('./renewal').ManagedPolicy, kind: string, date?: string): Promise<PolicyMarkResult> {
-  if (!appId) throw new Error('缺少固定数据标识');
+  const appId = resolveSpaceId();
+  if (!appId) throw new Error('数据空间尚未就绪，请刷新后重试');
   const payment = policy.payments.find(p => p.date === date);
   const seed = payment || (date ? { ...importNextPayment(policy), date } : undefined);
   const controller = new AbortController();
@@ -55,6 +57,8 @@ export async function savePolicyMark(policy: import('./renewal').ManagedPolicy, 
 export async function deleteSelectedPolicies(contactId:string,policyIds:string[],requestId:string):Promise<string[]> {
  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);
  try {
+  const appId = resolveSpaceId();
+  if (!appId) throw new Error('数据空间尚未就绪，请刷新后重试');
   const {data,error}=await supabase.rpc('delete_selected_policies_v1',{p_app_id:appId,p_contact_id:contactId,p_policy_ids:policyIds,p_request_id:requestId}).abortSignal(controller.signal);
   if(error)throw new Error(error.message||'删除未保存，请重试。');
   if(!Array.isArray(data?.deletedIds))throw new Error('未收到删除确认，请刷新核对。');

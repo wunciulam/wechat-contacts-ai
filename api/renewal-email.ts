@@ -20,9 +20,10 @@ export default async function handler(req: any, res: any) {
   )
     return res.status(401).end();
   if (!ready()) return res.status(503).json({ error: "发信服务尚未配置完成" });
+  // 定时任务无用户登录态，需要服务端密钥绕过按用户隔离的策略
   const db = createClient(
     process.env.VITE_SUPABASE_URL!,
-    process.env.VITE_SUPABASE_ANON_KEY!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY!,
   );
   const app = process.env.VITE_APP_ID!;
   const { data: row, error } = await db

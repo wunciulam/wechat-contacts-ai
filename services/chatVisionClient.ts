@@ -1,4 +1,5 @@
 import type {ChatMessage} from '../types';
+import { resolveSpaceId } from "./appSpace";
 import {validateVisionBubbles,mergeLocatedBubbles,type VisionTile,type LocatedBubble} from './chatVision';
 import {chinaDate,isChatDate} from './chatAnalysis';
 import {inferChatTimeline} from './chatTimeline';
@@ -27,7 +28,7 @@ export async function recognizeChatImage(file:File,onProgress:(message:string)=>
   while(end<tiles.length&&end-start<4&&bytes+tiles[end].dataUrl.length<3800000){bytes+=tiles[end].dataUrl.length;end++;}
   if(end===start)throw Error('这段截图文件过大，请改用较小截图。');const images=tiles.slice(start,end);onProgress(`正在识别截图分段 ${start+1}–${end} / ${tiles.length}…`);
   const contextDate=[...inferChatTimeline(rows,chinaDate())].reverse().find(m=>isChatDate(m.date))?.date||'';
-  const response=await fetch('/api/chat-vision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appId:import.meta.env.VITE_APP_ID,aiConfig:aiRequestConfig(),images,contextDate}),signal:AbortSignal.any([signal,AbortSignal.timeout(130000)])});
+  const response=await fetch('/api/chat-vision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appId:resolveSpaceId() || '',aiConfig:aiRequestConfig(),images,contextDate}),signal:AbortSignal.any([signal,AbortSignal.timeout(130000)])});
   const data=await response.json().catch(()=>null);if(!response.ok)throw Error(data?.message||'截图识别失败，请重试。');
   const incoming=validateVisionBubbles(data,images.length).map(m=>({...m,segmentTop:images[m.image].top,top:images[m.image].top+m.box[1]*images[m.image].height/1000,bottom:images[m.image].top+m.box[3]*images[m.image].height/1000}));rows=mergeLocatedBubbles(rows,incoming);
   if(end===tiles.length)break;start=end-1;
