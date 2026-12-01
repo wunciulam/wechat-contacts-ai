@@ -437,8 +437,10 @@ select.input { padding-right: 32px; }
   .followup-future-toggle {display:flex;align-items:center;gap:8px;width:100%;text-align:left;font-size:12px;min-height:20px;}
   .followup-future-toggle span {color:#737373;flex:1;}
   .followup-future-toggle small {font-size:12px;color:#737373;}
-  .followup-lead-columns {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;}
-  .followup-lead-columns>.followup-panel {padding:16px;}
+  .followup-lead-columns {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;height:520px;}
+  .followup-lead-columns>.followup-panel {padding:16px;display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+  .followup-lead-columns>.followup-panel>.followup-module-heading {flex-shrink:0;}
+  .followup-lead-list {flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;}
   .followup-lead {padding:10px 0;border-top:1px solid #e5e5e5;min-width:0;}
   .followup-lead-name {display:flex;align-items:center;gap:8px;text-align:left;}
   .followup-lead-name strong {font-size:16px;font-weight:600;}
@@ -593,7 +595,9 @@ select.input { padding-right: 32px; }
     .ui-date-control[data-icon-only=true],.ui-date-control[data-icon-only=true]>.icon-btn {width:44px;height:44px;}
     .followup-home-content {padding:16px;}
     .followup-stats {grid-template-columns:repeat(2,minmax(0,1fr));}
-    .followup-lead-columns {grid-template-columns:1fr;}
+    .followup-lead-columns {grid-template-columns:1fr;height:auto;}
+    .followup-lead-columns>.followup-panel {overflow:visible;}
+    .followup-lead-list {overflow:visible;}
     .followup-task-row {grid-template-columns:16px minmax(0,1fr) 126px;gap:10px;padding:14px 0;}
     .followup-task-customer {grid-column:2;grid-row:1;}
     .followup-task-check {grid-column:1;grid-row:1;}

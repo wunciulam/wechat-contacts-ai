@@ -582,10 +582,12 @@ export default function FollowupWorkspace({
                     <h3>值得跟进</h3>
                     <span>{leads.follow.length} 人</span>
                   </div>
-                  {leads.follow.map((c) => leadCard(c, "follow"))}
-                  {!leads.follow.length && (
-                    <p className="followup-empty">暂无有依据的跟进线索</p>
-                  )}
+                  <div className="followup-lead-list">
+                    {leads.follow.map((c) => leadCard(c, "follow"))}
+                    {!leads.follow.length && (
+                      <p className="followup-empty">暂无有依据的跟进线索</p>
+                    )}
+                  </div>
                 </section>
               )}
               {(filter === "all" || filter === "reactivate") && (
@@ -595,10 +597,12 @@ export default function FollowupWorkspace({
                     <h3>可以激活</h3>
                     <span>{leads.activate.length} 人</span>
                   </div>
-                  {leads.activate.map((c) => leadCard(c, "reactivate"))}
-                  {!leads.activate.length && (
-                    <p className="followup-empty">暂无符合条件的激活线索</p>
-                  )}
+                  <div className="followup-lead-list">
+                    {leads.activate.map((c) => leadCard(c, "reactivate"))}
+                    {!leads.activate.length && (
+                      <p className="followup-empty">暂无符合条件的激活线索</p>
+                    )}
+                  </div>
                 </section>
               )}
               {filter === "all" && (
@@ -608,10 +612,12 @@ export default function FollowupWorkspace({
                     <h3>长期未联系，待检查</h3>
                     <span>{leads.check.length} 人</span>
                   </div>
-                  {leads.check.map((c) => leadCard(c, "check"))}
-                  {!leads.check.length && (
-                    <p className="followup-empty">暂无待检查客户</p>
-                  )}
+                  <div className="followup-lead-list">
+                    {leads.check.map((c) => leadCard(c, "check"))}
+                    {!leads.check.length && (
+                      <p className="followup-empty">暂无待检查客户</p>
+                    )}
+                  </div>
                 </section>
               )}
             </div>
