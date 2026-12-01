@@ -146,8 +146,11 @@ GRANT EXECUTE ON FUNCTION public.list_invite_codes() TO authenticated;
 
 -- ------------------------------------------------------------------
 -- 5. app_data：删除"人人可读写"，改为按本人数据空间隔离
+--    注意：老库上还有一条 "Allow access for app"（public、qual=true），
+--    同样是人人可读写，必须一并删除，否则隔离不生效。
 -- ------------------------------------------------------------------
 DROP POLICY IF EXISTS "Allow full access for app_data" ON public.app_data;
+DROP POLICY IF EXISTS "Allow access for app" ON public.app_data;
 
 DROP POLICY IF EXISTS "app_data_space_access" ON public.app_data;
 CREATE POLICY "app_data_space_access" ON public.app_data
