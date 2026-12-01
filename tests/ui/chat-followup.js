@@ -23,7 +23,7 @@ async (page) => {
  await dialog.locator('input[type=file]').setInputFiles('tests/fixtures/chat-vision-multiline.png');
  await dialog.getByRole('button',{name:'编辑消息：医疗保障够吗',exact:true}).waitFor();
  if(await dialog.locator('input[type=checkbox]:checked').count()!==7)throw Error('review is not selected by default');
- const dayValues=async()=>dialog.locator('[data-chat-day-date] .ui-date-field input').evaluateAll(nodes=>nodes.map(node=>node.value));
+ const dayValues=async()=>dialog.locator('[data-chat-day-date] .chat-day-date .ui-date-field input').evaluateAll(nodes=>nodes.map(node=>node.value));
  if(JSON.stringify(await dayValues())!==JSON.stringify(['2026-11-20','2026-11-21','2026-11-22']))throw Error('screenshot dates are not inferred in ascending order');
  if(await dialog.getByText('日期推断',{exact:true}).count()!==3)throw Error('inferred dates are not identified');
  const firstDay=await dialog.locator('[data-chat-day-date="2026-11-20"]').boundingBox(),lastDay=await dialog.locator('[data-chat-day-date="2026-11-22"]').boundingBox();
