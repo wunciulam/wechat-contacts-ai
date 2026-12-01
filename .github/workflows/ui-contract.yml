@@ -4,6 +4,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      VITE_APP_ID: app_yp9dq7mofjm
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
