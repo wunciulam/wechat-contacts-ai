@@ -36,3 +36,14 @@ test("未知错误保留原始提示，空错误给出兜底文案", () => {
   );
   assert.equal(authErrorText(null), "操作未完成，请检查网络后重试。");
 });
+
+test("邀请码管理员错误提示", () => {
+  assert.equal(
+    authErrorText({ code: "PT403", message: "仅管理员可生成邀请码" }),
+    "只有管理员可以生成邀请码。",
+  );
+  assert.equal(
+    authErrorText({ code: "PT409", message: "一次生成 1-50 个邀请码" }),
+    "一次最多生成 50 个邀请码。",
+  );
+});

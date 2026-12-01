@@ -42,7 +42,7 @@ CREATE OR REPLACE FUNCTION public.ensure_user_space(p_code TEXT DEFAULT NULL)
 RETURNS TEXT
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = 'public', 'extensions'
 AS $$
 DECLARE
   v_user UUID := auth.uid();
@@ -96,7 +96,7 @@ CREATE OR REPLACE FUNCTION public.create_invite_codes(p_count INT DEFAULT 1, p_n
 RETURNS SETOF TEXT
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = 'public', 'extensions'
 AS $$
 DECLARE
   v_user UUID := auth.uid();
@@ -125,18 +125,26 @@ $$;
 
 CREATE OR REPLACE FUNCTION public.list_invite_codes()
 RETURNS TABLE(code TEXT, note TEXT, created_at TIMESTAMPTZ, used_at TIMESTAMPTZ, used_email TEXT)
-LANGUAGE sql
+LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = 'public', 'extensions'
 AS $$
-  SELECT ic.code, ic.note, ic.created_at, ic.used_at, au.email
-    FROM public.invite_codes ic
-    LEFT JOIN auth.users au ON au.id = ic.used_by
-   WHERE EXISTS (
-     SELECT 1 FROM public.user_spaces us
-      WHERE us.user_id = auth.uid() AND us.app_id = 'app_yp9dq7mofjm'
-   )
-   ORDER BY ic.created_at DESC;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION '未登录' USING ERRCODE = 'PT401';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.user_spaces
+     WHERE user_id = auth.uid() AND app_id = 'app_yp9dq7mofjm'
+  ) THEN
+    RAISE EXCEPTION '仅管理员可查看邀请码' USING ERRCODE = 'PT403';
+  END IF;
+  RETURN QUERY
+    SELECT ic.code, ic.note, ic.created_at, ic.used_at, au.email
+      FROM public.invite_codes ic
+      LEFT JOIN auth.users au ON au.id = ic.used_by
+     ORDER BY ic.created_at DESC;
+END;
 $$;
 
 REVOKE EXECUTE ON FUNCTION public.create_invite_codes(INT, TEXT) FROM anon, public;

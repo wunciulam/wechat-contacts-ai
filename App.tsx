@@ -26,6 +26,7 @@ import RenewalWorkspace from "./components/RenewalWorkspace";
 import React, { useState, useEffect, useRef } from "react";
 import Sidebar from "./components/Sidebar";
 import AuthGate from "./components/AuthGate";
+import AccountDialog from "./components/AccountDialog";
 import {
   bootstrap,
   onAuthStateChange,
@@ -222,6 +223,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   };
   const [policyContactId, setPolicyContactId] = useState<string | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   // 跟进状态筛选
   const [followUpFilter, setFollowUpFilter] = useState<
@@ -1568,6 +1570,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
         userEmail={userEmail}
         onSignOut={onSignOut}
+        onOpenAccount={() => setAccountOpen(true)}
       />
 
       <div className="flex-1 h-full overflow-hidden relative flex flex-col">
@@ -1670,6 +1673,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onApply={applyMingyaImport}
       />
       {aiSettingsOpen&&<AiSettingsDialog onClose={()=>setAiSettingsOpen(false)} onSaved={()=>window.dispatchEvent(new Event("ai-settings-changed"))}/>}
+      {accountOpen&&<AccountDialog onClose={()=>setAccountOpen(false)}/>}
       {customerDetail && contacts.find((c) => c.id === customerDetail.id) && (
         <CustomerDetailDialog
           key={customerDetail.id}
@@ -1841,6 +1845,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 type AuthPhase =
   | { status: "loading" }
   | { status: "signedOut" }
+  | { status: "recovery" }
   | { status: "needsInvite"; email: string; pendingInviteCode: string }
   | { status: "signedIn"; email: string };
 
@@ -1851,7 +1856,9 @@ const App: React.FC = () => {
     let active = true;
     bootstrap().then((state) => {
       if (!active) return;
-      if (state.status === "needsInvite") {
+      if (state.status === "recovery") {
+        setPhase({ status: "recovery" });
+      } else if (state.status === "needsInvite") {
         setPhase({
           status: "needsInvite",
           email: state.email,
@@ -1863,9 +1870,13 @@ const App: React.FC = () => {
         setPhase({ status: "signedOut" });
       }
     });
-    const unsubscribe = onAuthStateChange((_event, signedIn) => {
+    const unsubscribe = onAuthStateChange((event, signedIn) => {
       if (!active) return;
-      if (!signedIn) setPhase({ status: "signedOut" });
+      if (event === "PASSWORD_RECOVERY") {
+        setPhase({ status: "recovery" });
+      } else if (!signedIn) {
+        setPhase({ status: "signedOut" });
+      }
     });
     return () => {
       active = false;
@@ -1895,6 +1906,9 @@ const App: React.FC = () => {
         onAuthenticated={setPhase}
       />
     );
+  }
+  if (phase.status === "recovery") {
+    return <AuthGate mode="recovery" onAuthenticated={setPhase} />;
   }
   return (
     <MainApp

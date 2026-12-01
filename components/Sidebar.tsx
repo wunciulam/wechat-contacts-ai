@@ -5,7 +5,7 @@ import WorkspaceDialog from './WorkspaceDialog';
 import Button, {IconButton} from './ui/Button';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Users, PlusCircle, Trash2, Edit2, Check, X, Sparkles, ClipboardList, FileText, CheckSquare, Square, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
+import { Users, PlusCircle, Trash2, Edit2, Check, X, Sparkles, ClipboardList, FileText, CheckSquare, Square, ChevronLeft, ChevronRight, LogOut, Settings } from 'lucide-react';
 import { Clock, CheckCircle2, CircleDashed } from 'lucide-react';
 
 interface SidebarProps {
@@ -33,10 +33,11 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   userEmail?: string;
   onSignOut?: () => void;
+  onOpenAccount?: () => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
-  categories,selectedCategories,onSelectCategory,onToggleAllCategories,onDeleteCategories,tags, selectedTags, onSelectTag, onAddNew, onDeleteTag, onRenameTag, onBatchDeleteTags, onToggleAllTags, totalContacts, followUpCount, policyCount, currentView, onChangeView, followUpFilter, onFollowUpFilter, isMobileOpen, onCloseMobile, userEmail, onSignOut
+  categories,selectedCategories,onSelectCategory,onToggleAllCategories,onDeleteCategories,tags, selectedTags, onSelectTag, onAddNew, onDeleteTag, onRenameTag, onBatchDeleteTags, onToggleAllTags, totalContacts, followUpCount, policyCount, currentView, onChangeView, followUpFilter, onFollowUpFilter, isMobileOpen, onCloseMobile, userEmail, onSignOut, onOpenAccount
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [editingTag, setEditingTag] = useState<string | null>(null);
@@ -176,15 +177,25 @@ const Sidebar: React.FC<SidebarProps> = ({
         </div>
         <div className={`mt-auto border-t border-gray-100 ${compact ? 'px-2 py-3 flex justify-center' : 'px-4 py-3'}`}>
           {compact ? (
-            <IconButton aria-label="退出登录" onClick={() => onSignOut?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
-              <LogOut size={16} />
-            </IconButton>
+            <div className="flex flex-col items-center gap-1">
+              <IconButton aria-label="账号设置" onClick={() => onOpenAccount?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
+                <Settings size={16} />
+              </IconButton>
+              <IconButton aria-label="退出登录" onClick={() => onSignOut?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
+                <LogOut size={16} />
+              </IconButton>
+            </div>
           ) : (
             <div className="flex items-center justify-between gap-2 min-w-0">
               <span className="text-xs text-gray-500 truncate" title={userEmail || undefined}>{userEmail || "已登录"}</span>
-              <IconButton aria-label="退出登录" onClick={() => onSignOut?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors shrink-0">
-                <LogOut size={15} />
-              </IconButton>
+              <div className="flex items-center gap-1 shrink-0">
+                <IconButton aria-label="账号设置" onClick={() => onOpenAccount?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
+                  <Settings size={15} />
+                </IconButton>
+                <IconButton aria-label="退出登录" onClick={() => onSignOut?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
+                  <LogOut size={15} />
+                </IconButton>
+              </div>
             </div>
           )}
         </div>

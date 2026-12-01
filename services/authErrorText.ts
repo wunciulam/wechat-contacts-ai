@@ -9,8 +9,12 @@ export const authErrorText = (error: unknown): string => {
     case "PT401":
       return "登录状态已失效，请重新登录。";
     case "PT403":
+      if (raw.includes("仅管理员"))
+        return "只有管理员可以生成邀请码。";
       return "请输入邀请码完成激活。";
     case "PT409":
+      if (raw.includes("一次生成"))
+        return "一次最多生成 50 个邀请码。";
       return "邀请码无效或已被使用，请核对后重试。";
   }
   if (raw.includes("invalid login credentials")) return "邮箱或密码不正确。";

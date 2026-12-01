@@ -6,6 +6,7 @@ import type { AuthState } from "../services/authService";
 import { authErrorText } from "../services/authErrorText";
 import {
   claimWithInviteCode,
+  finishPasswordReset,
   sendPasswordReset,
   signIn,
   signOut,
@@ -13,8 +14,8 @@ import {
 } from "../services/authService";
 
 interface AuthGateProps {
-  /** auth：登录/注册；invite：已登录但尚未绑定数据空间，需补交邀请码 */
-  mode: "auth" | "invite";
+  /** auth：登录/注册；invite：已登录但尚未绑定数据空间，需补交邀请码；recovery：重置邮件链接落地后设置新密码 */
+  mode: "auth" | "invite" | "recovery";
   email?: string;
   pendingInviteCode?: string;
   onAuthenticated: (state: AuthState) => void;
@@ -32,6 +33,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
   const [registerEmail, setRegisterEmail] = useState(email);
   const [registerPassword, setRegisterPassword] = useState("");
   const [inviteCode, setInviteCode] = useState(pendingInviteCode);
+  const [recoveryPassword, setRecoveryPassword] = useState("");
+  const [recoveryConfirm, setRecoveryConfirm] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,6 +81,16 @@ const AuthGate: React.FC<AuthGateProps> = ({
       setResetSent(true);
     });
 
+  const handleRecovery = () =>
+    run(async () => {
+      if (recoveryPassword.length < 6)
+        throw new Error("新密码至少需要 6 位。");
+      if (recoveryPassword !== recoveryConfirm)
+        throw new Error("两次输入的新密码不一致。");
+      const state = await finishPasswordReset(recoveryPassword);
+      onAuthenticated(state);
+    });
+
   const handleClaim = () =>
     run(async () => {
       onAuthenticated(await claimWithInviteCode(inviteCode));
@@ -90,7 +103,45 @@ const AuthGate: React.FC<AuthGateProps> = ({
           保险跟单仔
         </h1>
 
-        {mode === "auth" ? (
+        {mode === "recovery" ? (
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleRecovery();
+            }}
+          >
+            <p className="text-sm text-gray-600">
+              这是重置密码链接，请设置新密码。
+            </p>
+            <Field label="新密码">
+              <Input
+                type="password"
+                autoComplete="new-password"
+                minLength={6}
+                value={recoveryPassword}
+                onChange={(e) => setRecoveryPassword(e.target.value)}
+              />
+            </Field>
+            <Field label="确认新密码">
+              <Input
+                type="password"
+                autoComplete="new-password"
+                value={recoveryConfirm}
+                onChange={(e) => setRecoveryConfirm(e.target.value)}
+              />
+            </Field>
+            {error && <p className="text-sm text-red-600">{error}</p>}
+            <Button
+              variant="primary"
+              type="submit"
+              className="w-full"
+              disabled={busy}
+            >
+              {busy ? "保存中…" : "保存新密码"}
+            </Button>
+          </form>
+        ) : mode === "auth" ? (
           <>
             <div className="flex gap-2 mb-4" role="tablist" aria-label="登录或注册">
               <Button
@@ -126,7 +177,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 className="space-y-4"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  handleLogin();
+                  void handleLogin();
                 }}
               >
                 <Field label="邮箱">
@@ -168,8 +219,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 <Button
                   variant="text"
                   className="text-gray-500"
-                  onClick={handleReset}
-                  disabled={busy}
+                  onClick={() => void handleReset()}
+                  disabled={busy || !loginEmail}
                 >
                   忘记密码？发送重置邮件
                 </Button>
@@ -179,7 +230,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 className="space-y-4"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  handleRegister();
+                  void handleRegister();
                 }}
               >
                 <Field label="邀请码" required>
@@ -227,7 +278,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
             className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
-              handleClaim();
+              void handleClaim();
             }}
           >
             <p className="text-sm text-gray-600">
@@ -254,7 +305,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
               variant="text"
               className="text-gray-500"
               onClick={() =>
-                run(async () => {
+                void run(async () => {
                   await signOut();
                   onAuthenticated({ status: "signedOut", email: "" });
                 })
