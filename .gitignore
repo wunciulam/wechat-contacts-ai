@@ -35,3 +35,10 @@ releases/*.xlsx
 
 # Git worktree workspaces — keep branch checkouts inside the project
 .worktrees/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
