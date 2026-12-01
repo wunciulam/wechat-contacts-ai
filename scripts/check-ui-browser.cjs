@@ -73,12 +73,13 @@ function command(args) {
     base = "http://127.0.0.1:" + server.address().port;
   }
   const config = path.join(out, "cli.config.json");
-  const contextOptions = process.env.VERCEL_OIDC_TOKEN
-    ? {
-        extraHTTPHeaders: {
-          "x-vercel-trusted-oidc-idp-token": process.env.VERCEL_OIDC_TOKEN,
-        },
-      }
+  const protectionHeaders = process.env.VERCEL_OIDC_TOKEN
+    ? { "x-vercel-trusted-oidc-idp-token": process.env.VERCEL_OIDC_TOKEN }
+    : process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+      ? { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET }
+      : undefined;
+  const contextOptions = protectionHeaders
+    ? { extraHTTPHeaders: protectionHeaders }
     : undefined;
   fs.writeFileSync(
     config,
