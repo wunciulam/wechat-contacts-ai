@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "name": "fixture load",
+      "loaded": true
+    },
+    {
+      "name": "history-import-actions.js",
+      "passed": true,
+      "editFailureRetained": true,
+      "rawWordsPreserved": true,
+      "deleteFailureRetained": true,
+      "deletePersisted": true,
+      "year": {
+        "color": "rgb(15, 15, 15)",
+        "weight": "600"
+      },
+      "compactHistory": true,
+      "workspaceTodayNeutral": true,
+      "noOverdueDays": true,
+      "imageZoomPan": true,
+      "marqueeRetainCancel": true,
+      "noAccidentalEditing": true,
+      "partialUnreviewedDraft": true,
+      "unknownDatesNotArchived": true,
+      "recognitionCalls": 1
+    }
+  ]
+}
