@@ -75,7 +75,7 @@ export default function ChatFollowUpDialog({
   messageRef.current=messages;selectionRef.current=selected;
   const [fileErrors,setFileErrors]=useState(new Map<File,string>());const errorsRef=useRef(fileErrors);errorsRef.current=fileErrors;
   useEffect(() => () => operation.current?.abort(), []);
-  const {picked,ready,skipped}=summarySelection(messages,selected);
+  const {picked,ready,skipped}=summarySelection(messages,selected,{allowUnknownSpeaker:true});
   const invalid=!ready.length;
   const reviewRef=useRef<HTMLElement|null>(null);
   const marquee=useChatMarquee(reviewRef,selected,setSelected,()=>setSummaries({}),step==='review'&&!busy&&!confirmClose);
@@ -624,7 +624,7 @@ export default function ChatFollowUpDialog({
                   : ""}
                 {skipped>0 && (
                   <span className="block text-amber-700">
-                    {skipped} 条缺少日期或说话人，暂不处理
+                    {skipped} 条缺少日期或正文，暂不处理
                   </span>
                 )}
               </div>

@@ -3,6 +3,25 @@ import assert from "node:assert/strict";
 import { runFollowupAi } from "../server/followupAi.ts";
 import { parseAiJson } from "../server/aiProvider.ts";
 
+test("daily summaries accept unreviewed and unknown speakers without guessing identities", async () => {
+  const original = globalThis.fetch;
+  let sent: any;
+  globalThis.fetch = async (_url, init) => {
+    sent = JSON.parse(String(init?.body));
+    return new Response(JSON.stringify({choices:[{finish_reason:"stop",message:{content:JSON.stringify({summary:"提到下周确认预算。"})}}]}));
+  };
+  try {
+    const result = await runFollowupAi({mode:"daily",messages:[
+      {id:"a",date:"2026-12-01",speaker:"unknown",text:"下周确认预算",reviewRequired:true},
+      {id:"b",date:"2026-12-01",speaker:"self",text:"等回复",reviewRequired:true},
+    ]}, {DEEPSEEK_API_KEY:"fixture"});
+    assert.equal(result.summaries["2026-12-01"], "提到下周确认预算。");
+    assert.match(sent.messages[0].content, /不推测是客户或我/);
+    assert.match(sent.messages[1].content, /unknown/);
+    await assert.rejects(runFollowupAi({mode:"daily",messages:[{date:"",speaker:"unknown",text:"日期未知"}]},{DEEPSEEK_API_KEY:"fixture"}), /日期/);
+  } finally { globalThis.fetch = original; }
+});
+
 test("AI JSON tolerates raw string line breaks and trailing commas", () => {
   assert.deepEqual(
     parseAiJson(`\`\`\`json

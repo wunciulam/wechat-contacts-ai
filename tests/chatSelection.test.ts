@@ -43,6 +43,10 @@ test("unreviewed selected text with known date and speaker can generate, unfinis
   assert.equal(selection.ready[0].reviewRequired, true);
   assert.equal(selection.skipped, 2);
   assert.equal(summarySelection(messages, new Set(["a"])).skipped, 0);
+  const relaxed = summarySelection(messages, new Set(["a", "b", "c"]), {allowUnknownSpeaker:true});
+  assert.deepEqual(relaxed.ready.map(m => m.id), ["a", "c"]);
+  assert.equal(relaxed.ready[1].speaker, "unknown");
+  assert.equal(relaxed.skipped, 1);
 });
 test("deleted last history does not leave a phantom effective contact date; revision invalidates prior analysis", () => {
   const old: any = {

@@ -57,13 +57,12 @@ export async function runFollowupAi(
         (m) =>
           !m ||
           !isChatDate(m.date) ||
-          (!["customer", "self"].includes(m.speaker) &&
-            !(neutralSpeaker && m.speaker === "unknown")) ||
+          !["customer", "self", "unknown"].includes(m.speaker) ||
           typeof m.text !== "string",
       ) ||
       JSON.stringify(messages).length > 400000
     )
-      throw Error("请先核对所选消息的日期和说话人。");
+      throw Error("消息格式有误，请检查日期和正文。");
     const summaries: Record<string, string> = {};
     for (const [date, rows] of groupMessages(messages)) {
       const chunks: ChatMessage[][] = [];
@@ -85,7 +84,7 @@ export async function runFollowupAi(
           rule +
             (neutralSpeaker
               ? "这段录音没有区分说话人。按日期中性概括明确表达、疑问、回应和承诺，不把内容分配给客户或我，不推测身份。"
-              : "按日期只概括客户明确说了什么、我怎样回应。") +
+              : "按日期只概括明确表达和回应。已知说话人按原身份概括；speaker为unknown时身份尚未确认，中性概括，不推测是客户或我。") +
             "每天用2至3句中文，最多100个汉字，只保留结果、明确约定、拒绝、关键回应和待跟进事项。" +
             "删除三餐经过、寒暄、表情、玩笑、重复确认和空泛描述；同一信息只说一次。" +
             "没有明确事项时只写“无明确事项。”。不得补造日期、需求或承诺。" +
