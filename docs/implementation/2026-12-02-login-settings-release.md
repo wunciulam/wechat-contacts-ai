@@ -12,10 +12,18 @@
 
 ## 本地验证
 
-类型、120项业务测试、公共组件规范和生产构建通过；完整浏览器回归进行中。新增 SettingsMenu 自动被入口依赖扫描覆盖，设置专项已纳入 check:release。登录、设置专项均已通过，使用拦截请求与虚拟资料，未修改真实客户数据。
+类型、120项业务测试、公共组件规范和生产构建通过；完整浏览器回归42个步骤全部通过。新增 SettingsMenu 自动被入口依赖扫描覆盖，设置专项已纳入 check:release。登录、设置专项均已通过，使用拦截请求与虚拟资料，未修改真实客户数据。
 
 已逐张查看 login-desktop、login-mobile、login-error、register-mobile、settings-desktop-menu、settings-mobile-menu、settings-desktop-failure、settings-mobile-profile、settings-desktop-invite-scroll、settings-mobile-invite-scroll 共10张截图。尺寸1304×880、390×844；桌面插画与表单分栏，手机表单无溢出；菜单在视口内，错误保留输入，长列表正文滚动且标题关闭固定，个人信息底部取消/保存可达。键盘方向键、End、Escape、焦点恢复、未保存取消、邀请读取重试与非管理员限制通过。
 
 ## 发布验证
 
-待创建生产环境的暂存部署，复测后提升同一构建，并再次验证正式域名。实际结果随后补记。
+网页源码提交：bd0ce1d。目标项目 insurance / prj_TcH3fbiTAAUSv4FWQN3v2V3cELHY，团队 team_nyy4yAgDMQwtjm3Uy33UWEgr，框架Vite。
+
+生产暂存部署 dpl_BPVgtnLjAfKFN6Uf7yKANMhdAxkh，构建约25秒，READY；暂存域名 https://insurance-53exwz9ui-lamwunciu-2597s-projects.vercel.app。42个浏览器步骤全部通过后提升同一构建。正式 https://insurance-rose-seven.vercel.app 已确认返回该部署，登录与设置两个专项通过，查看正式站桌面登录、手机登录、手机菜单和改密失败截图。正式域名资源 main-9V2KHtpU.js、index-B2oo_47T.js、upload-DP3EdEOU.js、index-DJokBYRJ.css 与暂存一致。前一部署 dpl_2j67ycKKCzDGLwLU9soJS15cMXhR 可供回滚。
+
+本地与暂存均完成完整回归，正式域名完成此次变更专项。浏览器测试使用虚拟账号及拦截请求，未更改真实客户资料、密码或邀请码。未执行数据库迁移。
+
+错误日志：发布后近15分钟该部署error/fatal无记录；项目未配置外部日志drain，未声称已建立长期监控。Vercel CLI查询最终状态曾超时，但Vercel API确认READY后才验收与提升；暂存最初OIDC访问被403拒绝，后使用临时受保护共享入口完成验收，未关闭访问保护。本地首次检查中还原构建入口引起的资源不匹配已重新构建解决，完整重跑通过。
+
+证据归档：项目 output/login-settings-release/ 下local、staged、production目录，分别保留结果JSON、截图与日志。不存储认证令牌、浏览器登录状态或临时共享链接。

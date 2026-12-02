@@ -23,3 +23,5 @@
 已逐张检查六张实际截图：settings-desktop-menu.png、settings-mobile-menu.png、settings-desktop-failure.png、settings-mobile-profile.png、settings-desktop-invite-scroll.png、settings-mobile-invite-scroll.png。桌面1304×880和手机390×844菜单在可视范围，三项清晰；密码与邀请界面分开，失败提示保留输入且保存按钮可达；30行邀请列表正文可滚动，标题与关闭按钮固定可见。
 
 尚未提交或部署预发布，未切换正式域名，未核验线上新版本。本地通过不代表已发布。
+
+后续状态：本文件以上为开发时记录；已整合到 codex/login-settings-release，并完成发布。最终验收与部署见 2026-12-02-login-settings-release.md。
