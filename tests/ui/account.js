@@ -56,11 +56,16 @@ async (page) => {
   const illustration = page.locator('img[src="/images/buddy-login.png"]');
   await illustration.waitFor({ state: "visible" });
   await illustration.evaluate(img => img.decode());
+  const brand = page.getByRole('heading', {name:'保宝巴蒂', exact:true});
+  await brand.locator('img').evaluate(img => img.decode());
+  if (await page.getByText('你的专属保险跟进智能助手', {exact:true}).count() !== 1) throw Error('登录标语重复或缺失');
+  const selectedStyle = await loginTab.evaluate(el => ({background:getComputedStyle(el).backgroundColor,track:getComputedStyle(el.parentElement).backgroundColor}));
+  if (selectedStyle.background !== 'rgb(255, 255, 255)' || selectedStyle.track !== 'rgb(245, 245, 245)') throw Error('登录注册选中态不是灰底白色选中项');
   const artBox = await illustration.boundingBox();
   const formBox = await page.locator('.buddy-auth-form').boundingBox();
   if (!artBox || !formBox || formBox.x - artBox.x - artBox.width < 48 || formBox.width > 384)
     throw Error("登录插画与表单比例或间距失衡");
-  if (await page.getByRole('heading', {name:'保险buddy', exact:true}).count() !== 1)
+  if (await page.getByRole('heading', {name:'保宝巴蒂', exact:true}).count() !== 1)
     throw Error("登录品牌名称重复");
   const tabs = await page.getByRole('tab').all();
   const tabA = await tabs[0].boundingBox(), tabB = await tabs[1].boundingBox();
@@ -114,7 +119,7 @@ async (page) => {
   await page.getByRole("heading", { name: "示例客户", exact: true }).waitFor();
 
   await page.locator('img[src="/images/buddy-mark.svg"]').first().evaluate(img => img.decode());
-  await page.screenshot({path:"output/ui-regression/buddy-sidebar-desktop.png"});
+  await page.screenshot({path:"output/ui-regression/buddy-sidebar-desktop.png",animations:"disabled"});
 
   return {
     errors,

@@ -760,9 +760,11 @@ select.input { padding-right: 32px; }
   .buddy-auth-illustration {display:block;width:100%;height:auto;}
   .buddy-auth-panel {display:flex;justify-content:center;min-width:0;}
   .buddy-auth-form {width:100%;max-width:352px;}
-  .buddy-auth-title {display:flex;align-items:center;gap:12px;font-size:28px;line-height:36px;font-weight:600;letter-spacing:-.6px;margin-bottom:32px;color:var(--color-gray-900);}
+  .buddy-auth-title {display:flex;align-items:center;gap:12px;font-size:28px;line-height:36px;font-weight:600;letter-spacing:-.6px;margin:0;color:var(--color-gray-900);}
+  .buddy-auth-brand {margin-bottom:32px;}
+  .buddy-auth-slogan {font-size:12px;line-height:20px;color:var(--color-gray-500);margin-top:8px;}
   .buddy-auth-title>img {width:40px;height:40px;flex-shrink:0;}
-  .buddy-auth-tabs {display:flex;width:100%;margin-bottom:24px;padding:3px;border:1px solid var(--color-gray-200);border-radius:8px;}
+  .buddy-auth-tabs {display:flex;width:100%;margin-bottom:24px;padding:3px;border:1px solid var(--color-gray-200);border-radius:8px;background:var(--color-gray-100);}
   .buddy-auth-tabs>.ui-action {flex:1;min-height:32px;padding:6px 12px;border-radius:5px;font-size:14px;line-height:20px;text-align:center;}
   .buddy-auth-tabs>.ui-action:focus-visible {outline:2px solid var(--color-gray-400);outline-offset:2px;}
   @media(max-width:1023px) {

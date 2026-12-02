@@ -126,10 +126,13 @@ const AuthGate: React.FC<AuthGateProps> = ({
       </aside>
       <section className="buddy-auth-panel" aria-label="账号登录与注册">
       <div className="buddy-auth-form">
+        <div className="buddy-auth-brand">
         <h1 className="buddy-auth-title">
           <img src="/images/buddy-mark.svg" alt="" aria-hidden="true" width={40} height={40} />
-          保险buddy
+          保宝巴蒂
         </h1>
+        <p className="buddy-auth-slogan">你的专属保险跟进智能助手</p>
+        </div>
 
         {mode === "recovery" ? (
           <form
@@ -176,7 +179,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 variant="plain"
                 role="tab"
                 aria-selected={tab === "login"}
-                className={tab === "login" ? "bg-gray-100 text-gray-900" : "text-gray-500"}
+                className={tab === "login" ? "bg-white text-gray-900" : "text-gray-500"}
                 onClick={() => {
                   setTab("login");
                   setError("");
@@ -189,7 +192,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 variant="plain"
                 role="tab"
                 aria-selected={tab === "register"}
-                className={tab === "register" ? "bg-gray-100 text-gray-900" : "text-gray-500"}
+                className={tab === "register" ? "bg-white text-gray-900" : "text-gray-500"}
                 onClick={() => {
                   setTab("register");
                   setError("");
