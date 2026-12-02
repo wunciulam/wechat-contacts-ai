@@ -352,7 +352,8 @@ export default function FollowupCustomerPanel({
               <section className="followup-ai-card">
                 <div className="followup-ai-glow" aria-hidden="true">
                   <span className="followup-ai-glow-cyan" />
-                  <span className="followup-ai-glow-orange" />
+                  <span className="followup-ai-glow-blue" />
+                  <span className="followup-ai-glow-magenta" />
                   <span className="followup-ai-glow-purple" />
                 </div>
                 <div className="followup-ai-heading">
