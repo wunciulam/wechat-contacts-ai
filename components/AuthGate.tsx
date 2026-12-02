@@ -129,7 +129,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
         <div className="buddy-auth-brand">
           <img src="/images/buddy-mark.svg" alt="" aria-hidden="true" width={48} height={48} />
           <div className="buddy-auth-brand-copy">
-            <h1 className="buddy-auth-title">保宝巴蒂</h1>
+            <h1 className="buddy-auth-title">保宝</h1>
             <p className="buddy-auth-slogan">你的专属保险跟进智能助手</p>
           </div>
         </div>

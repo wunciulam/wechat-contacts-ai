@@ -76,10 +76,10 @@ const Sidebar: React.FC<SidebarProps> = ({
         </Button>
 
         <div className={`p-4 flex items-center ${compact ? 'justify-center' : 'gap-3'} min-h-20 border-b border-gray-100`}>
-          <img src="/images/buddy-mark.svg" alt={compact ? '保宝巴蒂' : ''} width={36} height={36} className="shrink-0" />
+          <img src="/images/buddy-mark.svg" alt={compact ? '保宝' : ''} width={36} height={36} className="shrink-0" />
           {!compact && (
             <div className="buddy-sidebar-brand-copy">
-              <h1 className="text-base font-semibold text-gray-900 tracking-tight">保宝巴蒂</h1>
+              <h1 className="text-base font-semibold text-gray-900 tracking-tight">保宝</h1>
               <p className="text-xs text-gray-500">你的专属保险跟进智能助手</p>
 
             </div>

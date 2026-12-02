@@ -42,7 +42,7 @@ export function ModuleAcceptancePage() {
   const toggleSelected = (id: number) => setSelected(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]);
   const move = (id: number, column: string) => setPeople(v => v.map(p => p.id === id ? { ...p, column } : p));
   return <div className="acceptance-page min-h-screen bg-white text-gray-900" style={paletteVariables}>
-    <header className="border-b border-gray-100 px-5 py-3 text-sm font-semibold">保宝巴蒂 <span className="ml-2 text-xs font-normal text-gray-500">其他模块 · 本地验收</span><a href="/ui-acceptance.html" className="float-right text-xs font-normal text-gray-500 hover:underline">基础组件样板</a></header>
+    <header className="border-b border-gray-100 px-5 py-3 text-sm font-semibold">保宝 <span className="ml-2 text-xs font-normal text-gray-500">其他模块 · 本地验收</span><a href="/ui-acceptance.html" className="float-right text-xs font-normal text-gray-500 hover:underline">基础组件样板</a></header>
     <main className="mx-auto max-w-[1304px] pb-20">
       <div className="border-b border-gray-100"><PageHeader title="模块组件验收" subtitle="只使用示例数据；直接点选不满意的位置留言" /></div>
       <nav className="flex gap-2 overflow-x-auto border-b border-gray-100 p-4" aria-label="模块">{([['contacts','联系人管理'],['board','跟进工作台'],['policies','保单管理']] as const).map(([id,label]) => <Button key={id} onClick={() => setArea(id)} className="whitespace-nowrap" variant={area===id?'primary':'secondary'}>{label}</Button>)}</nav>

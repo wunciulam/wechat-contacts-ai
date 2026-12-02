@@ -15,8 +15,8 @@ await page.route('https://fonts.gstatic.com/**',r=>r.fulfill({contentType:'font/
 try {
   const response=await page.goto(base,{waitUntil:'commit',timeout:90000});
   assert.equal(response.status(),200);
-  await page.getByRole('heading',{name:'保宝巴蒂',exact:true}).waitFor({timeout:90000});
-  assert.equal(await page.title(),'保宝巴蒂 - 你的专属保险跟进智能助手');
+  await page.getByRole('heading',{name:'保宝',exact:true}).waitFor({timeout:90000});
+  assert.equal(await page.title(),'保宝 - 你的专属保险跟进智能助手');
   await page.locator('.buddy-auth-illustration').evaluate(img=>img.decode());
   await page.locator('.buddy-auth-brand>img').evaluate(img=>img.decode());
   const title=await page.locator('.buddy-auth-title').boundingBox();

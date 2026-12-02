@@ -11,7 +11,7 @@ async page => {
   await page.screenshot({path:'output/ui-regression/merged-ai-mobile.png',animations:'disabled'});
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'打开菜单',exact:true}).click();
-  await page.getByRole('heading',{name:'保宝巴蒂',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'保宝',exact:true}).waitFor();
   await page.getByText('你的专属保险跟进智能助手',{exact:true}).waitFor();
   await page.screenshot({path:'output/ui-regression/merged-brand-mobile.png',animations:'disabled'});
   return {errors,visual,mergedBrandPreserved:true,mobile:true};
