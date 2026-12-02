@@ -26,6 +26,7 @@ import RenewalWorkspace from "./components/RenewalWorkspace";
 import React, { useState, useEffect, useRef } from "react";
 import Sidebar from "./components/Sidebar";
 import AuthGate from "./components/AuthGate";
+import { parseInviteToken } from "./services/inviteLinks";
 import AccountDialog from "./components/AccountDialog";
 import {
   bootstrap,
@@ -1846,11 +1847,12 @@ type AuthPhase =
   | { status: "loading" }
   | { status: "signedOut" }
   | { status: "recovery" }
-  | { status: "needsInvite"; email: string; pendingInviteCode: string }
+  | { status: "needsInvite"; email: string }
   | { status: "signedIn"; email: string };
 
 const App: React.FC = () => {
   const [phase, setPhase] = useState<AuthPhase>({ status: "loading" });
+  const [entryRevision, setEntryRevision] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -1862,7 +1864,6 @@ const App: React.FC = () => {
         setPhase({
           status: "needsInvite",
           email: state.email,
-          pendingInviteCode: state.pendingInviteCode || "",
         });
       } else if (state.status === "signedIn") {
         setPhase({ status: "signedIn", email: state.email });
@@ -1878,9 +1879,21 @@ const App: React.FC = () => {
         setPhase({ status: "signedOut" });
       }
     });
+    // Opening an invitation in an already-open tab can be a same-document hash
+    // navigation. Re-run entry handling and remount the form with the new link.
+    const handleEntryLink = () => {
+      if (parseInviteToken(window.location.href) === null && !window.location.hash.includes("type=recovery")) return;
+      void bootstrap().then(state => {
+        if (!active) return;
+        setPhase(state);
+        setEntryRevision(value => value + 1);
+      });
+    };
+    window.addEventListener("hashchange", handleEntryLink);
     return () => {
       active = false;
       unsubscribe();
+      window.removeEventListener("hashchange", handleEntryLink);
     };
   }, []);
 
@@ -1895,14 +1908,14 @@ const App: React.FC = () => {
     );
   }
   if (phase.status === "signedOut") {
-    return <AuthGate mode="auth" onAuthenticated={setPhase} />;
+    return <AuthGate key={`auth-${entryRevision}`} mode="auth" onAuthenticated={setPhase} />;
   }
   if (phase.status === "needsInvite") {
     return (
       <AuthGate
+        key={`invite-${entryRevision}`}
         mode="invite"
         email={phase.email}
-        pendingInviteCode={phase.pendingInviteCode}
         onAuthenticated={setPhase}
       />
     );

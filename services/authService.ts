@@ -1,5 +1,5 @@
 /**
- * 账号服务：注册、登录、邀请码激活、登出、改密、重置密码与数据空间绑定。
+ * 账号服务：注册、登录、邀请链接激活、登出、改密、重置密码与数据空间绑定。
  */
 import { supabase } from "./supabaseService";
 import { authErrorText } from "./authErrorText";
@@ -8,6 +8,8 @@ import {
   resetCurrentSpace,
   setCurrentSpace,
 } from "./appSpace";
+
+import { buildInviteLink, captureInviteLink, clearInviteLink, getPendingInviteToken, isInviteToken, REGISTRATION_URL } from "./inviteLinks";
 
 export type AuthStatus =
   | "loading"
@@ -19,20 +21,9 @@ export type AuthStatus =
 export interface AuthState {
   status: AuthStatus;
   email: string;
-  /** needsInvite 或 signedOut 注册页携带的待使用邀请码 */
-  pendingInviteCode?: string;
-}
-
-export interface InviteCodeRow {
-  code: string;
-  note: string | null;
-  created_at: string;
-  used_at: string | null;
-  used_email: string | null;
 }
 
 const LAST_USER_KEY = "auth_last_user_id";
-const PENDING_INVITE_KEY = "pending_invite_code";
 const SHARED_CACHE_PREFIXES = [
   "wechat-contacts",
   "wechat-categories",
@@ -106,11 +97,9 @@ const clearRecoveryHash = (): void => {
   }
 };
 
-const callEnsureUserSpace = async (
-  inviteCode?: string,
-): Promise<{ ok: true; appId: string } | { ok: false; code: string; message: string }> => {
+const callEnsureUserSpace = async (): Promise<{ ok: true; appId: string } | { ok: false; code: string; message: string }> => {
   const { data, error } = await supabase.rpc("ensure_user_space", {
-    p_code: inviteCode || null,
+    p_code: null,
   });
   if (error) {
     return {
@@ -137,7 +126,7 @@ const readBoundSpace = async (userId: string): Promise<string | null> => {
   }
 };
 
-/** 登录后绑定数据空间；已绑定直接复用，未绑定则要求邀请码 */
+/** 登录后绑定数据空间；已绑定直接复用，未绑定则要求邀请链接 */
 const activateSession = async (session: {
   user: { id: string; email?: string };
 }): Promise<AuthState> => {
@@ -157,27 +146,18 @@ const activateSession = async (session: {
     return { status: "signedIn", email };
   }
 
-  const pendingCode = readLocal(PENDING_INVITE_KEY) || undefined;
-  const claimed = await callEnsureUserSpace(pendingCode);
+  const claimed = await callEnsureUserSpace();
   if (claimed.ok === true) {
     setCurrentSpace(user.id, claimed.appId);
-    removeLocal(PENDING_INVITE_KEY);
     return { status: "signedIn", email };
-  }
-  if (claimed.ok === false) {
-    if (claimed.code === "PT403") {
-      return { status: "needsInvite", email, pendingInviteCode: "" };
-    }
-    if (claimed.code === "PT409") {
-      removeLocal(PENDING_INVITE_KEY);
-      return { status: "needsInvite", email };
-    }
   }
   // 网络异常时不强制登出，先按未激活处理，可重试
   return { status: "needsInvite", email };
 };
 
 export const bootstrap = async (): Promise<AuthState> => {
+  captureInviteLink();
+  removeLocal("pending_invite_code");
   if (import.meta.env.VITE_AUTH_BYPASS === "1") {
     const appId = import.meta.env.VITE_APP_ID || "followup-workbench-local";
     setCurrentSpace("local-dev", appId);
@@ -212,43 +192,48 @@ export const signIn = async (
   return activateSession(data.session);
 };
 
+export const validateInviteLink = async (token: string): Promise<boolean> => {
+  if (!isInviteToken(token)) return false;
+  const { data, error } = await supabase.rpc("validate_invite_link", { p_token: token });
+  if (error) throw new Error("邀请链接暂时无法验证，请重试。");
+  return data === true;
+};
+
 export const signUp = async (
   email: string,
   password: string,
-  inviteCode: string,
 ): Promise<AuthState> => {
   if (!EMAIL_PATTERN.test(email.trim())) throw new Error("邮箱格式不正确。");
   if (password.length < 6) throw new Error("密码至少需要 6 位。");
-  if (!inviteCode.trim()) throw new Error("请输入邀请码。");
+  const token = getPendingInviteToken();
+  if (!token) throw new Error("请通过好友分享的邀请链接注册。");
+  if (!await validateInviteLink(token)) throw new Error("邀请链接已失效，请向好友获取新链接。");
   const { data, error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
+    options: { data: { invite_token: token }, emailRedirectTo: REGISTRATION_URL },
   });
   if (error) throw new Error(authErrorText(error));
-  if (!data.session) {
-    // 邮箱确认开启时：注册成功但尚未登录，邀请码留到确认后自动使用
-    writeLocal(PENDING_INVITE_KEY, inviteCode.trim());
-    return { status: "signedOut", email: email.trim() };
-  }
-  // 邮箱自动确认时直接登录：先把邀请码暂存，由 activateSession 完成数据空间绑定
-  writeLocal(PENDING_INVITE_KEY, inviteCode.trim());
+  // The database provisions the space at signup, including email-confirmation flows.
+  // Confirmation on another device never depends on a code in this browser.
+  clearInviteLink();
+  if (!data.session) return { status: "signedOut", email: email.trim() };
   return activateSession(data.session);
 };
 
-/** 用已登录身份补交邀请码（激活中断、确认邮件后回来均走这里） */
-export const claimWithInviteCode = async (
-  inviteCode: string,
-): Promise<AuthState> => {
+/** Continue an older, unbound account using a link, or retry its server-side binding. */
+export const claimWithInviteLink = async (): Promise<AuthState> => {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return { status: "signedOut", email: "" };
-  const user = data.session.user;
-  const claimed = await callEnsureUserSpace(inviteCode.trim());
-  if (claimed.ok === false) throw new Error(claimed.message);
-  const appId: string = claimed.ok === true ? claimed.appId : "";
-  setCurrentSpace(user.id, appId);
-  removeLocal(PENDING_INVITE_KEY);
-  writeLocal(LAST_USER_KEY, user.id);
-  return { status: "signedIn", email: user.email || "" };
+  const token = getPendingInviteToken();
+  const result = token
+    ? await supabase.rpc("activate_invite_link", { p_token: token })
+    : await supabase.rpc("ensure_user_space", { p_code: null });
+  if (result.error) throw new Error(authErrorText(result.error));
+  setCurrentSpace(data.session.user.id, String(result.data));
+  clearInviteLink();
+  writeLocal(LAST_USER_KEY, data.session.user.id);
+  return { status: "signedIn", email: data.session.user.email || "" };
 };
 
 export const sendPasswordReset = async (email: string): Promise<void> => {
@@ -292,28 +277,21 @@ export const changePassword = async (
   if (error) throw new Error(authErrorText(error));
 };
 
-/** 生成一个邀请码（仅管理员数据空间可用） */
-export const createInviteCode = async (note?: string): Promise<string> => {
-  const { data, error } = await supabase.rpc("create_invite_codes", {
-    p_count: 1,
-    p_note: note || null,
-  });
+export const canInviteFriends = async (): Promise<boolean> => {
+  const { data, error } = await supabase.rpc("can_invite_friends");
   if (error) throw new Error(authErrorText(error));
-  const codes = (data || []) as string[];
-  if (!codes.length) throw new Error("邀请码生成失败，请重试。");
-  return codes[0];
+  return data === true;
 };
 
-/** 列出已生成的邀请码及使用状态（仅管理员可见） */
-export const listInviteCodes = async (): Promise<InviteCodeRow[]> => {
-  const { data, error } = await supabase.rpc("list_invite_codes");
+export const createInviteLink = async (): Promise<string> => {
+  const { data, error } = await supabase.rpc("create_invite_link");
   if (error) throw new Error(authErrorText(error));
-  return (data || []) as InviteCodeRow[];
+  return buildInviteLink(String(data));
 };
 
 export const signOut = async (): Promise<void> => {
   resetCurrentSpace();
-  removeLocal(PENDING_INVITE_KEY);
+  clearInviteLink();
   await supabase.auth.signOut();
 };
 

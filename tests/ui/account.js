@@ -81,18 +81,14 @@ async (page) => {
   if (!(await page.getByLabel("密码").evaluate(el => el === document.activeElement)))
     throw Error("登录表单键盘顺序错误");
 
-  // 注册页缺少邀请码时直接提示
+  // 没有分享链接时不能提交注册，不再出现邀请码输入。
   await page.getByRole("tab", { name: "注册" }).click();
-  await page.getByLabel("邮箱").fill("fixture@example.com");
-  await page.getByLabel("密码").fill("fixture-password");
-  await page.getByRole("button", { name: "注册", exact: true }).click();
-  await page.getByText("请输入邀请码。").waitFor();
-
+  await page.getByText("请通过好友分享的邀请链接注册。").waitFor();
+  if (await page.getByLabel("邀请码").count() || await page.getByRole("button", { name: "注册", exact: true }).count())
+    throw Error("无链接时仍可注册或仍要求邀请码");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "注册", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: "output/ui-regression/register-mobile.png" });
-  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
-    throw Error("注册页横向溢出");
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error("注册页横向溢出");
   await page.setViewportSize({ width: 1304, height: 880 });
 
   // 正确登录后回到主应用

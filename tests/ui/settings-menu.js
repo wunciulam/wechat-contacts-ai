@@ -3,11 +3,10 @@ async (page) => {
   page.on('pageerror', e => errors.push(e.message));
   const assert = (ok, message) => { if (!ok) throw Error(message); };
   let reads = 0, failRead = false, forbidden = false;
-  await page.route('**/rest/v1/rpc/list_invite_codes', async r => {
+  await page.route('**/rest/v1/rpc/can_invite_friends', async r => {
     reads++;
-    if (forbidden) return r.fulfill({status:403,json:{message:'只有管理员可以生成邀请码。'}});
     if (failRead) return r.fulfill({status:500,json:{message:'fixture failure'}});
-    return r.fulfill({json:Array.from({length:30},(_,i)=>({code:'TEST-'+i,used_at:null,used_email:null}))});
+    return r.fulfill({json:!forbidden});
   });
   await page.route('**/auth/v1/user', r => r.fulfill({json:{id:'u1',email:'fixture@example.com'}}));
   await page.route('**/auth/v1/token**', r => r.fulfill({status:400,json:{error:'invalid_grant',error_description:'Invalid login credentials'}}));
@@ -29,7 +28,7 @@ async (page) => {
   await page.getByRole('menuitem',{name:'修改个人信息'}).click();
   let profile = page.getByRole('dialog',{name:'修改个人信息',exact:true});
   await profile.waitFor();
-  assert(!await page.getByRole('menu').count() && !await profile.getByRole('button',{name:'生成邀请码'}).count() && reads===0,'个人信息不能混入邀请');
+  assert(!await page.getByRole('menu').count() && !await profile.getByRole('button',{name:'复制邀请链接'}).count() && reads===0,'个人信息不能混入邀请');
   await profile.getByLabel('当前密码').fill('wrong-password');
   await profile.getByLabel('新密码',{exact:true}).fill('new-password');
   await profile.getByLabel('确认新密码').fill('new-password');
@@ -48,7 +47,7 @@ async (page) => {
   await settings.click();
   await page.getByRole('menuitem',{name:'邀请朋友'}).click();
   let invite = page.getByRole('dialog',{name:'邀请朋友',exact:true});
-  await invite.locator('li').nth(29).waitFor();
+  await invite.getByRole('button',{name:'复制邀请链接'}).waitFor();
   assert(!await invite.getByLabel('当前密码').count(),'邀请中不能出现密码');
   await invite.locator('[data-dialog-body]').evaluate(e=>e.scrollTop=e.scrollHeight);
   await page.screenshot({path:'output/ui-regression/settings-desktop-invite-scroll.png'});
@@ -59,7 +58,7 @@ async (page) => {
   await invite.getByRole('alert').waitFor();
   failRead = false;
   await invite.getByRole('button',{name:'重试',exact:true}).click();
-  await invite.locator('li').nth(29).waitFor();
+  await invite.getByRole('button',{name:'复制邀请链接'}).waitFor();
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:390,height:844});
   await page.getByRole('button',{name:'打开菜单',exact:true}).click();
@@ -82,7 +81,7 @@ async (page) => {
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'打开菜单',exact:true}).click();
   await settings.click(); await page.getByRole('menuitem',{name:'邀请朋友'}).click();
-  await invite.locator('li').nth(29).waitFor();
+  await invite.getByRole('button',{name:'复制邀请链接'}).waitFor();
   await invite.locator('[data-dialog-body]').evaluate(e=>e.scrollTop=e.scrollHeight);
   await page.screenshot({path:'output/ui-regression/settings-mobile-invite-scroll.png'});
   assert(!await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),'手机不能整页横向溢出');
@@ -90,8 +89,8 @@ async (page) => {
   forbidden=true;
   await page.getByRole('button',{name:'打开菜单',exact:true}).click();
   await settings.click(); await page.getByRole('menuitem',{name:'邀请朋友'}).click();
-  await invite.getByText('请联系管理员获取邀请码。').waitFor();
-  assert(!await invite.getByRole('button',{name:'生成邀请码'}).count(),'非管理员不能生成邀请');
+  await invite.getByText('请联系管理员获取邀请链接。').waitFor();
+  assert(!await invite.getByRole('button',{name:'复制邀请链接'}).count(),'非管理员不能生成邀请');
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:1304,height:880});
   return {errors, lazyInvite:true, separateDialogs:true, keyboard:true, failureRetention:true, mobile:true, inviteRetry:true, nonAdmin:true};

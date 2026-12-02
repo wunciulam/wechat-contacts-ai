@@ -131,6 +131,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("account gate, login and logout", "account.js");
   await run("fixture reset", "setup.js");
+  await run("share-link invitation and registration", "invite-links.js");
+  await run("fixture reset", "setup.js");
   await run("business entry regression", "workflows.js");
   await run("fixture reset", "setup.js");
   await run("density and customer search", "density.js");

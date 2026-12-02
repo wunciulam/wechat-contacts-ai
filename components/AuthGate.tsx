@@ -1,44 +1,62 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Button from "./ui/Button";
 import Field from "./ui/Field";
 import Input from "./ui/Input";
 import type { AuthState } from "../services/authService";
 import { authErrorText } from "../services/authErrorText";
 import {
-  claimWithInviteCode,
+  claimWithInviteLink,
   finishPasswordReset,
   sendPasswordReset,
   signIn,
   signOut,
   signUp,
+  validateInviteLink,
 } from "../services/authService";
+import { getPendingInviteToken } from "../services/inviteLinks";
 
 interface AuthGateProps {
-  /** auth：登录/注册；invite：已登录但尚未绑定数据空间，需补交邀请码；recovery：重置邮件链接落地后设置新密码 */
+  /** invite: older unbound accounts can complete registration through a shared link. */
   mode: "auth" | "invite" | "recovery";
   email?: string;
-  pendingInviteCode?: string;
   onAuthenticated: (state: AuthState) => void;
 }
 
 const AuthGate: React.FC<AuthGateProps> = ({
   mode,
   email = "",
-  pendingInviteCode = "",
   onAuthenticated,
 }) => {
-  const [tab, setTab] = useState<"login" | "register">("login");
+  const [inviteToken] = useState(getPendingInviteToken);
+  const [tab, setTab] = useState<"login" | "register">(inviteToken ? "register" : "login");
+  const [inviteStatus, setInviteStatus] = useState<"checking" | "valid" | "invalid" | "error">(inviteToken ? "checking" : "invalid");
+  const [inviteAttempt, setInviteAttempt] = useState(0);
   const [loginEmail, setLoginEmail] = useState(email);
   const [loginPassword, setLoginPassword] = useState("");
   const [registerEmail, setRegisterEmail] = useState(email);
   const [registerPassword, setRegisterPassword] = useState("");
-  const [inviteCode, setInviteCode] = useState(pendingInviteCode);
   const [recoveryPassword, setRecoveryPassword] = useState("");
   const [recoveryConfirm, setRecoveryConfirm] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+
+  useEffect(() => {
+    if (!inviteToken || mode === "recovery") return;
+    let active = true;
+    setInviteStatus("checking");
+    validateInviteLink(inviteToken)
+      .then(valid => { if (active) setInviteStatus(valid ? "valid" : "invalid"); })
+      .catch(() => { if (active) setInviteStatus("error"); });
+    return () => { active = false; };
+  }, [inviteToken, inviteAttempt, mode]);
+
+  const invitationNotice = inviteStatus === "checking"
+    ? "正在检查邀请链接…"
+    : inviteStatus === "error" ? "邀请链接暂时无法验证，请重试。"
+    : inviteToken ? "邀请链接已失效，请向好友获取新链接。"
+    : "请通过好友分享的邀请链接注册。";
 
   const run = async (action: () => Promise<void>) => {
     if (busy) return;
@@ -64,7 +82,6 @@ const AuthGate: React.FC<AuthGateProps> = ({
       const state = await signUp(
         registerEmail,
         registerPassword,
-        inviteCode,
       );
       if (state.status === "signedOut") {
         setNotice("确认邮件已发送，请到邮箱点击链接后登录。");
@@ -93,7 +110,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
 
   const handleClaim = () =>
     run(async () => {
-      onAuthenticated(await claimWithInviteCode(inviteCode));
+      onAuthenticated(await claimWithInviteLink());
     });
 
   return (
@@ -237,6 +254,11 @@ const AuthGate: React.FC<AuthGateProps> = ({
                   忘记密码？发送重置邮件
                 </Button>
               </form>
+            ) : inviteStatus !== "valid" ? (
+              <div className="space-y-4">
+                <p role={inviteStatus === "checking" ? "status" : "alert"} className="text-sm text-gray-600">{invitationNotice}</p>
+                {inviteStatus === "error" && <Button onClick={() => setInviteAttempt(n => n + 1)}>重试</Button>}
+              </div>
             ) : (
               <form
                 className="space-y-4"
@@ -245,14 +267,6 @@ const AuthGate: React.FC<AuthGateProps> = ({
                   void handleRegister();
                 }}
               >
-                <Field label="邀请码" required>
-                  <Input
-                    value={inviteCode}
-                    onChange={(e) => setInviteCode(e.target.value)}
-                    placeholder="MC-XXXXXXXXXX"
-                    aria-label="邀请码"
-                  />
-                </Field>
                 <Field label="邮箱">
                   <Input
                     type="email"
@@ -294,24 +308,17 @@ const AuthGate: React.FC<AuthGateProps> = ({
             }}
           >
             <p className="text-sm text-gray-600">
-              {email} 尚未绑定数据空间，输入邀请码完成激活。
+              {email} 尚未完成注册。{inviteToken && inviteStatus === "valid" ? "" : invitationNotice}
             </p>
-            <Field label="邀请码" required>
-              <Input
-                value={inviteCode}
-                onChange={(e) => setInviteCode(e.target.value)}
-                placeholder="MC-XXXXXXXXXX"
-                aria-label="邀请码"
-              />
-            </Field>
+            {inviteStatus === "error" && <Button onClick={() => setInviteAttempt(n => n + 1)}>重试</Button>}
             {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             <Button
               variant="primary"
               type="submit"
               className="w-full"
-              disabled={busy}
+              disabled={busy || (Boolean(inviteToken) && inviteStatus !== "valid")}
             >
-              {busy ? "激活中…" : "激活"}
+              {busy ? "处理中…" : "完成注册"}
             </Button>
             <Button
               variant="text"
