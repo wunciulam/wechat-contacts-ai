@@ -57,13 +57,17 @@ async (page) => {
   await illustration.waitFor({ state: "visible" });
   await illustration.evaluate(img => img.decode());
   const brand = page.getByRole('heading', {name:'保宝巴蒂', exact:true});
-  await brand.locator('img').evaluate(img => img.decode());
+  await page.locator('.buddy-auth-brand>img').evaluate(img => img.decode());
   if (await page.getByText('你的专属保险跟进智能助手', {exact:true}).count() !== 1) throw Error('登录标语重复或缺失');
   const selectedStyle = await loginTab.evaluate(el => ({background:getComputedStyle(el).backgroundColor,track:getComputedStyle(el.parentElement).backgroundColor}));
   if (selectedStyle.background !== 'rgb(255, 255, 255)' || selectedStyle.track !== 'rgb(245, 245, 245)') throw Error('登录注册选中态不是灰底白色选中项');
+  const titleBox = await brand.boundingBox(), sloganBox = await page.locator('.buddy-auth-slogan').boundingBox();
+  if (!titleBox || !sloganBox || Math.abs(titleBox.x - sloganBox.x) > 1) throw Error('品牌名称与标语没有共用左对齐线');
+  const brandStyle = await brand.evaluate(el => ({size:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
+  if (brandStyle.size !== '18px' || brandStyle.line !== '28px') throw Error('品牌名称未沿用系统18/28字号行距');
   const artBox = await illustration.boundingBox();
   const formBox = await page.locator('.buddy-auth-form').boundingBox();
-  if (!artBox || !formBox || formBox.x - artBox.x - artBox.width < 48 || formBox.width > 384)
+  if (!artBox || !formBox || formBox.x - artBox.x - artBox.width < 48 || formBox.width > 384 || Math.abs(artBox.width - 465) > 1 || Math.abs(formBox.x - artBox.x - artBox.width - 96) > 1)
     throw Error("登录插画与表单比例或间距失衡");
   if (await page.getByRole('heading', {name:'保宝巴蒂', exact:true}).count() !== 1)
     throw Error("登录品牌名称重复");
