@@ -127,6 +127,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
       <section className="buddy-auth-panel" aria-label="账号登录与注册">
       <div className="buddy-auth-form">
         <h1 className="buddy-auth-title">
+          <img src="/images/buddy-mark.svg" alt="" aria-hidden="true" width={40} height={40} />
           保险buddy
         </h1>
 
