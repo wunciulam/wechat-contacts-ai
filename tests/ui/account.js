@@ -53,28 +53,36 @@ async (page) => {
   const loginTab = page.getByRole("tab", { name: "登录" });
   await loginTab.waitFor();
 
-  const illustration = page.locator('img[src="/images/buddy-login.png"]');
+  const illustration = page.locator('img[src="/images/login-illustration.png"]');
   await illustration.waitFor({ state: "visible" });
   await illustration.evaluate(img => img.decode());
-  const brand = page.getByRole('heading', {name:'保宝', exact:true});
-  await page.locator('.buddy-auth-brand>img').evaluate(img => img.decode());
-  if (await page.getByText('你的专属保险跟进智能助手', {exact:true}).count() !== 1) throw Error('登录标语重复或缺失');
-  const selectedStyle = await loginTab.evaluate(el => ({background:getComputedStyle(el).backgroundColor,track:getComputedStyle(el.parentElement).backgroundColor}));
-  if (selectedStyle.background !== 'rgb(255, 255, 255)' || selectedStyle.track !== 'rgb(245, 245, 245)') throw Error('登录注册选中态不是灰底白色选中项');
-  const titleBox = await brand.boundingBox(), sloganBox = await page.locator('.buddy-auth-slogan').boundingBox();
+  const brand = page.locator('.buddy-auth-profile .buddy-auth-title');
+  await page.locator('.buddy-auth-profile>img').evaluate(img => img.decode());
+  const sloganCount = await page.getByText('你的专属保险跟进智能助手', {exact:true}).filter({visible:true}).count();
+  if (sloganCount !== 1) throw Error('登录标语重复或缺失: ' + sloganCount);
+  const selectedStyle = await loginTab.evaluate(el => ({background:getComputedStyle(el).backgroundColor,track:getComputedStyle(el.parentElement).backgroundColor, text:getComputedStyle(el).color}));
+  if (selectedStyle.background !== 'rgb(255, 255, 255)' || selectedStyle.track !== 'rgb(245, 245, 245)' || selectedStyle.text !== 'rgb(23, 23, 23)') throw Error('登录注册选中态不是灰底白色选中项');
+  const titleBox = await brand.boundingBox(), sloganBox = await page.locator('.buddy-auth-profile .buddy-auth-slogan').boundingBox();
   if (!titleBox || !sloganBox || Math.abs(titleBox.x - sloganBox.x) > 1) throw Error('品牌名称与标语没有共用左对齐线');
   const brandStyle = await brand.evaluate(el => ({size:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
   if (brandStyle.size !== '18px' || brandStyle.line !== '28px') throw Error('品牌名称未沿用系统18/28字号行距');
+  const panelBox = await page.locator('.buddy-auth-panel').boundingBox();
   const artBox = await illustration.boundingBox();
+  const introBox = await page.locator('.buddy-auth-intro').boundingBox();
   const formBox = await page.locator('.buddy-auth-form').boundingBox();
-  if (!artBox || !formBox || formBox.x - artBox.x - artBox.width < 48 || formBox.width > 384 || Math.abs(artBox.width - 465) > 1 || Math.abs(formBox.x - artBox.x - artBox.width - 96) > 1)
-    throw Error("登录插画与表单比例或间距失衡");
-  if (await page.getByRole('heading', {name:'保宝', exact:true}).count() !== 1)
-    throw Error("登录品牌名称重复");
-  const tabs = await page.getByRole('tab').all();
-  const tabA = await tabs[0].boundingBox(), tabB = await tabs[1].boundingBox();
-  if (!tabA || !tabB || Math.abs(tabA.x + tabA.width - tabB.x) > 1)
-    throw Error("登录注册切换出现间隔");
+  if (!panelBox || Math.abs(panelBox.width - 960) > 1 || Math.abs(panelBox.height - 560) > 1 || Math.abs(panelBox.x - 172) > 1)
+    throw Error('登录面板未按画板使用960×560居中双栏');
+  if (!artBox || Math.abs(artBox.width - 313) > 1 || Math.abs(artBox.height - 237) > 1)
+    throw Error('登录插画未按画板的313×237等比显示: ' + JSON.stringify(artBox));
+  if (!introBox || Math.abs(introBox.width - 444) > 1 || artBox.x < introBox.x || artBox.x + artBox.width > introBox.x + introBox.width)
+    throw Error('插画未收在444宽品牌介绍栏内');
+  if (!formBox || formBox.x < 617 || formBox.x + formBox.width > panelBox.x + panelBox.width)
+    throw Error('登录表单未落在右侧操作栏: ' + JSON.stringify({formBox, panelBox}));
+  const controlHeights = await page.evaluate(() => ({
+    input: getComputedStyle(document.querySelector('.buddy-auth-fields .input')).height,
+    button: getComputedStyle(document.querySelector('.buddy-auth-fields .btn-primary')).height,
+  }));
+  if (controlHeights.input !== '38px' || controlHeights.button !== '36px') throw Error('输入或主按钮未沿用系统38/36高度');
   await page.screenshot({ path: "output/ui-regression/login-desktop.png" });
 
   // 手机宽度下登录界面不横向溢出
@@ -83,6 +91,8 @@ async (page) => {
     () => document.documentElement.scrollWidth > window.innerWidth,
   );
   if (await illustration.isVisible()) throw Error("手机端插画挤占表单空间");
+  if (await page.locator('.buddy-auth-intro').isVisible()) throw Error("手机端品牌介绍栏挤占表单空间");
+  if (!(await page.locator('.buddy-auth-form>.buddy-auth-brand').isVisible())) throw Error("手机端缺少品牌名称与标语");
   await page.screenshot({ path: "output/ui-regression/login-mobile.png" });
   await page.setViewportSize({ width: 1304, height: 880 });
 

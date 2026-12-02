@@ -113,38 +113,72 @@ const AuthGate: React.FC<AuthGateProps> = ({
       onAuthenticated(await claimWithInviteLink());
     });
 
-  return (
-    <main className="buddy-auth">
-      <aside className="buddy-auth-art" aria-hidden="true">
+  const panelIntro = (
+    <div className="buddy-auth-intro" aria-hidden="true">
+      <p className="buddy-auth-eyebrow">你的保险跟进助手</p>
+      <h2 className="buddy-auth-headline">
+        把每次沟通，
+        <br />
+        变成下一步行动。
+      </h2>
+      <p className="buddy-auth-lede">
+        整理聊天记录、掌握客户进展，
+        <br />
+        让跟进更清晰，也更从容。
+      </p>
+      <div className="buddy-auth-profile">
+        <img src="/images/buddy-mark.svg" alt="" aria-hidden="true" width={48} height={48} />
+        <div className="buddy-auth-profile-copy">
+          <p className="buddy-auth-title">保宝</p>
+          <p className="buddy-auth-slogan">你的专属保险跟进智能助手</p>
+        </div>
+      </div>
+      <div className="buddy-auth-illustration-slot">
         <img
-          src="/images/buddy-login.png"
+          src="/images/login-illustration.png"
           alt=""
-          width={1448}
-          height={1086}
           className="buddy-auth-illustration"
         />
-      </aside>
+      </div>
+    </div>
+  );
+
+  const heading = mode === "auth" && !(tab === "register" && inviteStatus !== "valid") ? (
+    <div className="buddy-auth-heading">
+      <h2 className="buddy-auth-greeting">{tab === "login" ? "欢迎回来" : "创建账号"}</h2>
+      <p className="buddy-auth-lead">
+        {tab === "login" ? "登录保宝，继续今天的跟进。" : "填写邮箱和密码即可开始使用。"}
+      </p>
+    </div>
+  ) : mode === "recovery" ? (
+    <div className="buddy-auth-heading">
+      <h2 className="buddy-auth-greeting">设置新密码</h2>
+    </div>
+  ) : null;
+
+  return (
+    <main className="buddy-auth">
       <section className="buddy-auth-panel" aria-label="账号登录与注册">
-      <div className="buddy-auth-form">
-        <div className="buddy-auth-brand">
-          <img src="/images/buddy-mark.svg" alt="" aria-hidden="true" width={48} height={48} />
-          <div className="buddy-auth-brand-copy">
-            <h1 className="buddy-auth-title">保宝</h1>
-            <p className="buddy-auth-slogan">你的专属保险跟进智能助手</p>
+        {panelIntro}
+        <div className="buddy-auth-form">
+          <div className="buddy-auth-brand">
+            <img src="/images/buddy-mark.svg" alt="" aria-hidden="true" width={48} height={48} />
+            <div className="buddy-auth-brand-copy">
+              <p className="buddy-auth-title">保宝</p>
+              <p className="buddy-auth-slogan">你的专属保险跟进智能助手</p>
+            </div>
           </div>
-        </div>
+
+        {heading}
 
         {mode === "recovery" ? (
           <form
-            className="space-y-4"
+            className="buddy-auth-fields"
             onSubmit={(e) => {
               e.preventDefault();
               void handleRecovery();
             }}
           >
-            <p className="text-sm text-gray-600">
-              请设置新密码。
-            </p>
             <Field label="新密码">
               <Input
                 type="password"
@@ -162,7 +196,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 onChange={(e) => setRecoveryConfirm(e.target.value)}
               />
             </Field>
-            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="buddy-auth-error">{error}</p>}
             <Button
               variant="primary"
               type="submit"
@@ -173,13 +207,12 @@ const AuthGate: React.FC<AuthGateProps> = ({
             </Button>
           </form>
         ) : mode === "auth" ? (
-          <>
+          <div className="buddy-auth-account">
             <div className="buddy-auth-tabs" role="tablist" aria-label="登录或注册">
               <Button
                 variant="plain"
                 role="tab"
                 aria-selected={tab === "login"}
-                className={tab === "login" ? "bg-white text-gray-900" : "text-gray-500"}
                 onClick={() => {
                   setTab("login");
                   setError("");
@@ -192,7 +225,6 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 variant="plain"
                 role="tab"
                 aria-selected={tab === "register"}
-                className={tab === "register" ? "bg-white text-gray-900" : "text-gray-500"}
                 onClick={() => {
                   setTab("register");
                   setError("");
@@ -203,11 +235,11 @@ const AuthGate: React.FC<AuthGateProps> = ({
               </Button>
             </div>
 
-            {notice && <p role="status" className="text-sm text-gray-600 mb-4">{notice}</p>}
+            {notice && <p role="status" className="buddy-auth-notice">{notice}</p>}
 
             {tab === "login" ? (
               <form
-                className="space-y-4"
+                className="buddy-auth-fields"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void handleLogin();
@@ -235,9 +267,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     onChange={(e) => setLoginPassword(e.target.value)}
                   />
                 </Field>
-                {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+                {error && <p role="alert" className="buddy-auth-error">{error}</p>}
                 {resetSent && (
-                  <p role="status" className="text-sm text-gray-500">
+                  <p role="status" className="buddy-auth-notice">
                     重置邮件已发送，请到邮箱查收。
                   </p>
                 )}
@@ -251,7 +283,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 </Button>
                 <Button
                   variant="text"
-                  className="text-gray-500"
+                  className="buddy-auth-text-action"
                   onClick={() => void handleReset()}
                   disabled={busy || !loginEmail}
                 >
@@ -259,13 +291,13 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 </Button>
               </form>
             ) : inviteStatus !== "valid" ? (
-              <div className="space-y-4">
+              <div className="buddy-auth-fields">
                 <p role={inviteStatus === "checking" ? "status" : "alert"} className="text-sm text-gray-600">{invitationNotice}</p>
                 {inviteStatus === "error" && <Button onClick={() => setInviteAttempt(n => n + 1)}>重试</Button>}
               </div>
             ) : (
               <form
-                className="space-y-4"
+                className="buddy-auth-fields"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void handleRegister();
@@ -291,7 +323,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     onChange={(e) => setRegisterPassword(e.target.value)}
                   />
                 </Field>
-                {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+                {error && <p role="alert" className="buddy-auth-error">{error}</p>}
                 <Button
                   variant="primary"
                   type="submit"
@@ -302,20 +334,20 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 </Button>
               </form>
             )}
-          </>
+          </div>
         ) : (
           <form
-            className="space-y-4"
+            className="buddy-auth-fields"
             onSubmit={(e) => {
               e.preventDefault();
               void handleClaim();
             }}
           >
-            <p className="text-sm text-gray-600">
+            <p className="buddy-auth-notice">
               {email} 尚未完成注册。{inviteToken && inviteStatus === "valid" ? "" : invitationNotice}
             </p>
             {inviteStatus === "error" && <Button onClick={() => setInviteAttempt(n => n + 1)}>重试</Button>}
-            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="buddy-auth-error">{error}</p>}
             <Button
               variant="primary"
               type="submit"
@@ -326,7 +358,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
             </Button>
             <Button
               variant="text"
-              className="text-gray-500"
+              className="buddy-auth-text-action"
               onClick={() =>
                 void run(async () => {
                   await signOut();
@@ -339,7 +371,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
             </Button>
           </form>
         )}
-      </div>
+        </div>
       </section>
     </main>
   );

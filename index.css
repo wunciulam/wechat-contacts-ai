@@ -757,23 +757,45 @@ select.input { padding-right: 32px; }
 }
 
 @layer components {
-  .buddy-auth {min-height:100dvh;display:grid;grid-template-columns:465px 352px;justify-content:center;align-items:center;gap:96px;max-width:1304px;margin:0 auto;padding:80px 24px;background:#fff;font-family:"Hiragino Sans GB",var(--font-sans);}
-  .buddy-auth-art {display:flex;align-items:center;justify-content:center;width:465px;height:354px;min-width:0;}
-  .buddy-auth-illustration {display:block;width:100%;height:auto;max-height:100%;object-fit:contain;}
-  .buddy-auth-panel {display:flex;justify-content:center;min-width:0;}
-  .buddy-auth-form {width:100%;max-width:352px;}
+  /* 登录：白底无框，960×560 双栏面板（左品牌介绍与插画，右表单），手机单列 */
+  .buddy-auth {min-height:100dvh;display:flex;align-items:center;justify-content:center;max-width:1304px;margin:0 auto;padding:80px 24px;background:#fff;font-family:"Hiragino Sans GB",var(--font-sans);}
+  .buddy-auth-panel {display:flex;width:960px;max-width:100%;height:560px;overflow:hidden;border:1px solid var(--color-gray-200);border-radius:16px;background:#fff;}
+  .buddy-auth-intro {display:flex;flex-direction:column;gap:20px;width:444px;flex-shrink:0;padding:44px;background:#f8faff;}
+  .buddy-auth-eyebrow {margin:0;font-size:13px;line-height:20px;color:#1447e6;}
+  .buddy-auth-headline {margin:0;font-size:30px;line-height:45px;font-weight:400;color:var(--color-gray-900);}
+  .buddy-auth-lede {margin:0;font-size:14px;line-height:21px;color:var(--color-gray-500);}
+  .buddy-auth-illustration-slot {display:flex;flex:1;min-height:242px;align-items:center;justify-content:center;}
+  .buddy-auth-illustration {display:block;flex:none;width:313px;height:237px;max-width:100%;max-height:100%;object-fit:contain;}
+  .buddy-auth-form {display:flex;flex:1;min-width:0;flex-direction:column;justify-content:center;gap:24px;padding:48px 56px;}
+  .buddy-auth-form>.buddy-auth-brand {display:none;}
+  .buddy-auth-heading {display:flex;flex-direction:column;gap:6px;}
+  .buddy-auth-greeting {margin:0;font-size:26px;line-height:39px;font-weight:400;color:var(--color-gray-900);}
+  .buddy-auth-lead {margin:0;font-size:14px;line-height:21px;color:var(--color-gray-500);}
+  .buddy-auth-account {display:flex;flex-direction:column;gap:24px;}
+  .buddy-auth-fields {display:flex;flex-direction:column;gap:16px;}
+  .buddy-auth-notice {margin:0;font-size:14px;line-height:21px;color:var(--color-gray-600);}
+  .buddy-auth-error {margin:0;font-size:14px;line-height:21px;color:var(--color-danger-600);}
+  .buddy-auth-text-action {align-self:flex-start;font-size:12px;color:var(--color-gray-500);}
+  .buddy-auth-tabs {display:flex;width:100%;height:40px;margin:0;padding:3px;border:1px solid var(--color-gray-200);border-radius:8px;background:var(--color-gray-100);}
+  .buddy-auth-tabs>.ui-action {display:flex;flex:1;align-items:center;justify-content:center;min-height:32px;border-radius:5px;font-size:14px;line-height:20px;color:var(--color-gray-500);}
+  .buddy-auth-tabs>.ui-action[aria-selected="true"] {background:#fff;color:var(--color-gray-900);}
+  .buddy-auth-tabs>.ui-action:focus-visible {outline:2px solid var(--color-gray-400);outline-offset:2px;}
   .buddy-auth-title {font-size:18px;line-height:28px;font-weight:600;margin:0;color:var(--color-gray-900);}
-  .buddy-auth-brand {display:flex;align-items:center;gap:12px;margin-bottom:32px;}
+  .buddy-auth-brand {display:flex;align-items:center;gap:12px;}
   .buddy-auth-brand-copy {display:flex;flex-direction:column;gap:4px;min-width:0;}
   .buddy-auth-slogan {font-size:12px;line-height:16px;color:var(--color-gray-500);margin:0;}
   .buddy-auth-brand>img {width:48px;height:48px;flex-shrink:0;}
+  .buddy-auth-profile {display:flex;align-items:center;gap:12px;margin-top:auto;}
+  .buddy-auth-profile-copy {display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .buddy-auth-profile>img {width:40px;height:40px;flex-shrink:0;}
   .buddy-sidebar-brand-copy {font-family:"Hiragino Sans GB",var(--font-sans);min-width:0;}
-  .buddy-auth-tabs {display:flex;width:100%;margin-bottom:24px;padding:3px;border:1px solid var(--color-gray-200);border-radius:8px;background:var(--color-gray-100);}
-  .buddy-auth-tabs>.ui-action {flex:1;min-height:32px;padding:6px 12px;border-radius:5px;font-size:14px;line-height:20px;text-align:center;}
-  .buddy-auth-tabs>.ui-action:focus-visible {outline:2px solid var(--color-gray-400);outline-offset:2px;}
   @media(max-width:1023px) {
-    .buddy-auth {grid-template-columns:minmax(0,1fr);gap:0;max-width:400px;padding:48px 24px;}
-    .buddy-auth-art {display:none;}
+    .buddy-auth {align-items:flex-start;max-width:480px;padding:48px 24px;}
+    .buddy-auth-panel {flex-direction:column;height:auto;border:0;border-radius:0;overflow:visible;}
+    .buddy-auth-intro {display:none;}
+    .buddy-auth-form {padding:0;gap:32px;}
+    .buddy-auth-form>.buddy-auth-brand {display:flex;flex-direction:column;align-items:flex-start;gap:4px;}
+    .buddy-auth-form>.buddy-auth-brand>img {width:40px;height:40px;}
   }
-  @media(max-height:600px) and (min-width:1024px) {.buddy-auth {padding-top:32px;padding-bottom:32px;}}
+  @media(max-height:600px) and (min-width:1024px) {.buddy-auth {padding-top:32px;padding-bottom:32px;} .buddy-auth-panel {height:auto;}}
 }
