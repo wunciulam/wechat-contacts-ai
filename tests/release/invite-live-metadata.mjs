@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const p=process.env.INVITE_RELEASE_STATE;if(!p)throw Error('Private release-state path required');
+const state=JSON.parse(fs.readFileSync(p,'utf8'));
+const source=fs.readFileSync(new URL('../../vite.config.ts',import.meta.url),'utf8');const apiKey=source.match(/eyJ[a-zA-Z0-9_.-]+/)[0];
+const email=state.prefix+'metadata@example.com';
+const response=await fetch('https://ulgqiixqaxxgodyowrep.supabase.co/auth/v1/signup',{method:'POST',headers:{apikey:apiKey,'Content-Type':'application/json'},body:JSON.stringify({email,password:state.password,data:{invite_token:state.inviteToken,nickname:'release fixture'}}),signal:AbortSignal.timeout(20000)});
+const data=await response.json();
+assert.equal(response.status,200);assert(data.user?.id);
+state.accounts.push({email,id:data.user.id,accessToken:data.access_token,refreshToken:data.refresh_token});state.metadataTestId=data.user.id;
+fs.writeFileSync(p,JSON.stringify(state,null,2),{mode:0o600});
+console.log('PASS real Auth signup after invitation metadata cleanup patch');

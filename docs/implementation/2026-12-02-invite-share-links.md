@@ -46,3 +46,5 @@ npm run check:release通过：网页类型检查、124项业务测试、102个�
 当前仅开发分支，尚未上线、未应用迁移。后续须在对应测试环境验证数据库迁移与真实Supabase Auth，再按项目暂存构建、验收、提升同一构建、正式域名复测流程发布。不能单独把新前端切到仍只有旧邀请码RPC的数据库；迁移会停用旧注册机制，需与新前端协调切换。
 
 当前线上advisor基线仍包含旧邀请函数的特权执行提示、invite_codes仅RLS无策略的INFO，以及既有泄露密码保护未开启提示；本次未修改线上Auth设置。新公开RPC已在迁移中改为invoker、旧生成/列表执行权撤销，待发布后再核验线上advisor。[函数权限说明](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable)，[密码保护说明](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)。
+
+后续发布：已完成真实Auth、预发布与正式域名验证并上线。迁移文件已按服务端实际版本对齐为20261202072723_invite_share_links.sql及20261202073255_strip_registration_invitation_metadata.sql。最终发布证据见2026-12-02-invite-share-links-release.md。

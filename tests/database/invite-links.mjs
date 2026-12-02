@@ -31,7 +31,8 @@ try {
     insert into public.user_spaces values('${admin}','app_yp9dq7mofjm'),('${ordinary}','ordinary-space');
     create function public.create_invite_codes(integer,text) returns text language sql as $$select 'legacy'$$;
     create function public.list_invite_codes() returns text language sql as $$select 'legacy'$$;`);
-  sql(readFileSync(new URL('../../supabase/migrations/20261202052036_invite_share_links.sql',import.meta.url),'utf8'));
+  sql(readFileSync(new URL('../../supabase/migrations/20261202072723_invite_share_links.sql',import.meta.url),'utf8'));
+  sql(readFileSync(new URL('../../supabase/migrations/20261202073255_strip_registration_invitation_metadata.sql',import.meta.url),'utf8'));
   assert.equal(sql("select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('create_invite_link','validate_invite_link','can_invite_friends','activate_invite_link','ensure_user_space') and p.prosecdef;"),'0');
   assert.equal(sql("select relrowsecurity from pg_class where oid='app_private.registration_links'::regclass;"),'t');
   fail('set role anon;select public.activate_invite_link(null);',/permission denied/);
@@ -60,6 +61,9 @@ try {
       insert into auth.users(id,email,raw_user_meta_data) values('${id}','valid${n}@example.test','{"invite_token":"${token}","app_id":"app_yp9dq7mofjm"}');`);
     assert.equal(sql(`select count(*) from public.user_spaces where user_id='${id}';`),'1');
     assert.equal(sql(`select raw_user_meta_data ? 'invite_token' from auth.users where id='${id}';`),'f');
+    sql(`grant update(raw_user_meta_data) on auth.users to supabase_auth_admin;grant select(id) on auth.users to supabase_auth_admin;set role supabase_auth_admin;update auth.users set raw_user_meta_data=jsonb_build_object('invite_token','${token}','nickname','好友') where id='${id}';`);
+    assert.equal(sql(`select raw_user_meta_data ? 'invite_token' from auth.users where id='${id}';`),'f');
+    assert.equal(sql(`select raw_user_meta_data ->> 'nickname' from auth.users where id='${id}';`),'好友');
     assert.notEqual(sql(asUser(id,'select public.ensure_user_space(null);')).split('\n').at(-1),'app_yp9dq7mofjm');
     assert.equal(sql(asUser(id,'select public.can_invite_friends();')).split('\n').at(-1),'f');
     assert.equal(sql(asUser(id,'select count(*) from public.user_spaces;')).split('\n').at(-1),'1');
