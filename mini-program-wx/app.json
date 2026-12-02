@@ -8,7 +8,7 @@
   "window": {
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#fff",
-    "navigationBarTitleText": "保险跟单仔",
+    "navigationBarTitleText": "保险buddy",
     "navigationBarTextStyle": "black"
   },
   "tabBar": {

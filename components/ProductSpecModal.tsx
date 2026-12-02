@@ -37,7 +37,7 @@ const ProductSpecModal: React.FC<ProductSpecModalProps> = ({ isOpen, onClose }) 
                 <FileText size={20} />
              </div>
               <div>
-                 <h2 className="text-base font-bold text-slate-800">保险跟单仔 - PRD</h2>
+                 <h2 className="text-base font-bold text-slate-800">保险buddy - PRD</h2>
                  <p className="text-xs text-slate-400 font-mono">Ver 2.0.0 | Powered by Gemini 2.5 Flash</p>
               </div>
           </div>

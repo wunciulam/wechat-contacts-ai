@@ -85,7 +85,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           </div>
           {!compact && (
             <div className="animate-fade-in">
-              <h1 className="text-base font-semibold text-gray-900 tracking-tight">保险跟单仔</h1>
+              <h1 className="text-base font-semibold text-gray-900 tracking-tight">保险buddy</h1>
 
             </div>
           )}

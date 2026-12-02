@@ -62,7 +62,7 @@ export default async function handler(req: any, res: any) {
   }
   const tasks = dueItems(data.policies);
   const text = [
-    `保险跟单仔每日提醒 · ${today()}`,
+    `保险buddy每日提醒 · ${today()}`,
     `待处理 ${tasks.length} 项`,
     ...tasks.map(
       (t) =>

@@ -110,7 +110,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
       <section className="flex flex-1 items-center justify-center px-6 py-12 lg:px-12" aria-label="账号登录与注册">
       <div className="w-full max-w-sm">
         <h1 className="text-lg font-semibold text-gray-900 mb-6">
-          保险跟单仔
+          保险buddy
         </h1>
 
         {mode === "recovery" ? (
