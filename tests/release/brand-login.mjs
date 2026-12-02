@@ -1,0 +1,50 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const base=process.env.BRAND_BASE_URL;
+if(!base)throw Error('BRAND_BASE_URL required');
+const out=process.env.BRAND_OUTPUT_DIR||'output/brand-live';
+fs.mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({channel:'chrome',headless:true});
+const context=await browser.newContext({viewport:{width:1304,height:880},...(process.env.BRAND_STORAGE_STATE?{storageState:process.env.BRAND_STORAGE_STATE}:{})});
+const page=await context.newPage();
+const errors=[];
+page.on('pageerror',e=>errors.push(e.message));
+await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
+await page.route('https://fonts.gstatic.com/**',r=>r.fulfill({contentType:'font/woff2',body:''}));
+try {
+  const response=await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
+  assert.equal(response.status(),200);
+  await page.getByRole('heading',{name:'保宝巴蒂',exact:true}).waitFor({timeout:20000});
+  assert.equal(await page.title(),'保宝巴蒂 - 你的专属保险跟进智能助手');
+  await page.locator('.buddy-auth-illustration').evaluate(img=>img.decode());
+  await page.locator('.buddy-auth-brand>img').evaluate(img=>img.decode());
+  const title=await page.locator('.buddy-auth-title').boundingBox();
+  const slogan=await page.locator('.buddy-auth-slogan').boundingBox();
+  assert(Math.abs(title.x-slogan.x)<1,'Brand name and slogan must share a left edge');
+  assert.equal(await page.getByText('你的专属保险跟进智能助手',{exact:true}).count(),1);
+  const art=await page.locator('.buddy-auth-art').boundingBox();
+  const form=await page.locator('.buddy-auth-form').boundingBox();
+  assert.equal(art.width,465);assert.equal(art.height,354);assert.equal(form.width,352);
+  assert(Math.abs(form.x-art.x-art.width-96)<1);
+  const tabStyle=await page.getByRole('tab',{name:'登录',exact:true}).evaluate(el=>({selected:getComputedStyle(el).backgroundColor,track:getComputedStyle(el.parentElement).backgroundColor}));
+  assert.deepEqual(tabStyle,{selected:'rgb(255, 255, 255)',track:'rgb(245, 245, 245)'});
+  await page.screenshot({path:out+'/desktop.png',animations:'disabled'});
+  for(const [width,height,name] of [[1024,768,'desktop-1024'],[984,875,'tablet'],[390,844,'mobile']]){
+    await page.setViewportSize({width,height});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    const heading=await page.locator('.buddy-auth-title').boundingBox(),small=await page.locator('.buddy-auth-slogan').boundingBox();
+    assert(Math.abs(heading.x-small.x)<1);
+    await page.screenshot({path:out+'/'+name+'.png',animations:'disabled'});
+  }
+  await page.getByRole('tab',{name:'注册',exact:true}).click();
+  await page.getByText('请通过好友分享的邀请链接注册。',{exact:true}).waitFor();
+  await page.screenshot({path:out+'/register-mobile.png',animations:'disabled'});
+  await page.getByRole('tab',{name:'登录',exact:true}).click();
+  await page.setViewportSize({width:390,height:400});
+  await page.getByRole('button',{name:'登录',exact:true}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:out+'/short-scroll.png',animations:'disabled'});
+  assert.deepEqual(errors,[]);
+  fs.writeFileSync(out+'/results.json',JSON.stringify({passed:true,checks:['actual remote HTML and assets','exact illustration/form sizes and gap','brand shared left edge','single slogan','white selected tab','1304/1024 desktop','984 tablet','390 mobile','registration guard','short-screen scroll'],errors},null,2));
+  console.log('PASS remote login branding, proportional illustration, responsive layout and registration guard');
+} finally {await browser.close();}

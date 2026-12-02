@@ -89,6 +89,7 @@ function command(args) {
         launchOptions: {
           channel: process.env.CI ? "chromium" : "chrome",
           headless: true,
+          ...(process.env.UI_BROWSER_PROXY_SERVER ? {proxy: {server: process.env.UI_BROWSER_PROXY_SERVER, bypass: "127.0.0.1,localhost"}} : {}),
         },
         ...(contextOptions ? { contextOptions } : {}),
       },
@@ -107,6 +108,14 @@ function command(args) {
       .trim()
       .replace(/;$/, "")
       .replaceAll("__BASE_URL__", base.replace(/\/$/, ""));
+    if (process.env.UI_NAVIGATION_WAIT_UNTIL === "domcontentloaded") {
+      code = `async page => {
+        const goto = page.goto.bind(page), reload = page.reload.bind(page);
+        page.goto = (url, options = {}) => goto(url, {waitUntil: "domcontentloaded", timeout: ${Number(process.env.UI_NAVIGATION_TIMEOUT_MS) || 30000}, ...options});
+        page.reload = (options = {}) => reload({waitUntil: "domcontentloaded", timeout: ${Number(process.env.UI_NAVIGATION_TIMEOUT_MS) || 30000}, ...options});
+        return await (${code})(page);
+      }`;
+    }
     let output;try {output=await command(["run-code", code]);}catch(e){await command(["screenshot","--filename",path.join(out,"failure.png")]).catch(()=>{});const state=await command(["run-code", 'async page => ({body:await page.locator("body").innerText(), requests:page._follow?.requests})']).catch(()=>"");fs.writeFileSync(path.join(out,"failure-state.txt"),state);throw e;}
     if(!output.includes("### Result")){const state=await command(["run-code",'async page=>({body:await page.locator("body").innerText(),dialogs:page._dialogs})']).catch(()=>"unable to read");fs.writeFileSync(path.join(out,"missing-result-state.txt"),state);}
     const match = output.match(/### Result\s*\n([^\n]+)/);

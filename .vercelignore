@@ -20,3 +20,4 @@ tools
 .deepseek-settings*
 .followup-workbench-data*
 *.pen
+output/
