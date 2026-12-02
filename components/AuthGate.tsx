@@ -114,19 +114,19 @@ const AuthGate: React.FC<AuthGateProps> = ({
     });
 
   return (
-    <main className="min-h-screen bg-white flex flex-col lg:flex-row">
-      <aside className="hidden lg:flex lg:w-1/2 items-center justify-center p-12 border-r border-gray-100" aria-hidden="true">
+    <main className="buddy-auth">
+      <aside className="buddy-auth-art" aria-hidden="true">
         <img
-          src="/images/login-assistant.png"
+          src="/images/buddy-login.png"
           alt=""
-          width={1254}
-          height={1254}
-          className="w-full max-w-lg h-auto"
+          width={1448}
+          height={1086}
+          className="buddy-auth-illustration"
         />
       </aside>
-      <section className="flex flex-1 items-center justify-center px-6 py-12 lg:px-12" aria-label="账号登录与注册">
-      <div className="w-full max-w-sm">
-        <h1 className="text-lg font-semibold text-gray-900 mb-6">
+      <section className="buddy-auth-panel" aria-label="账号登录与注册">
+      <div className="buddy-auth-form">
+        <h1 className="buddy-auth-title">
           保险buddy
         </h1>
 
@@ -170,7 +170,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
           </form>
         ) : mode === "auth" ? (
           <>
-            <div className="flex gap-2 mb-4" role="tablist" aria-label="登录或注册">
+            <div className="buddy-auth-tabs" role="tablist" aria-label="登录或注册">
               <Button
                 variant="plain"
                 role="tab"

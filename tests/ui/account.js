@@ -53,9 +53,19 @@ async (page) => {
   const loginTab = page.getByRole("tab", { name: "登录" });
   await loginTab.waitFor();
 
-  const illustration = page.locator('img[src="/images/login-assistant.png"]');
+  const illustration = page.locator('img[src="/images/buddy-login.png"]');
   await illustration.waitFor({ state: "visible" });
   await illustration.evaluate(img => img.decode());
+  const artBox = await illustration.boundingBox();
+  const formBox = await page.locator('.buddy-auth-form').boundingBox();
+  if (!artBox || !formBox || formBox.x - artBox.x - artBox.width < 48 || formBox.width > 384)
+    throw Error("登录插画与表单比例或间距失衡");
+  if (await page.getByRole('heading', {name:'保险buddy', exact:true}).count() !== 1)
+    throw Error("登录品牌名称重复");
+  const tabs = await page.getByRole('tab').all();
+  const tabA = await tabs[0].boundingBox(), tabB = await tabs[1].boundingBox();
+  if (!tabA || !tabB || Math.abs(tabA.x + tabA.width - tabB.x) > 1)
+    throw Error("登录注册切换出现间隔");
   await page.screenshot({ path: "output/ui-regression/login-desktop.png" });
 
   // 手机宽度下登录界面不横向溢出
@@ -89,6 +99,11 @@ async (page) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "output/ui-regression/register-mobile.png" });
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error("注册页横向溢出");
+  await page.setViewportSize({width:390,height:400});
+  await page.getByRole('tab', {name:'登录'}).click();
+  await page.getByRole('button', {name:'登录',exact:true}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:"output/ui-regression/login-short-scroll.png"});
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error("短屏登录页横向溢出");
   await page.setViewportSize({ width: 1304, height: 880 });
 
   // 正确登录后回到主应用
@@ -97,6 +112,9 @@ async (page) => {
   await page.getByLabel("密码").fill("fixture-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();
   await page.getByRole("heading", { name: "示例客户", exact: true }).waitFor();
+
+  await page.locator('img[src="/images/buddy-mark.svg"]').first().evaluate(img => img.decode());
+  await page.screenshot({path:"output/ui-regression/buddy-sidebar-desktop.png"});
 
   return {
     errors,

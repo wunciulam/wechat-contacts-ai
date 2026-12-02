@@ -76,13 +76,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         </Button>
 
         <div className={`p-4 flex items-center ${compact ? 'justify-center' : 'gap-3'} h-16 border-b border-gray-100`}>
-          <div className="w-9 h-9 bg-gray-900 rounded-lg flex items-center justify-center text-white shrink-0">
-            <svg width="20" height="20" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M20 4L6 10V18C6 28 20 36 20 36C20 36 34 28 34 18V10L20 4Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-              <path d="M14 20L18 24L26 16" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-              <circle cx="20" cy="12" r="2" fill="currentColor"/>
-            </svg>
-          </div>
+          <img src="/images/buddy-mark.svg" alt={compact ? '保险buddy' : ''} width={36} height={36} className="shrink-0" />
           {!compact && (
             <div className="animate-fade-in">
               <h1 className="text-base font-semibold text-gray-900 tracking-tight">保险buddy</h1>
