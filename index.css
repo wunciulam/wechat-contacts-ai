@@ -741,3 +741,8 @@ select.input { padding-right: 32px; }
  @keyframes followup-glow-breathe{0%,100%{translate:-70px 0;scale:.95;opacity:.4;}50%{translate:220px 0;scale:1.12;opacity:.8;}}
  @media(prefers-reduced-motion:reduce){.followup-ai-glow>span{animation:none;}}
 }
+
+@layer components {
+ .ui-settings-menu-item {display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:10px 12px;border-radius:4px;text-align:left;font-size:14px;line-height:20px;color:var(--color-gray-700);}
+ .ui-settings-menu-item:hover,.ui-settings-menu-item:focus-visible {background:var(--color-gray-100);color:var(--color-gray-900);}
+}

@@ -97,7 +97,17 @@ const AuthGate: React.FC<AuthGateProps> = ({
     });
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center px-4">
+    <main className="min-h-screen bg-white flex flex-col lg:flex-row">
+      <aside className="hidden lg:flex lg:w-1/2 items-center justify-center p-12 border-r border-gray-100" aria-hidden="true">
+        <img
+          src="/images/login-assistant.png"
+          alt=""
+          width={1254}
+          height={1254}
+          className="w-full max-w-lg h-auto"
+        />
+      </aside>
+      <section className="flex flex-1 items-center justify-center px-6 py-12 lg:px-12" aria-label="账号登录与注册">
       <div className="w-full max-w-sm">
         <h1 className="text-lg font-semibold text-gray-900 mb-6">
           保险跟单仔
@@ -112,7 +122,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
             }}
           >
             <p className="text-sm text-gray-600">
-              这是重置密码链接，请设置新密码。
+              请设置新密码。
             </p>
             <Field label="新密码">
               <Input
@@ -131,7 +141,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 onChange={(e) => setRecoveryConfirm(e.target.value)}
               />
             </Field>
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             <Button
               variant="primary"
               type="submit"
@@ -172,6 +182,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
               </Button>
             </div>
 
+            {notice && <p role="status" className="text-sm text-gray-600 mb-4">{notice}</p>}
+
             {tab === "login" ? (
               <form
                 className="space-y-4"
@@ -202,9 +214,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     onChange={(e) => setLoginPassword(e.target.value)}
                   />
                 </Field>
-                {error && <p className="text-sm text-red-600">{error}</p>}
+                {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                 {resetSent && (
-                  <p className="text-sm text-gray-500">
+                  <p role="status" className="text-sm text-gray-500">
                     重置邮件已发送，请到邮箱查收。
                   </p>
                 )}
@@ -261,7 +273,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     onChange={(e) => setRegisterPassword(e.target.value)}
                   />
                 </Field>
-                {error && <p className="text-sm text-red-600">{error}</p>}
+                {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                 <Button
                   variant="primary"
                   type="submit"
@@ -292,7 +304,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 aria-label="邀请码"
               />
             </Field>
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             <Button
               variant="primary"
               type="submit"
@@ -317,7 +329,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
           </form>
         )}
       </div>
-    </div>
+      </section>
+    </main>
   );
 };
 

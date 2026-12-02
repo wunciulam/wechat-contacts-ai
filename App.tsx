@@ -223,7 +223,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   };
   const [policyContactId, setPolicyContactId] = useState<string | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState<"profile" | "invite" | null>(null);
 
   // 跟进状态筛选
   const [followUpFilter, setFollowUpFilter] = useState<
@@ -1570,7 +1570,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
         userEmail={userEmail}
         onSignOut={onSignOut}
-        onOpenAccount={() => setAccountOpen(true)}
+        onOpenAccount={(mode) => { setIsMobileSidebarOpen(false); setAccountOpen(mode); }}
       />
 
       <div className="flex-1 h-full overflow-hidden relative flex flex-col">
@@ -1673,7 +1673,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onApply={applyMingyaImport}
       />
       {aiSettingsOpen&&<AiSettingsDialog onClose={()=>setAiSettingsOpen(false)} onSaved={()=>window.dispatchEvent(new Event("ai-settings-changed"))}/>}
-      {accountOpen&&<AccountDialog onClose={()=>setAccountOpen(false)}/>}
+      {accountOpen&&<AccountDialog mode={accountOpen} userEmail={userEmail} onClose={()=>setAccountOpen(null)}/>}
       {customerDetail && contacts.find((c) => c.id === customerDetail.id) && (
         <CustomerDetailDialog
           key={customerDetail.id}

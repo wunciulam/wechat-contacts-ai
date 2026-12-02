@@ -39,10 +39,11 @@ const copyText = async (text: string): Promise<void> => {
   }
 };
 
-export default function AccountDialog({ onClose }: { onClose: () => void }) {
+export default function AccountDialog({ onClose, mode, userEmail }: { onClose: () => void; mode: "profile" | "invite"; userEmail: string }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [passwordError, setPasswordError] = useState("");
 
@@ -68,8 +69,8 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
   };
 
   useEffect(() => {
-    void loadCodes();
-  }, []);
+    if (mode === "invite") void loadCodes();
+  }, [mode]);
 
   const handleChangePassword = async () => {
     if (passwordBusy) return;
@@ -114,12 +115,27 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const requestClose = () => {
+    if (passwordBusy || generating) return;
+    if (currentPassword || newPassword || confirmPassword) { setConfirmDiscard(true); return; }
+    onClose();
+  };
+
+  if (confirmDiscard) return <WorkspaceDialog title="放弃修改？" size="confirm" onClose={() => setConfirmDiscard(false)}>
+    <p className="text-sm text-gray-600">密码尚未保存。</p>
+    <WorkspaceDialogFooter>
+      <Button onClick={() => setConfirmDiscard(false)}>继续修改</Button>
+      <Button variant="primary" onClick={onClose}>放弃修改</Button>
+    </WorkspaceDialogFooter>
+  </WorkspaceDialog>;
+
   return (
-    <WorkspaceDialog title="账号" onClose={onClose} compact>
+    <WorkspaceDialog title={mode === "profile" ? "修改个人信息" : "邀请朋友"} onClose={requestClose} closeDisabled={passwordBusy || generating} compact>
       <div className="space-y-6">
-        <section aria-label="修改密码">
-          <h3 className="text-sm font-medium text-gray-900 mb-3">修改密码</h3>
-          <form
+        {mode === "profile" && <section aria-label="修改密码">
+          <Field label="邮箱"><Input value={userEmail} readOnly /></Field>
+          <h3 className="text-sm font-medium text-gray-900 mt-4 mb-3">修改密码</h3>
+          <form id="account-password-form"
             className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
@@ -152,20 +168,12 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
               />
             </Field>
             {passwordError && (
-              <p className="text-sm text-red-600">{passwordError}</p>
+              <p role="alert" className="text-sm text-red-600">{passwordError}</p>
             )}
-            <Button
-              variant="primary"
-              type="submit"
-              disabled={passwordBusy}
-              className="w-full"
-            >
-              {passwordBusy ? "保存中…" : "保存新密码"}
-            </Button>
           </form>
-        </section>
+        </section>}
 
-        {inviteAdmin === true && (
+        {mode === "invite" && inviteAdmin !== false && (
         <section aria-label="邀请码">
           <div className="flex items-center justify-between gap-3 mb-3">
             <h3 className="text-sm font-medium text-gray-900">邀请码</h3>
@@ -173,25 +181,25 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
               variant="primary"
               size="sm"
               onClick={handleGenerate}
-              disabled={generating}
+              disabled={generating || inviteAdmin !== true}
             >
               <PlusCircle size={14} aria-hidden="true" />
               {generating ? "生成中…" : "生成邀请码"}
             </Button>
           </div>
-          {codesError && <p className="text-sm text-red-600 mb-3">{codesError}</p>}
+          {codesError && <div className="mb-3"><p role="alert" className="text-sm text-red-600">{codesError}</p><Button onClick={loadCodes}>重试</Button></div>}
           {codes && codes.length > 0 ? (
             <ul className="divide-y divide-gray-100 border border-gray-200 rounded-lg">
               {codes.map((row) => (
                 <li
                   key={row.code}
-                  className="flex items-center gap-3 px-3 py-2.5"
+                  className="flex flex-wrap items-center gap-3 px-3 py-2.5"
                 >
                   <code className="text-sm text-gray-900 font-mono truncate flex-1 min-w-0">
                     {row.code}
                   </code>
                   <span
-                    className={`text-xs shrink-0 ${
+                    className={`text-xs break-all ${
                       row.used_at ? "text-gray-500" : "text-gray-400"
                     }`}
                   >
@@ -216,17 +224,18 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
             </ul>
           ) : codes && codes.length === 0 ? (
             <p className="text-sm text-gray-500">还没有邀请码，生成后发给需要注册的人。</p>
-          ) : (
+          ) : !codesError && (
             <p className="text-sm text-gray-500">正在读取邀请码…</p>
           )}
         </section>
         )}
-        
+        {mode === "invite" && inviteAdmin === false && <p className="text-sm text-gray-500">请联系管理员获取邀请码。</p>}
       </div>
       <WorkspaceDialogFooter>
-        <Button variant="secondary" onClick={onClose}>
-          关闭
-        </Button>
+        {mode === "profile" && <>
+          <Button variant="secondary" onClick={requestClose} disabled={passwordBusy}>取消</Button>
+          <Button variant="primary" type="submit" form="account-password-form" disabled={passwordBusy}>{passwordBusy ? "保存中…" : "保存新密码"}</Button>
+        </>}
       </WorkspaceDialogFooter>
     </WorkspaceDialog>
   );

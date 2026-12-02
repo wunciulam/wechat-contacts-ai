@@ -1,11 +1,12 @@
 import Checkbox from './ui/Checkbox';
+import SettingsMenu from './ui/SettingsMenu';
 import type {Category} from '../types';
 import Input from './ui/Input';
 import WorkspaceDialog from './WorkspaceDialog';
 import Button, {IconButton} from './ui/Button';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Users, PlusCircle, Trash2, Edit2, Check, X, Sparkles, ClipboardList, FileText, CheckSquare, Square, ChevronLeft, ChevronRight, LogOut, Settings } from 'lucide-react';
+import { Users, PlusCircle, Trash2, Edit2, Check, X, Sparkles, ClipboardList, FileText, CheckSquare, Square, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Clock, CheckCircle2, CircleDashed } from 'lucide-react';
 
 interface SidebarProps {
@@ -33,7 +34,7 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   userEmail?: string;
   onSignOut?: () => void;
-  onOpenAccount?: () => void;
+  onOpenAccount?: (mode: "profile" | "invite") => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
@@ -176,28 +177,10 @@ const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
         <div className={`mt-auto border-t border-gray-100 ${compact ? 'px-2 py-3 flex justify-center' : 'px-4 py-3'}`}>
-          {compact ? (
-            <div className="flex flex-col items-center gap-1">
-              <IconButton aria-label="账号设置" onClick={() => onOpenAccount?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
-                <Settings size={16} />
-              </IconButton>
-              <IconButton aria-label="退出登录" onClick={() => onSignOut?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
-                <LogOut size={16} />
-              </IconButton>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="text-xs text-gray-500 truncate" title={userEmail || undefined}>{userEmail || "已登录"}</span>
-              <div className="flex items-center gap-1 shrink-0">
-                <IconButton aria-label="账号设置" onClick={() => onOpenAccount?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
-                  <Settings size={15} />
-                </IconButton>
-                <IconButton aria-label="退出登录" onClick={() => onSignOut?.()} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
-                  <LogOut size={15} />
-                </IconButton>
-              </div>
-            </div>
-          )}
+          <div className={`flex items-center gap-2 min-w-0 ${compact ? 'justify-center' : 'justify-between'}`}>
+            {!compact && <span className="text-xs text-gray-500 truncate" title={userEmail || undefined}>{userEmail || "已登录"}</span>}
+            <SettingsMenu onProfile={() => onOpenAccount?.("profile")} onInvite={() => onOpenAccount?.("invite")} onSignOut={() => onSignOut?.()} />
+          </div>
         </div>
       </div>;
   return isDesktop?<aside className={`shrink-0 border-r border-gray-100 h-full ${compact?'w-16':'w-64'}`}>{content}</aside>:isMobileOpen?<WorkspaceDialog title="工作区导航" presentation="drawer" hideHeader closeOnBackdrop onClose={()=>onCloseMobile?.()} bodyClassName="min-h-0 h-full overflow-hidden">{content}</WorkspaceDialog>:null;
