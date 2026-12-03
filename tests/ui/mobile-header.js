@@ -47,5 +47,14 @@ async (page) => {
   if (tabletBoxes.some(box => !box || Math.abs(box.y - tabletBoxes[0].y) > 2))
     throw Error("workbench actions wrap at tablet width");
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/tablet-workbench-actions.png" });
-  return { passed: true, mobileSearchToggle: true, policyActionsRight: true, workbenchTitleAndFourActionsInline: true, tabletWidth: 700 };
+  await page.setViewportSize({ width: 1304, height: 880 });
+  if (!(await page.locator(".page-header-title").isVisible()))
+    throw Error("desktop workbench title is hidden");
+  if (await page.locator(".followup-mobile-title:visible").count())
+    throw Error("desktop workbench shows duplicate mobile title");
+  const desktopBoxes = await Promise.all(actions.map(name => page.getByRole("button", { name, exact: true }).boundingBox()));
+  if (desktopBoxes.some(box => !box || Math.abs(box.y - desktopBoxes[0].y) > 2))
+    throw Error("desktop workbench actions wrap or are hidden");
+  await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/desktop-workbench-actions.png" });
+  return { passed: true, mobileSearchToggle: true, policyActionsRight: true, workbenchTitleAndFourActionsInline: true, tabletWidth: 700, desktopWidth: 1304 };
 };

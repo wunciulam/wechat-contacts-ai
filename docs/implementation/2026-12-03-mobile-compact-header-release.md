@@ -1,5 +1,15 @@
 # 移动端紧凑页头正式发布
 
+## 页头恢复修正（2026-12-03）
+
+- 修正提交：`283f6bf`，分支 `codex/mobile-header-actions-inline`，基于已发布的移动页头版本。
+- 手机与窄平板（390×844、700×844）：跟进记录页头左侧保留菜单和唯一标题，右侧同一行展示 AI 设置、导入录音、导入聊天、更新线索四个图标操作；桌面端继续显示四个文字按钮。联系人与保单页的移动标题仍由应用页头显示，搜索保留为右侧按钮。
+- `npm run check:release` 通过：类型检查、124 项业务测试、102 文件 UI 合同扫描、构建及完整浏览器回归。新增专项验证四操作可见、单行对齐、无手机宽度溢出，并检查700px断点。
+- 手机、700px、桌面截图：`output/ui-regression/mobile-workbench-actions.png`、`output/ui-regression/tablet-workbench-actions.png`、`output/ui-regression/desktop-workbench-actions.png`。三张截图均已检查；1304px保留标题和四个桌面文字按钮并排。
+- Vercel 暂存构建 `dpl_EDoBGfZ4N1uVAmkkkLg1yYtttGyY` READY，并将同一构建提升至 production；正式域名 `insurance-rose-seven.vercel.app` 返回 HTTP 200，正式页面引用资源 `main-D7zKflVP.js`、`index-DuPRPQrP.js`、`upload-BilzOw3D.js`、`index-BLKJJPCc.css`。Vercel 正式站手机页头专项通过。
+- Cloudflare Pages 预览 `https://codex-mobile-header-actions.baobao-46d.pages.dev` 与正式站手机专项通过。生产部署 `806e9470-9e14-45d7-96a5-6035bbc98544`，环境 Production、分支 `main`；正式域名 `baobao-46d.pages.dev` 返回 HTTP 200，引用与 Vercel 相同的四个资源文件。
+- 文案与密度复核：撤回此前把四项操作收进菜单导致标题/操作入口消失的处理。当前页头只显示一个模块标题；四个图标按钮保留各自的无障碍名称和悬停标题，供识别与操作。联系人/保单的常驻搜索框压缩为搜索按钮，没有新增说明或重复标签。
+
 ## 发布结果
 
 - 正式地址：https://insurance-rose-seven.vercel.app/
