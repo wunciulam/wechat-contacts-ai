@@ -126,13 +126,6 @@ const AuthGate: React.FC<AuthGateProps> = ({
         <br />
         让跟进更清晰，也更从容。
       </p>
-      <div className="buddy-auth-profile">
-        <img src="/images/buddy-mark.svg" alt="" aria-hidden="true" width={48} height={48} />
-        <div className="buddy-auth-profile-copy">
-          <p className="buddy-auth-title">保宝</p>
-          <p className="buddy-auth-slogan">你的专属保险跟进智能助手</p>
-        </div>
-      </div>
       <div className="buddy-auth-illustration-slot">
         <img
           src="/images/login-illustration.png"
