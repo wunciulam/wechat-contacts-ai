@@ -1,6 +1,7 @@
 import Button from './ui/Button';
 import React from 'react';
-import { CheckSquare, Square } from 'lucide-react';
+import { CheckSquare, Search as SearchGlyph, Square, X } from 'lucide-react';
+import { IconButton } from './ui/Button';
 
 interface PageHeaderProps {
   title: string;
@@ -14,6 +15,7 @@ interface PageHeaderProps {
   className?: string;
   compactActions?: boolean;
   workbench?: boolean;
+  compactMobile?: boolean;
 }
 
 export const PageHeader: React.FC<PageHeaderProps> = ({
@@ -27,11 +29,13 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   searchBox,
   className = '',
   workbench = false,
-  compactActions = false
+  compactActions = false,
+  compactMobile = false,
 }) => {
+  const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   return (
-    <div className={`${workbench ? 'followup-page-header' : 'p-5'} flex ${compactActions ? 'flex-row items-center' : 'flex-col sm:flex-row flex-wrap items-start sm:items-center'} justify-between gap-4 ${className}`}>
-      <div className="flex items-center gap-3">
+    <div className={`${workbench ? 'followup-page-header' : 'p-5'} ${compactMobile ? 'page-header-compact-mobile' : ''} flex ${compactActions ? 'flex-row items-center' : 'flex-col sm:flex-row flex-wrap items-start sm:items-center'} justify-between gap-4 ${className}`}>
+      <div className={`page-header-title flex items-center gap-3 ${compactMobile ? 'max-sm:hidden' : ''}`}>
         {onSelectAll && (
           <Button
             onClick={onSelectAll} aria-label={allSelected ? "取消全选" : "选择全部"}
@@ -56,10 +60,13 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
         </div>
       </div>
 
-      <div className={`flex flex-wrap items-center gap-3 ${compactActions?'w-auto':'w-full sm:w-auto'} ml-auto`}>
+      <div className={`page-header-tools flex flex-wrap items-center gap-3 ${compactActions?'w-auto':'w-full sm:w-auto'} ml-auto ${compactMobile?'max-sm:!w-auto max-sm:flex-nowrap max-sm:!ml-auto':''}`}>
+        {onSelectAll && compactMobile && <IconButton className="hidden max-sm:inline-flex" onClick={onSelectAll} aria-label={allSelected ? "取消全选" : "选择全部"}>{allSelected ? <CheckSquare size={20} /> : <Square size={20} />}</IconButton>}
         {actionButton}
-        {searchBox}
+        {searchBox && <div className={compactMobile ? 'page-header-search max-sm:hidden' : ''}>{searchBox}</div>}
+        {searchBox && compactMobile && <IconButton className="page-header-search-toggle hidden max-sm:inline-flex" aria-label={mobileSearchOpen ? '关闭搜索' : '搜索'} aria-expanded={mobileSearchOpen} onClick={() => setMobileSearchOpen(open => !open)}>{mobileSearchOpen ? <X size={18}/> : <SearchGlyph size={18}/>}</IconButton>}
       </div>
+      {searchBox && compactMobile && mobileSearchOpen && <div className="page-header-mobile-search sm:hidden">{searchBox}</div>}
     </div>
   );
 };

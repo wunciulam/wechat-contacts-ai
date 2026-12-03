@@ -99,6 +99,7 @@ export default function FollowupWorkspace({
     [today, setToday] = useState(chinaDate),
     [lastUpdate, setLastUpdate] = useState("");
   const [messageVersion,bumpMessage]=useState(0);
+  const [mobileActionsOpen,setMobileActionsOpen]=useState(false);
   const setMessage=(text:string)=>{setMessageState(text);if(text)bumpMessage(v=>v+1);};
   const live = useRef(contacts);
   live.current = contacts;
@@ -401,10 +402,13 @@ export default function FollowupWorkspace({
       <div className="followup-workspace-header">
         <PageHeader
           workbench
+          compactMobile
           title="跟进工作台"
           className="followup-page-header"
           actionButton={
             <>
+              <Button className="followup-mobile-actions-trigger hidden max-sm:inline-flex" aria-label="更多操作" aria-expanded={mobileActionsOpen} onClick={()=>setMobileActionsOpen(open=>!open)}><Settings2 size={18}/></Button>
+              <div className={`followup-mobile-actions-menu ${mobileActionsOpen?'is-open':''}`}>
               <Button size="sm" onClick={onOpenAiSettings}>AI 设置</Button>
               <Button size="sm" onClick={() => onImportAudio()}>
                 导入录音
@@ -420,6 +424,7 @@ export default function FollowupWorkspace({
               >
                 {busy ? "更新中…" : "更新线索"}
               </Button>
+              </div>
             </>
           }
         />
