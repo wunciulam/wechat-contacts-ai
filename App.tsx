@@ -1460,6 +1460,8 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         return (
           <FollowupWorkspace
             onDeleteTask={deleteTask}
+            onOpenMenu={() => setIsMobileSidebarOpen(true)}
+            mobileTitle={`跟进记录 (${contacts.filter((c) => (c.progressHistory && c.progressHistory.length > 0) || c.progress).length})`}
             onOpenAiSettings={()=>setAiSettingsOpen(true)}
             onOpenCustomer={(c, evidenceId) =>
               setCustomerDetail({ id: c.id, tab: "followup", evidenceId })
@@ -1576,7 +1578,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
       <div className="flex-1 h-full overflow-hidden relative flex flex-col">
         {/* Mobile Header */}
-        <div className="md:hidden h-14 bg-white border-b border-gray-100 flex items-center px-4 shrink-0 z-20">
+        {currentView !== "followups" && <div className="md:hidden h-14 bg-white border-b border-gray-100 flex items-center px-4 shrink-0 z-20">
           <IconButton
             onClick={() => setIsMobileSidebarOpen(true)}
             className="-ml-2 text-gray-500 hover:text-gray-900"
@@ -1591,7 +1593,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
                 ? `跟进记录 (${contacts.filter((c) => (c.progressHistory && c.progressHistory.length > 0) || c.progress).length})`
                 : `保单管理 (${contacts.filter((c) => c.policies && c.policies.length > 0).length})`}
           </span>
-        </div>
+        </div>}
 
         <div className="flex-1 h-full overflow-hidden relative">
           {contactsSyncError && (

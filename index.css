@@ -65,21 +65,24 @@ body {
 
 @layer components {
 .page-header-compact-mobile {min-width:0;}
+.page-header-mobile-leading {display:flex;align-items:center;gap:8px;min-width:0;flex:1;}
 .page-header-mobile-search {width:100%;}
 .page-header-search-toggle {width:44px;height:44px;flex:0 0 44px;}
-.followup-mobile-actions-trigger {width:44px;height:44px;flex:0 0 44px;padding:0;}
-.followup-mobile-actions-menu {display:contents;}
+.followup-mobile-menu-button {width:40px;height:40px;flex:0 0 40px;padding:0;}
+.followup-mobile-title {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:24px;font-weight:600;color:#171717;}
+.followup-mobile-action {width:42px;height:42px;min-width:42px;min-height:42px;flex:0 0 42px;padding:0;}
 @media (max-width:639px) {
   .page-header-compact-mobile {padding:8px 12px;gap:0;min-height:52px;flex-direction:row;align-items:center;}
   .page-header-compact-mobile .page-header-tools {width:auto;flex-wrap:nowrap;gap:8px;}
   .page-header-compact-mobile .page-header-search-toggle {display:inline-flex;}
   .page-header-compact-mobile .page-header-mobile-search {padding:0 12px 8px;}
   .page-header-compact-mobile .page-header-mobile-search>div {width:100%;}
+}
+@media (max-width:767px) {
   .followup-workspace-header {position:relative;}
-  .followup-workspace-header .followup-page-header {padding:4px 12px;min-height:52px;justify-content:flex-end;}
-  .followup-mobile-actions-menu {display:none;position:absolute;z-index:30;right:12px;top:52px;min-width:156px;padding:8px;background:white;border:1px solid #e5e5e5;border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .12);flex-direction:column;align-items:stretch;gap:4px;}
-  .followup-mobile-actions-menu.is-open {display:flex;}
-  .followup-mobile-actions-menu .btn {justify-content:flex-start;}
+  .followup-workspace-header .followup-page-header {padding:4px 12px;min-height:52px;justify-content:space-between;gap:8px;}
+  .followup-workspace-header .followup-page-header .page-header-tools {width:auto;flex-wrap:nowrap;gap:0;}
+  .followup-mobile-actions {gap:0;flex:0 0 auto;}
 }
 /* 毛玻璃效果 - 改为极简 */
 .glass {

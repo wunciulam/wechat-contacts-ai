@@ -16,6 +16,7 @@ interface PageHeaderProps {
   compactActions?: boolean;
   workbench?: boolean;
   compactMobile?: boolean;
+  mobileLeading?: React.ReactNode;
 }
 
 export const PageHeader: React.FC<PageHeaderProps> = ({
@@ -31,11 +32,12 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   workbench = false,
   compactActions = false,
   compactMobile = false,
+  mobileLeading,
 }) => {
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   return (
-    <div className={`${workbench ? 'followup-page-header' : 'p-5'} ${compactMobile ? 'page-header-compact-mobile' : ''} flex ${compactActions ? 'flex-row items-center' : 'flex-col sm:flex-row flex-wrap items-start sm:items-center'} justify-between gap-4 ${className}`}>
-      <div className={`page-header-title flex items-center gap-3 ${compactMobile ? 'max-sm:hidden' : ''}`}>
+    <div className={`${workbench ? 'followup-page-header' : 'p-5'} ${compactMobile ? 'page-header-compact-mobile max-md:!flex-row max-md:!items-center' : ''} flex ${compactActions ? 'flex-row items-center' : 'flex-col sm:flex-row flex-wrap items-start sm:items-center'} justify-between gap-4 ${className}`}>
+      <div className={`page-header-title flex items-center gap-3 ${compactMobile ? 'max-md:hidden' : ''}`}>
         {onSelectAll && (
           <Button
             onClick={onSelectAll} aria-label={allSelected ? "取消全选" : "选择全部"}
@@ -60,7 +62,9 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
         </div>
       </div>
 
-      <div className={`page-header-tools flex flex-wrap items-center gap-3 ${compactActions?'w-auto':'w-full sm:w-auto'} ml-auto ${compactMobile?'max-sm:!w-auto max-sm:flex-nowrap max-sm:!ml-auto':''}`}>
+      {compactMobile && mobileLeading && <div className="page-header-mobile-leading md:hidden">{mobileLeading}</div>}
+
+      <div className={`page-header-tools flex flex-wrap items-center gap-3 ${compactActions?'w-auto':'w-full sm:w-auto'} ml-auto ${compactMobile?'max-md:!w-auto max-md:flex-nowrap max-md:!ml-auto':''}`}>
         {onSelectAll && compactMobile && <IconButton className="hidden max-sm:inline-flex" onClick={onSelectAll} aria-label={allSelected ? "取消全选" : "选择全部"}>{allSelected ? <CheckSquare size={20} /> : <Square size={20} />}</IconButton>}
         {actionButton}
         {searchBox && <div className={compactMobile ? 'page-header-search max-sm:hidden' : ''}>{searchBox}</div>}

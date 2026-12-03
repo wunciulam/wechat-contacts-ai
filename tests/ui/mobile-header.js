@@ -15,10 +15,37 @@ async (page) => {
     throw Error("policy module repeats the page title on mobile");
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/mobile-policy-header.png" });
   await page.getByRole("button", { name: "工作台", exact: true }).last().click();
-  const more = page.getByRole("button", { name: "更多操作", exact: true });
-  await more.waitFor();
-  await more.click();
-  await page.getByRole("button", { name: "AI 设置", exact: true }).waitFor();
+  const title = page.locator(".followup-mobile-title");
+  await title.waitFor();
+  if (!(await title.isVisible()) || !(await title.innerText()).startsWith("跟进记录 ("))
+    throw Error("workbench mobile title is missing");
+  if (await page.locator(".page-header-compact-mobile .page-header-title:visible").count())
+    throw Error("workbench repeats the page title on mobile");
+  const actions = ["AI 设置", "导入录音", "导入聊天", "更新线索"];
+  const mobileActions = [];
+  for (const name of actions) {
+    const button = page.getByRole("button", { name, exact: true });
+    await button.waitFor();
+    if (!(await button.isVisible())) throw Error(`mobile action is hidden: ${name}`);
+    mobileActions.push(await button.boundingBox());
+  }
+  const headerTitle = await title.boundingBox();
+  if (mobileActions.some(box => !box || Math.abs(box.y - mobileActions[0].y) > 2))
+    throw Error("workbench actions are not on one row");
+  if (mobileActions.at(-1).x + mobileActions.at(-1).width > 390)
+    throw Error("workbench actions overflow the mobile viewport");
+  if (Math.abs(headerTitle.y + headerTitle.height / 2 - mobileActions[0].y - mobileActions[0].height / 2) > 4)
+    throw Error("workbench title is not aligned with the action row");
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/mobile-workbench-actions.png" });
-  return { passed: true, mobileSearchToggle: true, policyActionsRight: true, workbenchActionsMenu: true };
+  await page.setViewportSize({ width: 700, height: 844 });
+  for (const name of actions) {
+    const button = page.getByRole("button", { name, exact: true });
+    if (!(await button.isVisible())) throw Error(`tablet action is hidden: ${name}`);
+  }
+  if (!(await title.isVisible())) throw Error("workbench title is hidden at tablet width");
+  const tabletBoxes = await Promise.all(actions.map(name => page.getByRole("button", { name, exact: true }).boundingBox()));
+  if (tabletBoxes.some(box => !box || Math.abs(box.y - tabletBoxes[0].y) > 2))
+    throw Error("workbench actions wrap at tablet width");
+  await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/tablet-workbench-actions.png" });
+  return { passed: true, mobileSearchToggle: true, policyActionsRight: true, workbenchTitleAndFourActionsInline: true, tabletWidth: 700 };
 };
