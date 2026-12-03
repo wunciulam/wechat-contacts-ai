@@ -287,6 +287,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
       {!embedded && (
         <div className="sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100">
           <PageHeader
+            compactMobile
             title={
               filterTags.size > 0
                 ? `筛选: ${filterTags.size} 个标签`
@@ -307,13 +308,13 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                     全部保单
                   </Button>
                 )}
-                <Button onClick={onReminders} className="" variant="secondary">
+                <Button aria-label={`续期提醒 ${reminderCount}`} onClick={onReminders} className="max-sm:!w-11 max-sm:!px-0" variant="secondary">
                   <Bell size={16} />
-                  续期提醒（{reminderCount}）
+                  <span className="max-sm:hidden">续期提醒（{reminderCount}）</span>
                 </Button>
-                <Button onClick={onAddPolicy} className="" variant="primary">
+                <Button aria-label="录入保单" onClick={onAddPolicy} className="max-sm:!w-11 max-sm:!px-0" variant="primary">
                   <Plus size={16} />
-                  <span>录入保单</span>
+                  <span className="max-sm:hidden">录入保单</span>
                 </Button>
               </div>
             }

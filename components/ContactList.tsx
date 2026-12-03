@@ -127,6 +127,7 @@ export const ContactList: React.FC<ContactListProps> = ({
     <div className="flex-1 h-full w-full overflow-hidden flex flex-col bg-white relative">
       <div className="sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100">
         <PageHeader
+          compactMobile
           title={filterTags.size>0||hasCategoryFilter?"筛选结果":"全部联系人"}
           count={filteredContacts.length}
           selectedCount={selectedIds.size}

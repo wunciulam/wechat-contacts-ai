@@ -144,6 +144,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("business entry regression", "workflows.js");
   await run("fixture reset", "setup.js");
+  await run("mobile compact page headers", "mobile-header.js");
+  await run("fixture reset", "setup.js");
   await run("density and customer search", "density.js");
   await run("fixture reset", "setup.js");
   await run("contact basic information", "contact-basics.js");

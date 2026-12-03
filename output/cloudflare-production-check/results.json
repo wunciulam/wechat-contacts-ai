@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "name": "fixture load",
+      "loaded": true
+    },
+    {
+      "name": "mobile-header.js",
+      "passed": true,
+      "mobileSearchToggle": true,
+      "policyActionsRight": true,
+      "workbenchTitleAndFourActionsInline": true,
+      "tabletWidth": 700
+    }
+  ]
+}

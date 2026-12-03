@@ -10,6 +10,8 @@ import {
   ChevronRight,
   CircleAlert,
   ListTodo,
+  Menu,
+  Mic,
   MessageSquare,
   RotateCcw,
   Settings2,
@@ -31,7 +33,7 @@ import { chinaDate, isChatDate } from "../services/chatAnalysis";
 import { analyzeCustomer } from "../services/followupAiClient";
 import { loadFromCloud, saveToCloud } from "../services/supabaseService";
 import { aiRequestConfig } from "../services/aiProvider";
-import Button from "./ui/Button";
+import Button, { IconButton } from "./ui/Button";
 import Input from "./ui/Input";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import { PageHeader } from "./PageHeader";
@@ -57,6 +59,8 @@ export default function FollowupWorkspace({
   onManageCategories,
   onOpenCustomer,
   onOpenAiSettings,
+  onOpenMenu,
+  mobileTitle,
 }: {
   contacts: Contact[];
   onDeleteTask:DeleteTask;
@@ -66,6 +70,8 @@ export default function FollowupWorkspace({
   onEdit: (c: Contact) => void;
   onManageCategories: () => void;
   onOpenAiSettings?:()=>void;
+  onOpenMenu: () => void;
+  mobileTitle: string;
   onOpenCustomer?: (c: Contact, evidenceId?: string) => void;
   renderCategories: (open: (c: Contact) => void) => React.ReactNode;
 }) {
@@ -401,10 +407,18 @@ export default function FollowupWorkspace({
       <div className="followup-workspace-header">
         <PageHeader
           workbench
+          compactMobile
           title="跟进工作台"
+          mobileLeading={
+            <>
+              <IconButton className="followup-mobile-menu-button" aria-label="打开菜单" onClick={onOpenMenu}><Menu size={22}/></IconButton>
+              <h2 className="followup-mobile-title">{mobileTitle}</h2>
+            </>
+          }
           className="followup-page-header"
           actionButton={
             <>
+              <div className="followup-desktop-actions hidden md:flex items-center gap-2">
               <Button size="sm" onClick={onOpenAiSettings}>AI 设置</Button>
               <Button size="sm" onClick={() => onImportAudio()}>
                 导入录音
@@ -420,6 +434,13 @@ export default function FollowupWorkspace({
               >
                 {busy ? "更新中…" : "更新线索"}
               </Button>
+              </div>
+              <div className="followup-mobile-actions flex md:hidden items-center">
+                <IconButton className="followup-mobile-action" aria-label="AI 设置" title="AI 设置" onClick={onOpenAiSettings}><Settings2 size={18}/></IconButton>
+                <IconButton className="followup-mobile-action" aria-label="导入录音" title="导入录音" onClick={() => onImportAudio()}><Mic size={18}/></IconButton>
+                <IconButton className="followup-mobile-action" aria-label="导入聊天" title="导入聊天" onClick={() => onImport()}><MessageSquare size={18}/></IconButton>
+                <IconButton className="followup-mobile-action" aria-label={busy ? "更新中" : "更新线索"} title={busy ? "更新中" : "更新线索"} disabled={busy || !!analyzing} onClick={refresh}><RotateCcw size={18}/></IconButton>
+              </div>
             </>
           }
         />
