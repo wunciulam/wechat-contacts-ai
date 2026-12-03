@@ -1,5 +1,5 @@
 /** Invitations are bearer links, not codes users need to enter. */
-export const REGISTRATION_URL = "https://insurance-rose-seven.vercel.app/";
+export const REGISTRATION_URL = "https://baobao-46d.pages.dev/";
 const STORAGE_KEY = "insurance-buddy:invitation";
 export const isInviteToken = (token: string): boolean => /^[a-f0-9]{64}$/.test(token);
 

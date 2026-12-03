@@ -4,7 +4,7 @@ import { buildInviteLink, parseInviteToken, isInviteToken } from "../services/in
 const token = "a1".repeat(32);
 test("分享链接包含正式注册地址，令牌仅在片段中传递", () => {
   const url = new URL(buildInviteLink(token));
-  assert.equal(url.origin, "https://insurance-rose-seven.vercel.app");
+  assert.equal(url.origin, "https://baobao-46d.pages.dev");
   assert.equal(url.pathname, "/");
   assert.equal(url.search, "");
   assert.equal(parseInviteToken(url.href), token);
