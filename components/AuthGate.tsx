@@ -27,6 +27,17 @@ const AuthGate: React.FC<AuthGateProps> = ({
   email = "",
   onAuthenticated,
 }) => {
+  const [narrow, setNarrow] = useState(() =>
+    typeof window === "undefined"
+      ? false
+      : !window.matchMedia("(min-width: 1024px)").matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const update = () => setNarrow(!media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const [inviteToken] = useState(getPendingInviteToken);
   const [tab, setTab] = useState<"login" | "register">(inviteToken ? "register" : "login");
   const [inviteStatus, setInviteStatus] = useState<"checking" | "valid" | "invalid" | "error">(inviteToken ? "checking" : "invalid");
@@ -154,13 +165,15 @@ const AuthGate: React.FC<AuthGateProps> = ({
       <section className="buddy-auth-panel" aria-label="账号登录与注册">
         {panelIntro}
         <div className="buddy-auth-form">
-          <div className="buddy-auth-brand">
-            <img src="/images/buddy-mark.svg" alt="" aria-hidden="true" width={48} height={48} />
-            <div className="buddy-auth-brand-copy">
-              <p className="buddy-auth-title">保宝</p>
-              <p className="buddy-auth-slogan">你的专属保险跟进智能助手</p>
+          {narrow && (
+            <div className="buddy-auth-brand">
+              <img src="/images/buddy-mark.svg" alt="" aria-hidden="true" width={48} height={48} />
+              <div className="buddy-auth-brand-copy">
+                <p className="buddy-auth-title">保宝</p>
+                <p className="buddy-auth-slogan">你的专属保险跟进智能助手</p>
+              </div>
             </div>
-          </div>
+          )}
 
         {heading}
 

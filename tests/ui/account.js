@@ -86,6 +86,7 @@ async (page) => {
   );
   if (await illustration.isVisible()) throw Error("手机端插画挤占表单空间");
   if (await page.locator('.buddy-auth-intro').isVisible()) throw Error("手机端品牌介绍栏挤占表单空间");
+  await page.locator('.buddy-auth-form>.buddy-auth-brand').waitFor({ state: "visible", timeout: 5000 }).catch(() => { throw new Error("手机端缺少品牌名称与标语"); });
   if (!(await page.locator('.buddy-auth-form>.buddy-auth-brand').isVisible())) throw Error("手机端缺少品牌名称与标语");
   await page.screenshot({ path: "output/ui-regression/login-mobile.png" });
   await page.setViewportSize({ width: 1304, height: 880 });
