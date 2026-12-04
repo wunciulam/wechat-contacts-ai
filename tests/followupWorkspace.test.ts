@@ -15,6 +15,7 @@ import {
   readIgnoredTodos,
   ignoreTodo,
   clearIgnoredTodos,
+  isIgnoredTodo,
 } from "../services/ignoredTodos.ts";
 const KEY_FOR_TEST = (id: string) => "insurance-buddy:ignored-todos:" + id;
 import type { Contact, ProgressRecord } from "../types.ts";
@@ -34,6 +35,17 @@ const communication: ProgressRecord = {
   content: "保障表发来了，请核对",
   completed: true,
 };
+test("ignored matching tolerates rephrased todos but not unrelated ones", () => {
+  const ignored = ["发送医疗险对比表"];
+  assert.equal(
+    isIgnoredTodo("在2026-12-05前发送医疗险对比表给客户", ignored),
+    true,
+  );
+  assert.equal(isIgnoredTodo("发送 医疗险 对比表", ignored), true);
+  assert.equal(isIgnoredTodo("整理家庭保障清单", ignored), false);
+  assert.equal(isIgnoredTodo("", ignored), false);
+  assert.equal(isIgnoredTodo("发送对比表", [""]), false);
+});
 test("ignored AI todos persist per contact, dedupe and tolerate bad storage", () => {
   const store = new Map<string, string>();
   (globalThis as any).localStorage = {

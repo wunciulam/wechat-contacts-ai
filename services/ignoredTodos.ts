@@ -36,6 +36,32 @@ export function ignoreTodo(contactId: string, content: string): string[] {
   return next;
 }
 
+/**
+ * 模型常把同一条待办换个说法（例如在动作前补上日期或对象），
+ * 精确比较会漏掉，所以这里做去空白/标点的归一化包含匹配。
+ * 过短的字符串不做包含判断，避免误伤其他待办。
+ */
+const MIN_CONTAIN = 6;
+
+function normalize(value: string) {
+  return value.replace(/[\s\p{P}\p{S}]/gu, "");
+}
+
+export function isIgnoredTodo(
+  content: string,
+  ignored: readonly string[],
+): boolean {
+  const target = normalize(content);
+  if (!target) return false;
+  return ignored.some((item) => {
+    if (item === content) return true;
+    const key = normalize(item);
+    if (!key) return false;
+    if (key.length < MIN_CONTAIN && target.length < MIN_CONTAIN) return false;
+    return target.includes(key) || key.includes(target);
+  });
+}
+
 export function clearIgnoredTodos(contactId: string) {
   try {
     localStorage.removeItem(storageKey(contactId));

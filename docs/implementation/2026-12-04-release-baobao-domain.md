@@ -52,3 +52,25 @@
 - 忽略记录是设备级（当前浏览器）存储，换设备或清缓存会重置；如需跨设备需另开
   `save_followup_bundle_v1` 迁移并做回滚验证。
 - 未修改数据库、未发布数据库迁移。
+
+## 第二轮：忽略匹配容错（最终上线版本）
+
+真实端到端验证发现：模型会把已忽略的待办换个说法（如把“发送医疗险对比表”写成
+“在2026-12-05前发送医疗险对比表给客户”），精确比较会漏掉，用户仍会看到同一条。
+修正为归一化（去空白与标点）后的包含匹配，双向包含且过短字符串不参与判断，
+避免误伤其他待办。
+
+最终部署：
+- 预发布 `https://8f01dcbb.baobao-46d.pages.dev`，完整回归 50 步通过。
+- 生产 `https://314082cb.baobao-46d.pages.dev` → 正式域名 `https://baobao-46d.pages.dev`，
+  “Uploaded 0 files (16 already uploaded)” 复用同一构建。
+- 正式域名资源：`main-BAeLh5GK.js`、`index-B1RcSS4i.js`、`upload-BJPICXPB.js`、
+  `index-CfoPa2dF.css`，四个全部 200，且与预发布资源列表逐字一致。
+- 正式域名完整回归 50 步通过（含 AI generated todo list、AI evidence long-text collapse）。
+- 线上真实 AI 端到端（合成数据，未用真实客户）：`/api/followup-ai` 经 baobao 网关
+  返回 stage、blocker、nextAction 与 todos；传入已忽略项后模型不再生成该条，
+  仅生成“整理家庭保障清单”。
+- `/api` 上游为 Vercel 项目 `insurance`，已用同一提交部署并别名到
+  `https://insurance-rose-seven.vercel.app`，因此服务端提示词改动已生效。
+- 本次为前端改动，第二轮未重新部署 Vercel。
+

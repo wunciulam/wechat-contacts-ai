@@ -29,6 +29,7 @@ import type { BundleSave } from "./FollowupDialogs";
 import {
   readIgnoredTodos,
   ignoreTodo as ignoreTodoFor,
+  isIgnoredTodo,
 } from "../services/ignoredTodos";
 import ExpandableText from "./ExpandableText";
 export function FollowupAvatar({ contact }: { contact: Contact }) {
@@ -179,7 +180,7 @@ export default function FollowupCustomerPanel({
     ),
     ignored = ignoredLocal,
     todos = (a?.todos || []).filter(
-      (t) => t.content.trim() && !ignored.includes(t.content.trim()),
+      (t) => t.content.trim() && !isIgnoredTodo(t.content, ignored),
     ),
     scheduledTodo = (content: string) =>
       pending.some((t) => t.content === content);
