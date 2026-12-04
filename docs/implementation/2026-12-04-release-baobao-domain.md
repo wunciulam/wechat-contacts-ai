@@ -74,3 +74,25 @@
   `https://insurance-rose-seven.vercel.app`，因此服务端提示词改动已生效。
 - 本次为前端改动，第二轮未重新部署 Vercel。
 
+
+## 第三轮：跟进记录按实际溢出折叠
+
+用户反馈“跟进记录过长折叠的效果没有做”。复现后确认：折叠逻辑存在，但触发条件是
+字符数 220，与窄栏实际行数不对应。实测 164 字渲染 6 行、204 字渲染 8 行都不折叠，
+只有 ≥220 字才折叠，所以看起来“没做”。
+
+改为按实际溢出判定：始终裁剪到 5 行，用 `scrollHeight - clientHeight` 判断是否
+溢出，再决定是否显示“展开全文”；用 ResizeObserver 跟随宽度变化（手机/桌面/面板
+宽度切换）。展开态不再重新测量，保留折叠态结论，保证“收起”按钮常驻。
+
+新增回归用例 `tests/ui/long-text-fold.js`：短记录不折叠、164 字与 320 字记录必须
+折叠且有展开按钮、展开后不被裁剪、收起后重新裁剪、手机宽度仍折叠且不横向溢出。
+
+最终部署：
+- 预发布 `https://0ead3469.baobao-46d.pages.dev`，完整回归 52 步通过。
+- 生产 `https://ffd0c805.baobao-46d.pages.dev` → 正式域名 `https://baobao-46d.pages.dev`，
+  “Uploaded 0 files (16 already uploaded)” 复用同一构建。
+- 正式域名资源：`main-Btk17KBF.js`、`index-B1RcSS4i.js`、`upload-BJPICXPB.js`、
+  `index-CfoPa2dF.css`，全部 200，与预发布逐字一致。
+- 正式域名完整回归 52 步通过（含 long record fold by overflow）。
+- 本次为纯前端改动，未重新部署 Vercel；`/api` 与上一轮一致。
