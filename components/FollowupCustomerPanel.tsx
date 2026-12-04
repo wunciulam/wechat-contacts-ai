@@ -493,7 +493,9 @@ export default function FollowupCustomerPanel({
                     {basis &&
                       a.evidence.map((e, i) => (
                         <div key={i}>
-                          <blockquote>{e.quote}</blockquote>
+                          <blockquote>
+                            <ExpandableText text={e.quote} />
+                          </blockquote>
                           <Button
                             variant="text"
                             onClick={() => {
