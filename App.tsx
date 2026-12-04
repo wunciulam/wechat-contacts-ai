@@ -42,6 +42,7 @@ import {
   CloudOff,
 } from "lucide-react";
 import { ContactList } from "./components/ContactList";
+import MobileFilterSheet from "./components/MobileFilterSheet";
 import FollowUpDashboard from "./components/FollowUpDashboard";
 import PolicyDashboard from "./components/PolicyDashboard"; // New Component
 import ImportModal from "./components/ImportModal";
@@ -211,6 +212,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const [mingyaPayload, setMingyaPayload] = useState<unknown>(null);
 
   const [selectedCategories,setSelectedCategories]=useState<Set<string>>(new Set());
+  const [filterSheetOpen,setFilterSheetOpen]=useState(false);
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
   const [isLoaded, setIsLoaded] = useState(false);
   const [currentView, setCurrentView] = useState<
@@ -702,7 +704,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   }, [categories]);
 
   // Derived State
-  const allTags = Array.from(new Set(contacts.flatMap((c) => c.tags))).sort();
+  const allTags: string[] = Array.from(new Set<string>(contacts.flatMap((c) => c.tags))).sort();
 
   // --- Actions ---
 
@@ -1452,6 +1454,15 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             onBatchDelete={handleBatchDelete}
             onRemoveTagFromContact={handleRemoveTagFromContact}
             onClearTags={() => {setSelectedTags(new Set());setSelectedCategories(new Set());}}
+            onOpenFilter={() => setFilterSheetOpen(true)}
+            allTags={allTags}
+            selectedTags={selectedTags}
+            onSelectTag={handleToggleTag}
+            onToggleAllTags={handleToggleAllTags}
+            categories={categories}
+            selectedCategories={selectedCategories}
+            onSelectCategory={id=>setSelectedCategories(old=>{const next=new Set(old);next.has(id)?next.delete(id):next.add(id);return next;})}
+            onToggleAllCategories={ids=>setSelectedCategories(new Set(ids))}
             onUpdateStatus={handleUpdateStatus}
             onBatchUpdateStatus={handleBatchUpdateStatus}
           />
@@ -1517,6 +1528,8 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             visibleCustomerIds={new Set(filteredByCustomer.map(c=>c.id))}
             filterTags={selectedTags}
             followUpFilter={followUpFilter}
+            onOpenFilter={() => setFilterSheetOpen(true)}
+            onRemoveFilterTag={handleToggleTag}
             onOpenCustomer={(contact) =>
               setCustomerDetail({ id: contact.id, tab: "policies" })
             }
@@ -1840,6 +1853,20 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onUpdate={handleUpdateCategory}
         onDelete={handleDeleteCategory}
         onReorder={handleReorderCategories}
+      />
+
+      <MobileFilterSheet
+        open={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        tags={allTags}
+        selectedTags={selectedTags}
+        onSelectTag={handleToggleTag}
+        onToggleAllTags={handleToggleAllTags}
+        categories={categories}
+        selectedCategories={selectedCategories}
+        onSelectCategory={id=>setSelectedCategories(old=>{const next=new Set(old);next.has(id)?next.delete(id):next.add(id);return next;})}
+        onToggleAllCategories={ids=>setSelectedCategories(new Set(ids))}
+        onClear={() => {setSelectedTags(new Set());setSelectedCategories(new Set());}}
       />
     </div>
   );

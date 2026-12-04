@@ -68,6 +68,8 @@ export default function RenewalWorkspace({
   onCloseDetail?: () => void;
   filterTags?: Set<string>;
   followUpFilter?: any;
+  onOpenFilter?: () => void;
+  onRemoveFilterTag?: (tag: string) => void;
   onEditContact?: (c: Contact) => void;
   onAddPolicy?: () => void;
   onBatchDeleteContacts?: (ids: string[]) => void;

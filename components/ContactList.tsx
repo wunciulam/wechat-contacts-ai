@@ -5,6 +5,9 @@ import React, { useState } from 'react';
 import { Contact } from '../types';
 import { Search, Tag, User, Edit2, Trash2, CheckSquare, Square, ShoppingBag, X, LayoutGrid, List, ChevronRight, Target, ChevronDown, ChevronUp, Copy, Check, Briefcase, Clock, CheckCircle2 } from 'lucide-react';
 import { PageHeader } from './PageHeader';
+import UiTag from './ui/Tag';
+import type { Category } from '../types';
+import { SlidersHorizontal } from 'lucide-react';
 
 const FOLLOW_UP_STATUS = [
   { value: 'following', label: '跟进中' },
@@ -28,6 +31,15 @@ interface ContactListProps {
   onBatchDelete: () => void;
   onRemoveTagFromContact: (contactId: string, tag: string) => void;
   onClearTags: () => void;
+  allTags?: string[];
+  selectedTags?: Set<string>;
+  onSelectTag?: (tag: string) => void;
+  onToggleAllTags?: (select: boolean) => void;
+  categories?: Category[];
+  selectedCategories?: Set<string>;
+  onSelectCategory?: (id: string) => void;
+  onToggleAllCategories?: (ids: string[]) => void;
+  onOpenFilter?: () => void;
   onUpdateStatus?: (contactId: string, newStatus: 'following' | 'contacted' | 'idle') => void;
   onBatchUpdateStatus?: (ids: string[], newStatus: 'following' | 'contacted' | 'idle') => void;
 }
@@ -48,6 +60,15 @@ export const ContactList: React.FC<ContactListProps> = ({
   onBatchDelete,
   onRemoveTagFromContact,
   onClearTags,
+  allTags = [],
+  selectedTags = new Set<string>(),
+  onSelectTag = (_tag: string) => {},
+  onToggleAllTags = (_select: boolean) => {},
+  categories = [],
+  selectedCategories = new Set<string>(),
+  onSelectCategory = (_id: string) => {},
+  onToggleAllCategories = (_ids: string[]) => {},
+  onOpenFilter = () => {},
   onUpdateStatus,
   onBatchUpdateStatus
 }) => {
@@ -57,6 +78,15 @@ export const ContactList: React.FC<ContactListProps> = ({
   const [copiedWxid, setCopiedWxid] = useState<string | null>(null);
   const [localFollowUpFilter, setLocalFollowUpFilter] = useState<'idle' | 'following' | 'contacted' | null>(null);
   const [showBatchStatusMenu, setShowBatchStatusMenu] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  React.useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)');
+    const update = () => setIsMobileView(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const selectedCategoryNames = categories.filter(c => selectedCategories.has(c.id));
+  const activeFilterCount = selectedTags.size + selectedCategories.size;
 
   const toggleRemarkExpand = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -135,6 +165,16 @@ export const ContactList: React.FC<ContactListProps> = ({
           onSelectAll={handleSelectAllClick}
           actionButton={
             <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="md:hidden gap-1.5"
+                aria-haspopup="dialog"
+                onClick={onOpenFilter}
+              >
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                筛选{activeFilterCount > 0 ? `（${activeFilterCount}）` : ''}
+              </Button>
               <div className="hidden sm:flex bg-gray-100 rounded-md p-0.5">
                 <IconButton
                   onClick={() => setViewMode('grid')}
@@ -188,6 +228,16 @@ export const ContactList: React.FC<ContactListProps> = ({
             </div>
           }
         />
+        {(selectedTags.size > 0 || selectedCategoryNames.length > 0) && (
+          <div className="mobile-filter-chips md:hidden" aria-label="已选筛选条件">
+            {[...selectedTags].map(tag => (
+              <UiTag key={'tag-' + tag} tone="neutral" onRemove={() => onSelectTag(tag)} removeLabel={'移除标签：' + tag}>{tag}</UiTag>
+            ))}
+            {selectedCategoryNames.map(category => (
+              <UiTag key={'category-' + category.id} tone="blue" onRemove={() => onSelectCategory(category.id)} removeLabel={'移除分类：' + category.name}>{category.name}</UiTag>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-2 md:p-3 pb-24">
@@ -210,8 +260,8 @@ export const ContactList: React.FC<ContactListProps> = ({
           </div>
         ) : (
           <>
-            {viewMode === 'grid' ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 md:gap-3">
+            {viewMode === 'grid' || isMobileView ? (
+              <div className="contact-card-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 md:gap-3">
                 {filteredContacts.map(contact => {
                   const isSelected = selectedIds.has(contact.id);
                   const latestProgress = contact.progressHistory && contact.progressHistory.length > 0
@@ -232,7 +282,7 @@ export const ContactList: React.FC<ContactListProps> = ({
                       <div className="absolute top-2 right-2 flex items-center gap-1 z-10">
                         <IconButton
                           onClick={(e) => { e.stopPropagation(); onDelete(contact.id); }}
-                          className="text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
+                          className="text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer opacity-100 md:opacity-0 md:group-hover:opacity-100"
                           title="删除" aria-label="删除"
                         >
                           <Trash2 size={12} />
@@ -459,7 +509,7 @@ export const ContactList: React.FC<ContactListProps> = ({
                             </div>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <div className="flex items-center justify-end gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center justify-end gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
                               <IconButton
                                 onClick={() => onDelete(contact.id)}
                                 className="text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer" aria-label="删除"

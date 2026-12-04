@@ -141,7 +141,7 @@ const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
                       <div className="min-w-0">
                         <h3 className="font-bold text-gray-900 text-xs md:text-sm flex items-center gap-2 group-hover/card:text-gray-900 transition-colors truncate">
                           {contact.remarkName || contact.nickname}
-                          <ArrowRight size={14} className="opacity-0 group-hover/card:opacity-100 -translate-x-1 group-hover/card:translate-x-0 transition-colors text-gray-400 shrink-0"/>
+                          <ArrowRight size={14} className="opacity-100 md:opacity-0 md:group-hover/card:opacity-100 -translate-x-1 group-hover/card:translate-x-0 transition-colors text-gray-400 shrink-0"/>
                         </h3>
                         <div className="text-xs text-gray-500 font-medium flex items-center gap-1 mt-0.5"><Clock size={12} />{contact.lastDate || '从未'} 更新</div>
                       </div>
@@ -194,7 +194,7 @@ const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
                                       </p>
                                     </div>
                                   </div>
-                                  <div className="flex gap-1 opacity-0 group-hover/item:opacity-100 transition-opacity shrink-0">
+                                  <div className="flex gap-1 opacity-100 md:opacity-0 md:group-hover/item:opacity-100 transition-opacity shrink-0">
                                     <IconButton
                                       onClick={(e) => { e.stopPropagation(); onEditProgressRecord?.(contact.id, record); }}
                                       className="text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-md" aria-label="编辑"
@@ -252,7 +252,7 @@ const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
                                                 </p>
                                               </div>
                                             </div>
-                                            <div className="flex gap-1 opacity-0 group-hover/item:opacity-100 transition-opacity shrink-0">
+                                            <div className="flex gap-1 opacity-100 md:opacity-0 md:group-hover/item:opacity-100 transition-opacity shrink-0">
                                               <IconButton
                                                 onClick={(e) => { e.stopPropagation(); onEditProgressRecord?.(contact.id, record); }}
                                                 className="text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-md" aria-label="编辑"

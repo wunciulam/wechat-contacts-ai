@@ -132,6 +132,8 @@ function command(args) {
   await run("desktop date/select/keyboard", "controls.js");
   await run("fixture reset", "setup.js");
   await run("mobile modal/scroll/drawer", "mobile.js");
+  await run("fixture reset", "setup.js");
+  await run("375px mobile adaptation audit", "mobile-adaptation.js");
   await run("search alignment and filtering", "search.js");
   await run("fixture reset", "setup.js");
   await run("follow-up failure/retry", "followup.js");

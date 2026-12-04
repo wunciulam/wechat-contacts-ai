@@ -135,7 +135,7 @@ const CategoryRow: React.FC<CategoryRowProps> = ({
           <span className="text-sm font-medium text-gray-900">{category.name}</span>
         )}
       </div>
-      <div className={`flex items-center gap-1 transition-opacity ${isEditing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+      <div className={`flex items-center gap-1 transition-opacity ${isEditing ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100'}`}>
         {isEditing ? (
           <>
             <IconButton

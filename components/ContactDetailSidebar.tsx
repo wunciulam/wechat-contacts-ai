@@ -354,7 +354,7 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
                         </span>
                         <button
                           onClick={() => onDeleteProgress(contact.id, record.id)}
-                          className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded transition-all"
+                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded transition-all"
                           title="删除此记录"
                         >
                           <Trash2 size={14} />
@@ -392,7 +392,7 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
                     {copiedWxid === contact.wxid ? (
                       <span className="text-xs text-gray-900">已复制</span>
                     ) : (
-                      <span className="text-xs text-gray-400 opacity-0 group-hover:opacity-100">点击复制</span>
+                      <span className="text-xs text-gray-400 opacity-100 md:opacity-0 md:group-hover:opacity-100">点击复制</span>
                     )}
                   </div>
                 </div>
@@ -426,7 +426,7 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
                         onClick={() => onRemoveTag(contact.id, tag)}
                       >
                         {tag}
-                        <span className="opacity-0 group-hover:opacity-100 text-gray-900">×</span>
+                        <span className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-gray-900">×</span>
                       </span>
                     ))}
                   </div>

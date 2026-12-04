@@ -73,6 +73,7 @@ export default function WorkspaceDialog({
       ref={ref}
       aria-labelledby={hideHeader || accessibleTitle ? undefined : titleId}
       aria-label={accessibleTitle || (hideHeader ? title : undefined)}
+      data-dialog-size={size || (compact ? "compact" : "default")}
       className={`workspace-dialog bg-white p-0 text-gray-900 ${drawer ? "ui-navigation-drawer" : `m-auto w-[calc(100%-2rem)] ${width} rounded-2xl border border-gray-200 shadow-2xl`} ${className}`}
       onCancel={(event) => {
         event.preventDefault();

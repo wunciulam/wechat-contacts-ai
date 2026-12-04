@@ -12,6 +12,7 @@ import {
   ListTodo,
   Menu,
   Mic,
+  MoreHorizontal,
   MessageSquare,
   RotateCcw,
   Settings2,
@@ -81,7 +82,8 @@ export default function FollowupWorkspace({
     [future, setFuture] = useState(false),
     [later, setLater] = useState(false),
     [rules, setRules] = useState<FollowupRules>(DEFAULT_RULES),
-    [showRules, setShowRules] = useState(false);
+    [showRules, setShowRules] = useState(false),
+    [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [customerId, setCustomerId] = useState<string | null>(null),
     [evidenceId, setEvidenceId] = useState<string | undefined>(),
     [result, setResult] = useState<TaskEntry | null>(null),
@@ -437,10 +439,9 @@ export default function FollowupWorkspace({
               </Button>
               </div>
               <div className="followup-mobile-actions flex md:hidden items-center">
-                <IconButton className="followup-mobile-action" aria-label="AI 设置" title="AI 设置" onClick={onOpenAiSettings}><Settings2 size={18}/></IconButton>
                 <IconButton className="followup-mobile-action" aria-label="导入录音" title="导入录音" onClick={() => onImportAudio()}><Mic size={18}/></IconButton>
                 <IconButton className="followup-mobile-action" aria-label="导入聊天" title="导入聊天" onClick={() => onImport()}><MessageSquare size={18}/></IconButton>
-                <IconButton className="followup-mobile-action" aria-label={busy ? "更新中" : "更新线索"} title={busy ? "更新中" : "更新线索"} disabled={busy || !!analyzing} onClick={refresh}><RotateCcw size={18}/></IconButton>
+                <IconButton className="followup-mobile-action" aria-label="更多操作" title="更多操作" aria-haspopup="dialog" aria-expanded={mobileMoreOpen} onClick={() => setMobileMoreOpen(true)}><MoreHorizontal size={18}/></IconButton>
               </div>
             </>
           }
@@ -691,6 +692,41 @@ export default function FollowupWorkspace({
           onSave={onSave}
           onClose={() => setSchedule(null)}
         />
+      )}
+      {mobileMoreOpen && (
+        <WorkspaceDialog
+          title="更多操作"
+          accessibleTitle="更多操作"
+          className="ui-bottom-sheet"
+          onClose={() => setMobileMoreOpen(false)}
+          closeOnBackdrop
+        >
+          <div className="flex flex-col">
+            <Button
+              variant="plain"
+              className="min-h-11 justify-start gap-3 rounded-md px-3 text-left text-sm"
+              onClick={() => {
+                setMobileMoreOpen(false);
+                onOpenAiSettings();
+              }}
+            >
+              <Settings2 size={16} aria-hidden="true" />
+              AI 设置
+            </Button>
+            <Button
+              variant="plain"
+              className="min-h-11 justify-start gap-3 rounded-md px-3 text-left text-sm"
+              disabled={busy || !!analyzing}
+              onClick={() => {
+                setMobileMoreOpen(false);
+                refresh();
+              }}
+            >
+              <RotateCcw size={16} aria-hidden="true" />
+              {busy ? "更新中…" : "更新线索"}
+            </Button>
+          </div>
+        </WorkspaceDialog>
       )}
       {showRules && (
         <FollowupRulesDialog

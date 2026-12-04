@@ -26,8 +26,10 @@ import {
   X,
   Upload,
   Bell,
+  SlidersHorizontal,
 } from "lucide-react";
 import { PageHeader } from "./PageHeader";
+import UiTag from "./ui/Tag";
 
 interface PolicyDashboardProps {
   contacts: Contact[];
@@ -41,6 +43,8 @@ interface PolicyDashboardProps {
   reminderCount?: number;
   filterTags: Set<string>;
   followUpFilter: "idle" | "following" | "contacted" | null;
+  onOpenFilter?: () => void;
+  onRemoveFilterTag?: (tag: string) => void;
   onEditContact: (contact: Contact) => void;
   onAddPolicy: () => void;
   onBatchDeleteContacts?: (ids: string[]) => void;
@@ -60,6 +64,8 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
   onClearScope,
   filterTags,
   followUpFilter,
+  onOpenFilter,
+  onRemoveFilterTag,
   onEditContact,
   onAddPolicy,
   onBatchDeleteContacts,
@@ -299,6 +305,14 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             onSelectAll={handleSelectAll}
             actionButton={
               <div className="flex gap-2 flex-wrap">
+                <IconButton
+                  className="md:hidden"
+                  aria-label={filterTags.size > 0 ? `筛选（${filterTags.size}）` : "筛选"}
+                  aria-haspopup="dialog"
+                  onClick={onOpenFilter}
+                >
+                  <SlidersHorizontal size={20} />
+                </IconButton>
                 {scopeContactId && onClearScope && (
                   <Button
                     className=""
@@ -329,6 +343,13 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
               </div>
             }
           />
+          {filterTags.size > 0 && (
+            <div className="mobile-filter-chips md:hidden" aria-label="已选筛选条件">
+              {[...filterTags].map(tag => (
+                <UiTag key={tag} tone="neutral" onRemove={() => onRemoveFilterTag?.(tag)} removeLabel={'移除标签：' + tag}>{tag}</UiTag>
+              ))}
+            </div>
+          )}
         </div>
       )}
       {embedded && (

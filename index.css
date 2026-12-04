@@ -839,3 +839,127 @@ select.input { padding-right: 32px; }
   }
   @media(max-height:600px) and (min-width:1024px) {.buddy-auth {padding-top:32px;padding-bottom:32px;} .buddy-auth-panel {height:auto;}}
 }
+@layer components {
+  /* ===== 移动端后台适配（≤767px）：只增不改，桌面断点保持原样 ===== */
+  @media (max-width: 767px) {
+    /* 触控：所有可点击元素最小 44×44，避免相邻误触 */
+    .btn, .btn-sm, .icon-btn, .ui-action, .ui-text-button, .ui-select-trigger, .ui-select-option,
+    .ui-calendar-grid>button, .ui-calendar-months>button, .ui-tag-remove { min-height: 44px !important; }
+    .icon-btn, .ui-text-button, .ui-action, .ui-tag-remove { min-width: 44px !important; }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; }
+    .ui-action, .ui-text-button { display: inline-flex; align-items: center; }
+    .ui-date-control[data-icon-only=true], .ui-date-control[data-icon-only=true]>.icon-btn {
+      width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important;
+    }
+    /* 标签内移除按钮：视觉保持 chip 大小，热区扩到 44 且不撑高 */
+    .ui-tag-remove {
+      width: 44px !important; height: 44px !important;
+      margin: -14px -8px -14px -6px !important; padding: 0;
+    }
+    .ui-tag-remove>svg { width: 12px; height: 12px; }
+
+    /* 输入框字号 ≥16px（低于 16 会触发 iOS 聚焦自动缩放），高度 44 */
+    .input, .ui-input-content, .ui-input-embedded, .ui-input-shell, .ui-date-control,
+    .ui-date-control input, .ui-password-field, .ui-password-field-input,
+    .ui-select-trigger, .ui-select-option, input, textarea, select { font-size: 16px; line-height: 24px; }
+    .ui-input-shell.input-sm, .ui-date-field.input-sm .ui-date-control, .ui-select.input-sm .ui-select-trigger {
+      height: 44px; min-height: 44px; font-size: 16px;
+    }
+    .ui-input-shell, .ui-date-control, .ui-password-field, .input, select.input { height: 44px; }
+    textarea.input { height: auto; }
+
+    /* 日期弹层在手机加宽，保证日期格可点 */
+    .ui-popover:has(.ui-calendar) { min-width: min(340px, calc(100vw - 24px)); }
+
+    /* 弹窗表单：全屏 sheet，字段单列，底部操作区贴底并适配安全区 */
+    dialog.workspace-dialog:not(.ui-navigation-drawer):not([data-dialog-size="confirm"]):not(.ui-bottom-sheet) {
+      position: fixed !important; inset: 0 !important; margin: 0 !important;
+      width: 100% !important; max-width: 100% !important;
+      height: 100dvh !important; max-height: 100dvh !important;
+      border: 0; border-radius: 0;
+    }
+    dialog.workspace-dialog:not(.ui-navigation-drawer):not([data-dialog-size="confirm"]):not(.ui-bottom-sheet)>div {
+      height: 100dvh; max-height: 100dvh;
+    }
+    dialog.workspace-dialog:not(.ui-navigation-drawer):not([data-dialog-size="confirm"]):not(.ui-bottom-sheet) [data-dialog-body] {
+      flex: 1 1 auto; padding: 16px;
+    }
+    dialog.workspace-dialog:not(.ui-navigation-drawer):not([data-dialog-size="confirm"]):not(.ui-bottom-sheet)>div>div:last-child:not([data-dialog-body]):not(:empty) {
+      flex: 0 0 auto; padding-bottom: max(12px, env(safe-area-inset-bottom));
+      background: #fff; border-top: 1px solid var(--color-gray-100);
+    }
+    /* 全屏弹窗内一律单列 */
+    dialog.workspace-dialog:not(.ui-navigation-drawer):not([data-dialog-size="confirm"]):not(.ui-bottom-sheet) .grid[class*="grid-cols-2"],
+    dialog.workspace-dialog:not(.ui-navigation-drawer):not([data-dialog-size="confirm"]):not(.ui-bottom-sheet) .grid[class*="grid-cols-3"],
+    dialog.workspace-dialog:not(.ui-navigation-drawer):not([data-dialog-size="confirm"]):not(.ui-bottom-sheet) .grid[class*="grid-cols-4"],
+    dialog.workspace-dialog:not(.ui-navigation-drawer):not([data-dialog-size="confirm"]):not(.ui-bottom-sheet) .audio-profile-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* 数据卡片：手机单列，主信息不截断 */
+    .contact-card-grid { grid-template-columns: minmax(0, 1fr) !important; }
+
+    /* 页头操作区：44 热区之间留足间距 */
+    .page-header-tools { gap: 4px; }
+    .followup-mobile-menu-button, .followup-mobile-action { width: 44px; height: 44px; flex-basis: 44px; }
+  }
+}
+
+@layer components {
+  .ui-checkbox-hit { display: contents; }
+  @media (max-width: 767px) {
+    /* 勾选框：视觉不变，热区扩到 44×44 */
+    .ui-checkbox-hit {
+      display: inline-flex; align-items: center; justify-content: center;
+      flex: 0 0 auto; width: 44px; height: 44px; margin: -14px;
+    }
+    .ui-checkbox-hit>.ui-checkbox {
+      appearance: none; -webkit-appearance: none; margin: 0; width: 44px; height: 44px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect x='1.25' y='1.25' width='17.5' height='17.5' rx='3.5' fill='%23fff' stroke='%23d4d4d4' stroke-width='1.5'/%3E%3C/svg%3E") center / 20px 20px no-repeat;
+    }
+    .ui-checkbox-hit>.ui-checkbox:checked {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' rx='4' fill='%23171717'/%3E%3Cpath d='M5.6 10.4l2.9 2.9 6-6.2' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+    .ui-checkbox-hit>.ui-checkbox:indeterminate {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' rx='4' fill='%23171717'/%3E%3Cpath d='M5.5 10h9' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    }
+    .ui-checkbox-hit>.ui-checkbox:disabled { opacity: .45; }
+  }
+}
+
+@layer components {
+  /* 筛选条件：手机断点从侧栏移入底部弹层（Bottom Sheet） */
+  dialog.workspace-dialog.ui-bottom-sheet {
+    position: fixed; inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 100%;
+    max-height: min(80dvh, 640px); border: 0; border-radius: 16px 16px 0 0;
+  }
+  dialog.workspace-dialog.ui-bottom-sheet>div { max-height: min(80dvh, 640px); }
+  dialog.workspace-dialog.ui-bottom-sheet [data-dialog-body] { padding: 8px 16px 16px; }
+  dialog.workspace-dialog.ui-bottom-sheet>div>div:last-child:not([data-dialog-body]):not(:empty) {
+    padding: 8px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--color-gray-100);
+  }
+  .mobile-filter-chips { display: flex; flex-wrap: wrap; gap: 12px; padding: 10px 12px 0; }
+  .mobile-filter-chips .ui-tag-remove { margin: -14px -10px -14px 0 !important; }
+  @media (min-width: 768px) {
+    dialog.workspace-dialog.ui-bottom-sheet, .mobile-filter-chips { display: none; }
+  }
+}
+@layer components {
+  @media (max-width: 767px) {
+    /* 添加/导入的四个入口：手机两列换行，禁止横向滚动 */
+    .mobile-import-tabs {
+      display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow: visible !important; row-gap: 8px;
+    }
+    .mobile-import-tabs>button { width: 100%; justify-content: center; white-space: nowrap; }
+  }
+}
+@layer components {
+  @media (max-width: 767px) {
+    /* 底部弹层贴底铺满（覆盖 Tailwind m-auto 等工具类） */
+    dialog.workspace-dialog.ui-bottom-sheet {
+      margin: 0 !important; left: 0 !important; right: 0 !important;
+      width: 100% !important; max-width: 100% !important;
+    }
+  }
+}

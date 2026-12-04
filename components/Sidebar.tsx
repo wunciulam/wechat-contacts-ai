@@ -97,7 +97,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             </Button>
           </div>
 
-          <div className="space-y-1 mb-6 hidden md:block">
+          <div className="space-y-1 mb-6">
             {!compact && <p className="px-3 text-xs font-semibold text-gray-500  mb-2">工作台</p>}
             {[
               { id: 'contacts', label: '全部联系人', short: '全部', icon: Users, count: totalContacts },
@@ -129,7 +129,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             ))}
           </div>
 
-          {!compact && (<div className="space-y-5">
+          {!compact && (<div className="space-y-5 max-md:hidden">
             <div className="space-y-1 animate-fade-in">
               <div className="flex items-center justify-between px-3 mb-2">
                 <div className="flex items-center gap-2">
@@ -156,7 +156,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                     <Checkbox aria-label={'筛选标签：'+tag} checked={selectedTags.has(tag)} onClick={e=>e.stopPropagation()} onChange={()=>onSelectTag(tag)}/>
                     {editingTag===tag?<Input ref={editInputRef} aria-label="标签名称" value={editValue} onChange={e=>setEditValue(e.target.value)} onClick={e=>e.stopPropagation()} onBlur={saveEditing} onKeyDown={e=>{e.stopPropagation();if(e.key==='Enter')saveEditing();if(e.key==='Escape')setEditingTag(null);}} className="input-sm"/>:<span className="truncate">{tag}</span>}
                   </div>
-                  <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                     <IconButton onClick={(e) => { e.stopPropagation(); setEditingTag(tag); setEditValue(tag); }} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors cursor-pointer" aria-label="编辑">
                       <Edit2 size={12} />
                     </IconButton>

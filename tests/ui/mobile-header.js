@@ -21,7 +21,11 @@ async (page) => {
     throw Error("workbench mobile title is missing");
   if (await page.locator(".page-header-compact-mobile .page-header-title:visible").count())
     throw Error("workbench repeats the page title on mobile");
-  const actions = ["AI 设置", "导入录音", "导入聊天", "更新线索"];
+  // 手机断点：只保留高频操作（导入录音、导入聊天），其余进「更多操作」；
+  // 桌面断点仍是原来的四项文字操作。
+  const mobileActionNames = ["导入录音", "导入聊天", "更多操作"];
+  const desktopActionNames = ["AI 设置", "导入录音", "导入聊天", "更新线索"];
+  const actions = mobileActionNames;
   const mobileActions = [];
   for (const name of actions) {
     const button = page.getByRole("button", { name, exact: true });
@@ -36,6 +40,17 @@ async (page) => {
     throw Error("workbench actions overflow the mobile viewport");
   if (Math.abs(headerTitle.y + headerTitle.height / 2 - mobileActions[0].y - mobileActions[0].height / 2) > 4)
     throw Error("workbench title is not aligned with the action row");
+  // 更多操作：AI 设置与更新线索收进底部弹层
+  await page.getByRole("button", { name: "更多操作", exact: true }).click();
+  const more = page.getByRole("dialog", { name: "更多操作", exact: true });
+  await more.waitFor();
+  for (const name of ["AI 设置", "更新线索"]) {
+    if (!(await more.getByRole("button", { name, exact: true }).isVisible()))
+      throw Error("more actions missing: " + name);
+  }
+  await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/mobile-adaptation-more-actions.png" });
+  await page.keyboard.press("Escape");
+  await more.waitFor({ state: "hidden" });
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/mobile-workbench-actions.png" });
   await page.setViewportSize({ width: 700, height: 844 });
   for (const name of actions) {
@@ -48,13 +63,14 @@ async (page) => {
     throw Error("workbench actions wrap at tablet width");
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/tablet-workbench-actions.png" });
   await page.setViewportSize({ width: 1304, height: 880 });
+  const desktopChecks = desktopActionNames;
   if (!(await page.locator(".page-header-title").isVisible()))
     throw Error("desktop workbench title is hidden");
   if (await page.locator(".followup-mobile-title:visible").count())
     throw Error("desktop workbench shows duplicate mobile title");
-  const desktopBoxes = await Promise.all(actions.map(name => page.getByRole("button", { name, exact: true }).boundingBox()));
+  const desktopBoxes = await Promise.all(desktopChecks.map(name => page.getByRole("button", { name, exact: true }).boundingBox()));
   if (desktopBoxes.some(box => !box || Math.abs(box.y - desktopBoxes[0].y) > 2))
     throw Error("desktop workbench actions wrap or are hidden");
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/desktop-workbench-actions.png" });
-  return { passed: true, mobileSearchToggle: true, policyActionsRight: true, workbenchTitleAndFourActionsInline: true, tabletWidth: 700, desktopWidth: 1304 };
+  return { passed: true, mobileSearchToggle: true, policyActionsRight: true, workbenchTitleAndPrimaryActionsInline: true, mobileMoreSheet: true, tabletWidth: 700, desktopWidth: 1304 };
 };
