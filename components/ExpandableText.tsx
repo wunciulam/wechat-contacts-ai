@@ -4,7 +4,7 @@ import Button from "./ui/Button";
 export default function ExpandableText({
   text,
   threshold = 220,
-  lines = 4,
+  lines = 5,
 }: {
   text: string;
   threshold?: number;

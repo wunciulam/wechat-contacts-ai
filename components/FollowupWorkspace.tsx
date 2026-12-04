@@ -43,6 +43,7 @@ import {
   FollowupRulesDialog,
   type BundleSave,
 } from "./FollowupDialogs";
+import ExpandableText from "./ExpandableText";
 import FollowupCustomerPanel, {
   FollowupAvatar,
   FollowupTaskDate,
@@ -718,7 +719,9 @@ export default function FollowupWorkspace({
                 <small>
                   {notes(evidence).find((r) => r.id === e.recordId)?.date}
                 </small>
-                <blockquote>{e.quote}</blockquote>
+                <blockquote>
+                  <ExpandableText text={e.quote} />
+                </blockquote>
                 <Button
                   variant="text"
                   onClick={() => {
