@@ -55,7 +55,7 @@ export default function InviteFriendsDialog({ onClose }: { onClose: () => void }
             {index < 2 && <ArrowRight size={16} className="invite-flow-arrow" aria-hidden="true" />}
           </li>)}
       </ol>
-      <p className="text-sm text-gray-600">持有链接的好友可直接注册，每个账号拥有独立数据空间。</p>
+      <p className="text-sm text-gray-600">好友使用邮箱注册后即可开始使用，每个账号拥有独立数据空间。</p>
       {link && <Field label="邀请链接"><Input value={link} readOnly onFocus={e => e.currentTarget.select()} /></Field>}
     </div>}
     {checking && <p role="status" className="text-sm text-gray-500">正在读取邀请功能…</p>}

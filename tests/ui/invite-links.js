@@ -70,7 +70,17 @@ async page => {
   await page.evaluate(()=>{localStorage.removeItem('sb-ulgqiixqaxxgodyowrep-auth-token');localStorage.setItem('auth_last_user_id','signed-out-fixture');sessionStorage.clear();});
   await page.goto('__BASE_URL__/#invite='+token);
   await page.getByLabel('邮箱',{exact:true}).waitFor();
-  assert(await page.getByRole('tab',{name:'注册',exact:true}).getAttribute('aria-selected')==='true','链接应直接打开注册');
+  await page.getByRole('heading',{name:'使用邮箱注册',exact:true}).waitFor();
+  assert(await page.getByRole('button',{name:'注册',exact:true}).isVisible(),'链接应直接打开邮箱注册页');
+  assert(!await page.getByRole('tab',{name:'登录',exact:true}).count()&&!await page.getByRole('tab',{name:'注册',exact:true}).count(),'邀请链接应先进入独立注册视图');
+  await page.getByRole('button',{name:'显示密码',exact:true}).click();
+  assert(await page.getByLabel('密码',{exact:true}).getAttribute('type')==='text','注册密码应可显示');
+  await page.getByRole('button',{name:'隐藏密码',exact:true}).click();
+  assert(await page.getByLabel('密码',{exact:true}).getAttribute('type')==='password','注册密码应可隐藏');
+  await page.getByRole('button',{name:'已有账号？登录',exact:true}).click();
+  await page.getByRole('heading',{name:'欢迎回来',exact:true}).waitFor();
+  await page.getByRole('button',{name:'返回邀请注册',exact:true}).click();
+  await page.getByRole('heading',{name:'使用邮箱注册',exact:true}).waitFor();
   assert(!page.url().includes(token),'校验后应从地址栏移除令牌');
   assert(!await page.getByLabel('邀请码',{exact:true}).count(),'注册不得要求手填邀请码');
   await page.getByLabel('邮箱',{exact:true}).fill('friend@example.test');
@@ -107,7 +117,7 @@ async page => {
   await page.screenshot({path:'output/ui-regression/invite-register-mobile.png'});
   await page.reload();
   await page.getByLabel('邮箱',{exact:true}).waitFor();
-  assert(await page.getByRole('tab',{name:'注册',exact:true}).getAttribute('aria-selected')==='true','刷新后应保留邀请资格');
+  assert(await page.getByRole('heading',{name:'使用邮箱注册',exact:true}).count()===1&&await page.getByRole('button',{name:'注册',exact:true}).count()===1,'刷新后应保留邀请注册页');
   await page.goto('__BASE_URL__/#type=recovery');
   await page.getByLabel('新密码',{exact:true}).waitFor();
   assert(!await page.getByRole('tab',{name:'注册',exact:true}).count(),'重置密码不能被邀请注册覆盖');
