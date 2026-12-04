@@ -58,7 +58,7 @@ $('import').onclick=async()=>{
     const payload=await invoke('export');
     if(!payload.records.length)throw new Error('请先采集保单。');
     $('message').textContent='正在连接跟单仔…';
-    const url='https://insurance-rose-seven.vercel.app/';
+    const url='https://baobao-46d.pages.dev/';
     const candidates=await chrome.tabs.query({url:url+'*'});
     const target=candidates[0]||await chrome.tabs.create({url,active:false});
     let ready=false;

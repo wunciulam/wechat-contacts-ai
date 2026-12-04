@@ -12,7 +12,7 @@
     "https://d.mingya.com.cn/*",
     "https://wps.mingya.com.cn/*",
     "https://app.mingya.com.cn/salespolicy/*",
-    "https://insurance-rose-seven.vercel.app/*"
+    "https://baobao-46d.pages.dev/*"
   ],
   "action": {
     "default_popup": "popup.html",

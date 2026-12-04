@@ -33,7 +33,7 @@ async page => {
   await dialog.getByLabel('邀请链接',{exact:true}).waitFor();
   await page.waitForFunction(()=>window._copiedLinks.length===1);
   const copied=await page.evaluate(()=>window._copiedLinks[0]);
-  assert(copied==='https://insurance-rose-seven.vercel.app/#invite='+token,'复制内容必须包含注册地址及邀请资格');
+  assert(copied==='https://baobao-46d.pages.dev/#invite='+token,'复制内容必须包含注册地址及邀请资格');
   await page.screenshot({path:'output/ui-regression/invite-link-desktop.png'});
   await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied');}}});document.execCommand=()=>false;});
   await dialog.getByRole('button',{name:'复制邀请链接'}).click();

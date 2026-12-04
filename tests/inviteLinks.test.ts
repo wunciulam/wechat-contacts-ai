@@ -1,10 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildInviteLink, parseInviteToken, isInviteToken } from "../services/inviteLinks.ts";
+import { readFileSync } from "node:fs";
+import { buildInviteLink, parseInviteToken, isInviteToken, REGISTRATION_URL } from "../services/inviteLinks.ts";
 const token = "a1".repeat(32);
+const OFFICIAL_HOST = "baobao-46d.pages.dev";
+
+test("注册地址与当前发布域名一致，源码不得残留旧站点", () => {
+  assert.equal(REGISTRATION_URL, `https://${OFFICIAL_HOST}/`);
+  const files = [
+    "services/inviteLinks.ts",
+    "api/renewal-email.ts",
+    "tools/mingya-export-extension/popup.js",
+    "tools/mingya-export-extension/manifest.json",
+  ];
+  for (const file of files) {
+    const content = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    assert.equal(content.includes("insurance-rose-seven"), false, `${file} 不得指向旧站点`);
+  }
+});
 test("分享链接包含正式注册地址，令牌仅在片段中传递", () => {
   const url = new URL(buildInviteLink(token));
-  assert.equal(url.origin, "https://insurance-rose-seven.vercel.app");
+  assert.equal(url.origin, "https://baobao-46d.pages.dev");
   assert.equal(url.pathname, "/");
   assert.equal(url.search, "");
   assert.equal(parseInviteToken(url.href), token);

@@ -68,7 +68,7 @@ export default async function handler(req: any, res: any) {
       (t) =>
         `${t.type === "payment" ? "本期应缴" : "到期续保"} | ${t.policy.applicant} / ${t.policy.insured} | ${t.policy.productName} | 保单尾号 ${t.policy.policyNumber.slice(-6)} | ${t.date}${t.estimated ? "（预计）" : ""}${t.amount ? " | ¥" + t.amount : ""}`,
     ),
-    "打开系统：https://insurance-rose-seven.vercel.app/",
+    "打开系统：https://baobao-46d.pages.dev/",
   ].join("\n\n");
   try {
     const smtp = nodemailer.createTransport({

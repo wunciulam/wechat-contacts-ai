@@ -1,5 +1,15 @@
 /** Invitations are bearer links, not codes users need to enter. */
-export const REGISTRATION_URL = "https://insurance-rose-seven.vercel.app/";
+/** 正式注册地址与当前发布域名保持一致，避免分享链接指向旧站点。 */
+const DEFAULT_REGISTRATION_URL = "https://baobao-46d.pages.dev/";
+/** 业务测试在 Node 下运行，没有 import.meta.env，读取时需要容错。 */
+function configuredRegistrationUrl(): string {
+  try {
+    return import.meta.env?.VITE_REGISTRATION_URL?.trim() || "";
+  } catch {
+    return "";
+  }
+}
+export const REGISTRATION_URL = configuredRegistrationUrl() || DEFAULT_REGISTRATION_URL;
 const STORAGE_KEY = "insurance-buddy:invitation";
 export const isInviteToken = (token: string): boolean => /^[a-f0-9]{64}$/.test(token);
 
