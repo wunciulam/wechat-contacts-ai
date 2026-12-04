@@ -187,9 +187,17 @@ export async function runFollowupAi(
   }
   return ask(
     rule +
-      `基于所有历史判断当前阶段、主要卡点、一条具体下一步、参考话术。阶段只能是${STAGES.join("、")}、待确认、暂缓。不改变分类或保单。激活必须有具体暂停原因与触发点或明确回访约定；久未联系不能单独作为激活依据。已有对应任务不要重复推荐；尊重等待期、拒绝联系。有原始依据才给opportunity，否则null。evidence的quote必须逐字存在于原沟通记录，recordId来自输入。JSON {"stage":"阶段","blocker":"卡点","explanation":"事实说明","nextAction":"具体动作","script":"参考话术","evidence":[{"recordId":"ID","quote":"原话"}],"opportunity":{"type":"follow或reactivate","reason":"依据","trigger":"question(尚待答复问题)或material(新材料)或appointment(约定回访)或activation(激活触发)","date":"明确约定YYYY-MM-DD或空","evidenceIds":["记录ID"]},"doNotContact":false}。`,
+      `基于所有历史判断当前阶段、主要卡点、下一步、参考话术，并列出需要我执行的待办事项。阶段只能是${STAGES.join("、")}、待确认、暂缓。不改变分类或保单。激活必须有具体暂停原因与触发点或明确回访约定；久未联系不能单独作为激活依据。已有对应任务不要重复推荐；尊重等待期、拒绝联系。有原始依据才给opportunity，否则null。evidence的quote必须逐字存在于原沟通记录，recordId来自输入。JSON {"stage":"阶段","blocker":"卡点","explanation":"事实说明","nextAction":"具体动作","script":"参考话术","evidence":[{"recordId":"ID","quote":"原话"}],"opportunity":{"type":"follow或reactivate","reason":"依据","trigger":"question(尚待答复问题)或material(新材料)或appointment(约定回访)或activation(激活触发)","date":"明确约定YYYY-MM-DD或空","evidenceIds":["记录ID"]},"todos":[{"content":"待办内容","dueDate":"YYYY-MM-DD或空","evidence":[{"recordId":"ID","quote":"原话"}]}],"doNotContact":false}。待办要求：从跟进历史中找出我需要亲自执行、尚未完成的动作，例如客户要求的材料、需要发给客户的方案、需要核对的保单或报价、已约定但未落实的回访、待补充的资料。每条待办必须由历史中明确出现的未解决问题、客户要求、我的承诺或约定触发；不得凭久未联系、内部准备或推测生成，不得与已有待办重复。没有依据时todos给空数组。content是一条具体可执行的动作，不写“跟进客户”这类空话。dueDate只在历史中明确约定了日期时填写，否则留空。evidence的quote必须逐字存在于原沟通记录，recordId来自输入。最多6条，按需要执行的先后排序。输入中 ignoredTodos 是用户已明确忽略的待办，不要再次生成或换句话重复。`,
     {
       records: facts,
+      ...(Array.isArray(input.contact.ignoredTodos) &&
+      input.contact.ignoredTodos.length
+        ? {
+            ignoredTodos: input.contact.ignoredTodos
+              .filter((t: unknown) => typeof t === "string" && t.trim())
+              .slice(-100),
+          }
+        : {}),
       today:
         input.today ||
         new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format(

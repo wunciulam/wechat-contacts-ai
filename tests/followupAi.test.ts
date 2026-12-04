@@ -75,6 +75,9 @@ test("all saved history reaches customer analysis, including old chunks; no real
     assert.ok(!all.includes("13800000000"));
     assert.ok(sent.length >= 3);
     assert.ok(sent.every((r) => r.response_format.type === "json_object"));
+    const finalPrompt = sent.at(-1).messages[0].content;
+    assert.match(finalPrompt, /todos/);
+    assert.match(finalPrompt, /待办要求/);
   } finally {
     globalThis.fetch = original;
   }

@@ -403,6 +403,36 @@ export function validateAnalysis(input: unknown, c: Contact): FollowupAnalysis {
             : undefined,
         }
       : undefined;
+  const todos = (Array.isArray(d.todos) ? d.todos : [])
+    .filter(
+      (t) =>
+        t &&
+        typeof t.content === "string" &&
+        t.content.trim() &&
+        Array.isArray(t.evidence),
+    )
+    .map((t) => ({
+      content: t.content.trim().slice(0, 300),
+      dueDate: isChatDate(t.dueDate || "") ? t.dueDate : undefined,
+      evidence: t.evidence
+        .filter(
+          (e) =>
+            e &&
+            typeof e.recordId === "string" &&
+            typeof e.quote === "string" &&
+            validEvidence(c, e),
+        )
+        .slice(0, 6),
+    }))
+    .filter((t) => t.evidence.length)
+    .slice(0, 6);
+  const seen = new Set<string>();
+  const uniqueTodos = todos.filter((t) => {
+    const key = t.content.replace(/\s+/g, "");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   return {
     stage: d.stage,
     blocker: d.blocker.slice(0, 300),
@@ -411,6 +441,7 @@ export function validateAnalysis(input: unknown, c: Contact): FollowupAnalysis {
     script: String(d.script || "").slice(0, 500),
     evidence,
     opportunity: opportunity?.evidenceIds.length ? opportunity : undefined,
+    todos: uniqueTodos,
     doNotContact: d.doNotContact === true,
     revision: revision(c),
     generatedAt: new Date().toISOString(),

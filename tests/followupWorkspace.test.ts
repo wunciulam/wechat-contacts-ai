@@ -8,8 +8,15 @@ import {
   lastEffective,
   leadGroups,
   revision,
+  validateAnalysis,
 } from "../services/followupDomain.ts";
 import { applyFollowupBundle } from "../services/followupMutation.ts";
+import {
+  readIgnoredTodos,
+  ignoreTodo,
+  clearIgnoredTodos,
+} from "../services/ignoredTodos.ts";
+const KEY_FOR_TEST = (id: string) => "insurance-buddy:ignored-todos:" + id;
 import type { Contact, ProgressRecord } from "../types.ts";
 const base = () =>
   ({
@@ -27,6 +34,84 @@ const communication: ProgressRecord = {
   content: "保障表发来了，请核对",
   completed: true,
 };
+test("ignored AI todos persist per contact, dedupe and tolerate bad storage", () => {
+  const store = new Map<string, string>();
+  (globalThis as any).localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  };
+  try {
+    assert.deepEqual(readIgnoredTodos("c1"), []);
+    ignoreTodo("c1", "发送对比表");
+    ignoreTodo("c1", " 发送对比表 ");
+    ignoreTodo("c1", "回复保障表");
+    assert.deepEqual(readIgnoredTodos("c1"), ["发送对比表", "回复保障表"]);
+    assert.deepEqual(readIgnoredTodos("c2"), []);
+    ignoreTodo("c1", "   ");
+    assert.deepEqual(readIgnoredTodos("c1"), ["发送对比表", "回复保障表"]);
+    store.set(KEY_FOR_TEST("c1"), "not-json");
+    assert.deepEqual(readIgnoredTodos("c1"), []);
+    store.set(KEY_FOR_TEST("c1"), JSON.stringify(["好", 3, "", "确定"]));
+    assert.deepEqual(readIgnoredTodos("c1"), ["好", "确定"]);
+    clearIgnoredTodos("c1");
+    assert.deepEqual(readIgnoredTodos("c1"), []);
+  } finally {
+    delete (globalThis as any).localStorage;
+  }
+});
+test("AI todos keep only evidence-backed, unique action items", () => {
+  const c = base();
+  c.progressHistory = [communication];
+  const result = validateAnalysis(
+    {
+      stage: "需求确认",
+      blocker: "待核对",
+      nextAction: "核对保障表",
+      script: "",
+      evidence: [{ recordId: "r", quote: "保障表发来了" }],
+      todos: [
+        {
+          content: "发送保障缺口说明",
+          dueDate: "2026-11-25",
+          evidence: [{ recordId: "r", quote: "保障表发来了" }],
+        },
+        {
+          content: "发送保障缺口说明",
+          dueDate: "",
+          evidence: [{ recordId: "r", quote: "请核对" }],
+        },
+        {
+          content: "没有依据的动作",
+          evidence: [],
+        },
+        {
+          content: "无法核对的动作",
+          evidence: [{ recordId: "r", quote: "原话里没有这句" }],
+        },
+      ],
+    },
+    c,
+  );
+  assert.equal(result.todos?.length, 1);
+  assert.equal(result.todos?.[0].content, "发送保障缺口说明");
+  assert.equal(result.todos?.[0].dueDate, "2026-11-25");
+  assert.deepEqual(result.todos?.[0].evidence, [
+    { recordId: "r", quote: "保障表发来了" },
+  ]);
+  const noTodo = validateAnalysis(
+    {
+      stage: "需求确认",
+      blocker: "",
+      nextAction: "",
+      script: "",
+      evidence: [],
+      todos: [],
+    },
+    c,
+  );
+  assert.deepEqual(noTodo.todos, []);
+});
 test("dates belong to each message; ambiguous relative dates never silently become today", () => {
   const rows = parseMessages(
     "2026年11月20日 09:00\n客户：保障够吗\n我：先核对\n2026-11-21 10:30\n客户：收到\n星期五 20:36\n客户：不确定",
