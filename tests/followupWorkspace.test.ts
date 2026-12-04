@@ -11,6 +11,12 @@ import {
   validateAnalysis,
 } from "../services/followupDomain.ts";
 import { applyFollowupBundle } from "../services/followupMutation.ts";
+import {
+  readIgnoredTodos,
+  ignoreTodo,
+  clearIgnoredTodos,
+} from "../services/ignoredTodos.ts";
+const KEY_FOR_TEST = (id: string) => "insurance-buddy:ignored-todos:" + id;
 import type { Contact, ProgressRecord } from "../types.ts";
 const base = () =>
   ({
@@ -28,6 +34,32 @@ const communication: ProgressRecord = {
   content: "保障表发来了，请核对",
   completed: true,
 };
+test("ignored AI todos persist per contact, dedupe and tolerate bad storage", () => {
+  const store = new Map<string, string>();
+  (globalThis as any).localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  };
+  try {
+    assert.deepEqual(readIgnoredTodos("c1"), []);
+    ignoreTodo("c1", "发送对比表");
+    ignoreTodo("c1", " 发送对比表 ");
+    ignoreTodo("c1", "回复保障表");
+    assert.deepEqual(readIgnoredTodos("c1"), ["发送对比表", "回复保障表"]);
+    assert.deepEqual(readIgnoredTodos("c2"), []);
+    ignoreTodo("c1", "   ");
+    assert.deepEqual(readIgnoredTodos("c1"), ["发送对比表", "回复保障表"]);
+    store.set(KEY_FOR_TEST("c1"), "not-json");
+    assert.deepEqual(readIgnoredTodos("c1"), []);
+    store.set(KEY_FOR_TEST("c1"), JSON.stringify(["好", 3, "", "确定"]));
+    assert.deepEqual(readIgnoredTodos("c1"), ["好", "确定"]);
+    clearIgnoredTodos("c1");
+    assert.deepEqual(readIgnoredTodos("c1"), []);
+  } finally {
+    delete (globalThis as any).localStorage;
+  }
+});
 test("AI todos keep only evidence-backed, unique action items", () => {
   const c = base();
   c.progressHistory = [communication];

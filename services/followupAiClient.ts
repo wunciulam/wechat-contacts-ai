@@ -3,6 +3,7 @@ import { resolveSpaceId } from "./appSpace";
 import { validateAnalysis, revision } from "./followupDomain";
 import { normalizeAudioProfile } from "./audioProfile.ts";
 import { aiRequestConfig } from "./aiProvider.ts";
+import { readIgnoredTodos } from "./ignoredTodos";
 async function request(body: unknown, signal?: AbortSignal) {
   const response = await fetch("/api/followup-ai", {
     method: "POST",
@@ -66,6 +67,7 @@ export async function analyzeCustomer(contact: Contact, signal?: AbortSignal) {
       contact: {
         id: contact.id,
         progressHistory: contact.progressHistory || [],
+        ignoredTodos: readIgnoredTodos(contact.id),
         followupAnalysis: contact.followupAnalysis
           ? { stage: contact.followupAnalysis.stage }
           : undefined,

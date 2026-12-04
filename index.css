@@ -529,7 +529,9 @@ select.input { padding-right: 32px; }
   .followup-ai-todos>small {color:#7008e7;font-weight:500;}
   .followup-ai-todos ul {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
   .followup-ai-todos li {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 12px;background:#f7f8fa;border:1px solid #ececec;border-radius:6px;}
-  .followup-ai-todos li>div {min-width:0;}
+  .followup-ai-todos li>.followup-ai-todo-copy {min-width:0;flex:1;}
+  .followup-ai-todo-actions {display:flex;align-items:center;gap:4px;flex:none;}
+  .followup-ai-todo-actions>.ui-text-button {padding:0 6px;color:#737373;}
   .followup-ai-todos li p {font-size:13px;line-height:21px;}
   .followup-ai-todo-date {font-size:12px;color:#737373;}
   .followup-ai-todos li>.ui-button {flex:none;}

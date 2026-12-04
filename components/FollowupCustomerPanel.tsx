@@ -26,6 +26,10 @@ import Input from "./ui/Input";
 import Tag from "./ui/Tag";
 import {isTaskOverdue,groupHistoryYears,channelLabel} from "../services/followupPresentation";
 import type { BundleSave } from "./FollowupDialogs";
+import {
+  readIgnoredTodos,
+  ignoreTodo as ignoreTodoFor,
+} from "../services/ignoredTodos";
 import ExpandableText from "./ExpandableText";
 export function FollowupAvatar({ contact }: { contact: Contact }) {
   return (
@@ -156,6 +160,9 @@ export default function FollowupCustomerPanel({
     [basis, setBasis] = useState(false),
     [all, setAll] = useState(Boolean(evidenceRecordId)),
     [error, setError] = useState("");
+  const [ignoredLocal, setIgnoredLocal] = useState<string[]>(() =>
+    readIgnoredTodos(contact.id),
+  );
   const stageScroll = useRef<HTMLDivElement>(null);
   const a = contact.followupAnalysis,
     stale = !a || a.revision !== revision(contact),
@@ -170,9 +177,15 @@ export default function FollowupCustomerPanel({
           a?.evidence.some((e) => e.recordId === t.sourceRecordId),
         ),
     ),
-    todos = (a?.todos || []).filter((t) => t.content.trim()),
+    ignored = ignoredLocal,
+    todos = (a?.todos || []).filter(
+      (t) => t.content.trim() && !ignored.includes(t.content.trim()),
+    ),
     scheduledTodo = (content: string) =>
       pending.some((t) => t.content === content);
+  function ignoreTodo(content: string) {
+    setIgnoredLocal(ignoreTodoFor(contact.id, content));
+  }
   useEffect(() => {
     if (!evidenceRecordId) return;
     setAll(true);
@@ -400,19 +413,16 @@ export default function FollowupCustomerPanel({
                   <h3>{a?.blocker || "记录沟通后分析当前卡点"}</h3>
                   {a?.explanation && <p>{a.explanation}</p>}
                 </div>
-                {(todos.length === 0 || a?.script) && (
                 <div className="followup-ai-action">
-                  {todos.length === 0 && <>
-                    <small>建议行动</small>
-                    <p>{a?.nextAction || "先导入聊天或记录沟通。"}</p>
-                  </>}
+                  <small>建议行动</small>
+                  <p>{a?.nextAction || "先导入聊天或记录沟通。"}</p>
                   {a?.script && (
                     <div className="followup-script">
                       <small>参考话术</small>
                       <p>{a.script}</p>
                     </div>
                   )}
-                  {todos.length === 0 && a?.nextAction && (
+                  {a?.nextAction && (
                     <Button
                       variant="primary"
                       disabled={stale && !existingAction}
@@ -432,14 +442,13 @@ export default function FollowupCustomerPanel({
                     </Button>
                   )}
                 </div>
-                )}
                 {todos.length > 0 && (
                   <div className="followup-ai-todos">
                     <small>待办</small>
                     <ul>
                       {todos.map((t) => (
                         <li key={t.content}>
-                          <div>
+                          <div className="followup-ai-todo-copy">
                             <p>{t.content}</p>
                             {t.dueDate && (
                               <span className="followup-ai-todo-date">
@@ -447,16 +456,25 @@ export default function FollowupCustomerPanel({
                               </span>
                             )}
                           </div>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            disabled={stale}
-                            onClick={() =>
-                              onSchedule(t.content, t.evidence[0]?.recordId)
-                            }
-                          >
-                            {scheduledTodo(t.content) ? "查看已安排" : "创建待办"}
-                          </Button>
+                          <div className="followup-ai-todo-actions">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={stale}
+                              onClick={() =>
+                                onSchedule(t.content, t.evidence[0]?.recordId)
+                              }
+                            >
+                              {scheduledTodo(t.content) ? "查看已安排" : "创建待办"}
+                            </Button>
+                            <Button
+                              variant="text"
+                              size="sm"
+                              onClick={() => ignoreTodo(t.content)}
+                            >
+                              忽略
+                            </Button>
+                          </div>
                         </li>
                       ))}
                     </ul>
