@@ -169,7 +169,10 @@ export default function FollowupCustomerPanel({
           t.sourceRecordId &&
           a?.evidence.some((e) => e.recordId === t.sourceRecordId),
         ),
-    );
+    ),
+    todos = (a?.todos || []).filter((t) => t.content.trim()),
+    scheduledTodo = (content: string) =>
+      pending.some((t) => t.content === content);
   useEffect(() => {
     if (!evidenceRecordId) return;
     setAll(true);
@@ -397,16 +400,19 @@ export default function FollowupCustomerPanel({
                   <h3>{a?.blocker || "记录沟通后分析当前卡点"}</h3>
                   {a?.explanation && <p>{a.explanation}</p>}
                 </div>
+                {(todos.length === 0 || a?.script) && (
                 <div className="followup-ai-action">
-                  <small>建议行动</small>
-                  <p>{a?.nextAction || "先导入聊天或记录沟通。"}</p>
+                  {todos.length === 0 && <>
+                    <small>建议行动</small>
+                    <p>{a?.nextAction || "先导入聊天或记录沟通。"}</p>
+                  </>}
                   {a?.script && (
                     <div className="followup-script">
                       <small>参考话术</small>
                       <p>{a.script}</p>
                     </div>
                   )}
-                  {a?.nextAction && (
+                  {todos.length === 0 && a?.nextAction && (
                     <Button
                       variant="primary"
                       disabled={stale && !existingAction}
@@ -426,6 +432,36 @@ export default function FollowupCustomerPanel({
                     </Button>
                   )}
                 </div>
+                )}
+                {todos.length > 0 && (
+                  <div className="followup-ai-todos">
+                    <small>待办</small>
+                    <ul>
+                      {todos.map((t) => (
+                        <li key={t.content}>
+                          <div>
+                            <p>{t.content}</p>
+                            {t.dueDate && (
+                              <span className="followup-ai-todo-date">
+                                {t.dueDate}
+                              </span>
+                            )}
+                          </div>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={stale}
+                            onClick={() =>
+                              onSchedule(t.content, t.evidence[0]?.recordId)
+                            }
+                          >
+                            {scheduledTodo(t.content) ? "查看已安排" : "创建待办"}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {a?.evidence.length > 0 && (
                   <div className="followup-ai-evidence">
                     <Button

@@ -8,6 +8,7 @@ import {
   lastEffective,
   leadGroups,
   revision,
+  validateAnalysis,
 } from "../services/followupDomain.ts";
 import { applyFollowupBundle } from "../services/followupMutation.ts";
 import type { Contact, ProgressRecord } from "../types.ts";
@@ -27,6 +28,58 @@ const communication: ProgressRecord = {
   content: "保障表发来了，请核对",
   completed: true,
 };
+test("AI todos keep only evidence-backed, unique action items", () => {
+  const c = base();
+  c.progressHistory = [communication];
+  const result = validateAnalysis(
+    {
+      stage: "需求确认",
+      blocker: "待核对",
+      nextAction: "核对保障表",
+      script: "",
+      evidence: [{ recordId: "r", quote: "保障表发来了" }],
+      todos: [
+        {
+          content: "发送保障缺口说明",
+          dueDate: "2026-11-25",
+          evidence: [{ recordId: "r", quote: "保障表发来了" }],
+        },
+        {
+          content: "发送保障缺口说明",
+          dueDate: "",
+          evidence: [{ recordId: "r", quote: "请核对" }],
+        },
+        {
+          content: "没有依据的动作",
+          evidence: [],
+        },
+        {
+          content: "无法核对的动作",
+          evidence: [{ recordId: "r", quote: "原话里没有这句" }],
+        },
+      ],
+    },
+    c,
+  );
+  assert.equal(result.todos?.length, 1);
+  assert.equal(result.todos?.[0].content, "发送保障缺口说明");
+  assert.equal(result.todos?.[0].dueDate, "2026-11-25");
+  assert.deepEqual(result.todos?.[0].evidence, [
+    { recordId: "r", quote: "保障表发来了" },
+  ]);
+  const noTodo = validateAnalysis(
+    {
+      stage: "需求确认",
+      blocker: "",
+      nextAction: "",
+      script: "",
+      evidence: [],
+      todos: [],
+    },
+    c,
+  );
+  assert.deepEqual(noTodo.todos, []);
+});
 test("dates belong to each message; ambiguous relative dates never silently become today", () => {
   const rows = parseMessages(
     "2026年11月20日 09:00\n客户：保障够吗\n我：先核对\n2026-11-21 10:30\n客户：收到\n星期五 20:36\n客户：不确定",

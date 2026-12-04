@@ -8,7 +8,14 @@ export interface FollowupAnalysis {
   stage: string; blocker: string; explanation: string; nextAction: string; script: string;
   evidence: { recordId: string; quote: string }[];
   opportunity?: { type: 'follow' | 'reactivate'; reason: string; trigger?: 'question' | 'material' | 'appointment' | 'activation'; date?: string; evidenceIds: string[] };
+  todos?: FollowupTodo[];
   doNotContact?: boolean; generatedAt: string; revision: string;
+}
+
+export interface FollowupTodo {
+  content: string;
+  dueDate?: string;
+  evidence: { recordId: string; quote: string }[];
 }
 
 export interface FollowupRules { unanswered: number; following: number; paused: number }

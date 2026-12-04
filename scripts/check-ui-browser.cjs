@@ -158,6 +158,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("AI configuration and connected analysis", "ai-settings.js");
   await run("fixture reset", "setup.js");
+  await run("AI generated todo list", "ai-todos.js");
+  await run("fixture reset", "setup.js");
   await run("vision tiles, retry and full-bubble review", "vision-import.js");
   await run("fixture reset", "setup.js");
   await run("timeline, colors, date and motion", "followup-presentation.js");
