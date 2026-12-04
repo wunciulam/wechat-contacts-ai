@@ -33,6 +33,11 @@ output/playwright/
 
 output/ui-regression/
 output/ui-contract-report.json
+output/preview-invite-domain/
+output/preview-invite-only/
+output/preview-invite-check/
+output/prod-baseline-check/
+output/prod-invite-check/
 
 .followup-workbench-data.local
 .followup-workbench-data.tmp.local
