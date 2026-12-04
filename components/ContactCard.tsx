@@ -1,5 +1,6 @@
 import {IconButton} from './ui/Button';
 import CustomerTags from './CustomerTags';
+import ExpandableText from './ExpandableText';
 import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -100,10 +101,16 @@ const ContactCard: React.FC<ContactCardProps> = ({
 
       {/* 跟进记录 - 强调显示 */}
       {latestRecord && (
-        <div className="mt-3 p-2 bg-gray-50 rounded-md border-l-2 border-gray-900">
-          <p className="text-xs text-gray-700 leading-relaxed font-medium">
-            {latestRecord.content}
-          </p>
+        <div
+          className="mt-3 p-2 bg-gray-50 rounded-md border-l-2 border-gray-900"
+          onClick={(event) => event.stopPropagation()}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <ExpandableText
+            text={latestRecord.content}
+            lines={3}
+            className="text-xs text-gray-700 leading-relaxed font-medium"
+          />
           <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
             <Clock size={10} />
             {latestRecord.date}

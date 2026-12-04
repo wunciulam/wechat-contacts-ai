@@ -178,6 +178,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("long record fold by overflow", "long-text-fold.js");
   await run("fixture reset", "setup.js");
+  await run("contact card record fold", "card-text-fold.js");
+  await run("fixture reset", "setup.js");
   await run("profile wheel scrolling and long-text collapse", "profile-scroll.js");
   await run("component acceptance", "acceptance.js");
   fs.writeFileSync(

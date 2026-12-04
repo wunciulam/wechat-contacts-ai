@@ -96,3 +96,26 @@
   `index-CfoPa2dF.css`，全部 200，与预发布逐字一致。
 - 正式域名完整回归 52 步通过（含 long record fold by overflow）。
 - 本次为纯前端改动，未重新部署 Vercel；`/api` 与上一轮一致。
+
+## 第四轮：工作台客户卡片的最近跟进记录折叠
+
+用户截图反馈工作台“本月重点跟进”列里的客户卡片，最近一条跟进记录整段展开没有折叠。
+定位到 `components/ContactCard.tsx` 直接把 `latestRecord.content` 整段渲染。
+
+改动：
+- `ExpandableText` 增加可选 `className`，让调用方保留原有字号与字重。
+- `ContactCard` 用 `ExpandableText lines={3}` 渲染最近记录，卡片内按 3 行折叠。
+- 同时修掉一个交互缺陷：卡片整体可点击（点开客户详情）且绑定了拖拽，点“展开全文”
+  会顺带打开详情弹窗并触发拖拽。现已在记录区域阻止 click 与 pointerdown 冒泡。
+- 新增 `tests/ui/card-text-fold.js`：卡片长记录折叠、展开不被裁剪、收起复原、
+  折叠后卡片高度受限、手机宽度不横向溢出。
+
+最终部署：
+- 预发布 `https://26cb21a3.baobao-46d.pages.dev`（首次运行在早期一步偶发超时，
+  重试后完整回归 54 步通过）。
+- 生产 `https://7b2edfef.baobao-46d.pages.dev` → 正式域名 `https://baobao-46d.pages.dev`，
+  “Uploaded 0 files (16 already uploaded)” 复用同一构建。
+- 正式域名资源：`main-CiSPcC5-.js`、`index-C7jHchGU.js`、`upload-DajidpZa.js`、
+  `index-CfoPa2dF.css`，全部 200，与预发布逐字一致。
+- 正式域名完整回归 54 步通过（含 long record fold by overflow 与 contact card record fold）。
+- 纯前端改动，未重新部署 Vercel。

@@ -4,9 +4,11 @@ import Button from "./ui/Button";
 export default function ExpandableText({
   text,
   lines = 5,
+  className = "",
 }: {
   text: string;
   lines?: number;
+  className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
@@ -36,7 +38,7 @@ export default function ExpandableText({
       <p
         id={id}
         ref={ref}
-        className="expandable-text"
+        className={"expandable-text " + className}
         data-expanded={expanded}
         style={{ "--expand-lines": lines } as React.CSSProperties}
       >
