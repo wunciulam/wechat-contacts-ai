@@ -393,7 +393,18 @@ select.input { padding-right: 32px; }
 }
 @layer components {
  .ui-field {display:flex;min-width:0;flex-direction:column;gap:6px;}
- .ui-field>.input,.ui-field>.ui-input-shell,.ui-field>.ui-select,.ui-field>.ui-date-field {margin-top:0;}
+ .ui-field>.input,.ui-field>.ui-input-shell,.ui-field>.ui-password-field,.ui-field>.ui-select,.ui-field>.ui-date-field {margin-top:0;}
+}
+@layer components {
+ /* 密码输入：显示/隐藏切换按钮留在输入框边框内，不遮挡输入内容 */
+ .ui-password-field {display:flex;align-items:center;gap:4px;width:100%;min-width:0;height:38px;padding:0 4px 0 12px;border:1px solid var(--color-gray-200);border-radius:6px;background:#fff;color:var(--color-gray-900);font-size:14px;line-height:20px;}
+ .ui-password-field:focus-within {border-color:var(--color-gray-400);outline:1px solid var(--color-gray-200);}
+ .ui-password-field-input {flex:1;min-width:0;width:100%;height:100%;border:0;background:transparent;padding:0;color:inherit;font:inherit;outline:none;}
+ .ui-password-field-input::placeholder {color:var(--color-gray-400);}
+ .ui-password-field-toggle {display:flex;align-items:center;justify-content:center;flex-shrink:0;width:30px;height:30px;padding:0;border-radius:4px;color:var(--color-gray-400);}
+ .ui-password-field-toggle:hover {color:var(--color-gray-600);background:var(--color-gray-100);}
+ .ui-password-field-toggle:focus-visible {outline:2px solid var(--color-gray-400);outline-offset:1px;}
+ .ui-password-field.is-disabled {opacity:.5;background:var(--color-gray-50);cursor:not-allowed;}
 }
 @layer components {
  .ui-select-search {padding:4px 4px 8px;}

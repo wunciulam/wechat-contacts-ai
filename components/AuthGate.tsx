@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import Button from "./ui/Button";
 import Field from "./ui/Field";
 import Input from "./ui/Input";
+import PasswordInput from "./ui/PasswordInput";
 import type { AuthState } from "../services/authService";
 import { authErrorText } from "../services/authErrorText";
 import {
@@ -147,7 +148,12 @@ const AuthGate: React.FC<AuthGateProps> = ({
     </div>
   );
 
-  const heading = mode === "auth" && !(tab === "register" && inviteStatus !== "valid") ? (
+  const heading = mode === "auth" && inviteToken && tab === "register" ? (
+    <div className="buddy-auth-heading">
+      <h2 className="buddy-auth-greeting">使用邮箱注册</h2>
+      <p className="buddy-auth-lead">注册后即可开始使用保宝。</p>
+    </div>
+  ) : mode === "auth" ? (
     <div className="buddy-auth-heading">
       <h2 className="buddy-auth-greeting">{tab === "login" ? "欢迎回来" : "创建账号"}</h2>
       <p className="buddy-auth-lead">
@@ -186,8 +192,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
             }}
           >
             <Field label="新密码">
-              <Input
-                type="password"
+              <PasswordInput
                 autoComplete="new-password"
                 minLength={6}
                 value={recoveryPassword}
@@ -195,8 +200,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
               />
             </Field>
             <Field label="确认新密码">
-              <Input
-                type="password"
+              <PasswordInput
                 autoComplete="new-password"
                 value={recoveryConfirm}
                 onChange={(e) => setRecoveryConfirm(e.target.value)}
@@ -214,7 +218,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
           </form>
         ) : mode === "auth" ? (
           <div className="buddy-auth-account">
-            <div className="buddy-auth-tabs" role="tablist" aria-label="登录或注册">
+            {!inviteToken && <div className="buddy-auth-tabs" role="tablist" aria-label="登录或注册">
               <Button
                 variant="plain"
                 role="tab"
@@ -239,7 +243,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
               >
                 注册
               </Button>
-            </div>
+            </div>}
 
             {notice && <p role="status" className="buddy-auth-notice">{notice}</p>}
 
@@ -265,8 +269,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                   />
                 </Field>
                 <Field label="密码">
-                  <Input
-                    type="password"
+                  <PasswordInput
                     autoComplete="current-password"
                     required
                     value={loginPassword}
@@ -295,6 +298,11 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 >
                   忘记密码？发送重置邮件
                 </Button>
+                {inviteToken && (
+                  <Button variant="text" className="buddy-auth-text-action" onClick={() => { setTab("register"); setError(""); }}>
+                    返回邀请注册
+                  </Button>
+                )}
               </form>
             ) : inviteStatus !== "valid" ? (
               <div className="buddy-auth-fields">
@@ -320,8 +328,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                   />
                 </Field>
                 <Field label="密码">
-                  <Input
-                    type="password"
+                  <PasswordInput
                     autoComplete="new-password"
                     required
                     minLength={6}
@@ -338,6 +345,11 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 >
                   {busy ? "注册中…" : "注册"}
                 </Button>
+                {inviteToken && (
+                  <Button variant="text" className="buddy-auth-text-action" onClick={() => { setTab("login"); setError(""); }}>
+                    已有账号？登录
+                  </Button>
+                )}
               </form>
             )}
           </div>

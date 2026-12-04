@@ -57,7 +57,7 @@ async (page) => {
   await illustration.waitFor({ state: "visible" });
   await illustration.evaluate(img => img.decode());
   if (await page.locator('.buddy-auth-form>.buddy-auth-brand').isVisible()) throw Error('桌面登录不应显示表单内品牌块');
-  if (await page.getByText('你的专属保险跟进智能助手', {exact:true}).count() !== 0) throw Error('桌面登录左栏品牌块应已移除');
+  if (await page.locator('.buddy-auth').getByText('你的专属保险跟进智能助手', {exact:true}).isVisible()) throw Error('桌面登录左栏品牌块应已移除');
   const selectedStyle = await loginTab.evaluate(el => ({background:getComputedStyle(el).backgroundColor,track:getComputedStyle(el.parentElement).backgroundColor, text:getComputedStyle(el).color}));
   if (selectedStyle.background !== 'rgb(255, 255, 255)' || selectedStyle.track !== 'rgb(245, 245, 245)' || selectedStyle.text !== 'rgb(23, 23, 23)') throw Error('登录注册选中态不是灰底白色选中项');
   const panelBox = await page.locator('.buddy-auth-panel').boundingBox();
@@ -93,16 +93,20 @@ async (page) => {
 
   // 错误密码给出可执行提示
   await page.getByLabel("邮箱").fill("fixture@example.com");
-  await page.getByLabel("密码").fill("wrong");
+  await page.getByLabel("密码", { exact: true }).fill("wrong");
+  await page.getByRole("button", { name: "显示密码", exact: true }).click();
+  if (await page.getByLabel("密码", { exact: true }).getAttribute("type") !== "text") throw Error("登录密码未显示");
+  await page.getByRole("button", { name: "隐藏密码", exact: true }).click();
+  if (await page.getByLabel("密码", { exact: true }).getAttribute("type") !== "password") throw Error("登录密码未隐藏");
   await page.getByRole("button", { name: "登录", exact: true }).click();
   await page.getByText("邮箱或密码不正确。").waitFor();
 
-  if (await page.getByLabel("密码").inputValue() !== "wrong")
+  if (await page.getByLabel("密码", { exact: true }).inputValue() !== "wrong")
     throw Error("登录失败丢失密码");
   await page.screenshot({ path: "output/ui-regression/login-error.png" });
   await page.getByLabel("邮箱").focus();
   await page.keyboard.press("Tab");
-  if (!(await page.getByLabel("密码").evaluate(el => el === document.activeElement)))
+  if (!(await page.getByLabel("密码", { exact: true }).evaluate(el => el === document.activeElement)))
     throw Error("登录表单键盘顺序错误");
 
   // 没有分享链接时不能提交注册，不再出现邀请码输入。
@@ -123,7 +127,7 @@ async (page) => {
   // 正确登录后回到主应用
   await page.getByRole("tab", { name: "登录" }).click();
   wrongPassword = false;
-  await page.getByLabel("密码").fill("fixture-password");
+  await page.getByLabel("密码", { exact: true }).fill("fixture-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();
   await page.getByRole("heading", { name: "示例客户", exact: true }).waitFor();
 

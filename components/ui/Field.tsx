@@ -1,6 +1,8 @@
 import React from "react";
 import Input, { Textarea } from "./Input";
+import PasswordInput from "./PasswordInput";
 import Select from "./Select";
+const CONTROLS = [Input, Textarea, Select, PasswordInput];
 export default function Field({
   label,
   children,
@@ -16,8 +18,7 @@ export default function Field({
   const controls = React.Children.toArray(children);
   const control = controls.find(
     (c) =>
-      React.isValidElement(c) &&
-      [Input, Textarea, Select].includes(c.type as any),
+      React.isValidElement(c) && CONTROLS.includes(c.type as any),
   ) as React.ReactElement<{ id?: string }> | undefined;
   const id = control?.props.id || autoId;
   return (
@@ -27,8 +28,7 @@ export default function Field({
         {required && <span aria-hidden="true"> *</span>}
       </label>
       {controls.map((c, i) =>
-        React.isValidElement(c) &&
-        [Input, Textarea, Select].includes(c.type as any)
+        React.isValidElement(c) && CONTROLS.includes(c.type as any)
           ? React.cloneElement(c as React.ReactElement<{ id?: string }>, {
               id,
               key: c.key || i,
