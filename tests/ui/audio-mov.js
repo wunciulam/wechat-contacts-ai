@@ -73,5 +73,44 @@ async (page) => {
   await dialog.getByRole("button", { name: "取消" }).click();
   await dialog.getByRole("button", { name: "放弃" }).click();
   await dialog.waitFor({ state: "hidden" });
-  return { movAccepted: true, dateFromName: true, wavSegment: true, playable: true };
+  request = null;
+  await customer.getByRole("button", { name: "导入录音", exact: true }).click();
+  await dialog.waitFor();
+  const mp4Input = dialog.locator('input[type="file"]');
+  if (!(await mp4Input.getAttribute("accept"))?.includes(".mp4"))
+    throw Error("MP4 is missing from the file picker");
+  await mp4Input.setInputFiles({
+    name: "腾讯会议 2026-12-06 10.00.00.mp4",
+    mimeType: "video/mp4",
+    buffer: mov,
+  });
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector('textarea[aria-label="录音原文"]')
+        ?.value.includes("客户确认下周三见面"),
+    null,
+    { timeout: 30000 },
+  );
+  if (
+    (await dialog.getByLabel("录音日期", { exact: true }).inputValue()) !==
+    "2026-12-06"
+  )
+    throw Error("MP4 filename date was not applied");
+  if (request?.segmentIndex !== 1 || !request?.audio)
+    throw Error("MP4 audio was not converted into a WAV segment");
+  const mp4Wav = Buffer.from(
+    request.audio.replace(/^data:audio\/wav;base64,/, ""),
+    "base64",
+  );
+  if (
+    mp4Wav.toString("ascii", 0, 4) !== "RIFF" ||
+    mp4Wav.readUInt16LE(22) !== 1 ||
+    mp4Wav.readUInt32LE(24) !== 16000
+  )
+    throw Error("MP4 video was not reduced to mono 16 kHz audio");
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await dialog.getByRole("button", { name: "放弃" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  return { movAccepted: true, mp4Accepted: true, dateFromName: true, wavSegment: true, playable: true };
 };

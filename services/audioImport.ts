@@ -4,9 +4,9 @@ export const AUDIO_SEGMENT_SECONDS = 60;
 export const AUDIO_SAMPLE_RATE = 16000;
 export const MAX_AUDIO_FILE_BYTES = 200 * 1024 * 1024;
 export const AUDIO_ACCEPT =
-  ".mp3,.m4a,.aac,.wav,.ogg,.opus,.mov,audio/*,video/quicktime";
+  ".mp3,.m4a,.aac,.wav,.ogg,.opus,.mov,.mp4,audio/*,video/quicktime,video/mp4";
 export const RECORDING_TYPE_HINT =
-  "MP3、M4A、AAC、WAV、OGG 录音或 MOV 录屏";
+  "MP3、M4A、AAC、WAV、OGG 录音或 MOV/MP4 录屏";
 
 export interface AudioSegmentPlan {
   index: number;
@@ -33,17 +33,18 @@ type AudioBufferLike = {
   getChannelData(channel: number): Float32Array;
 };
 
-export function isMovieRecording(file: File) {
+export function isVideoRecording(file: File) {
   return (
-    /\.mov$/i.test(file.name) || /^video\/quicktime$/i.test(file.type)
+    /\.(?:mov|mp4)$/i.test(file.name) ||
+    /^video\/(?:quicktime|mp4)$/i.test(file.type)
   );
 }
 
 export function isSupportedRecording(file: File) {
   return (
-    /\.(?:mp3|m4a|aac|wav|ogg|opus|mov)$/i.test(file.name) ||
+    /\.(?:mp3|m4a|aac|wav|ogg|opus|mov|mp4)$/i.test(file.name) ||
     /^audio\//i.test(file.type) ||
-    /^video\/quicktime$/i.test(file.type)
+    /^video\/(?:quicktime|mp4)$/i.test(file.type)
   );
 }
 
@@ -198,7 +199,7 @@ export async function decodeRecording(
 ): Promise<DecodedRecording> {
   if (!isSupportedRecording(file))
     throw Error(`请选择${RECORDING_TYPE_HINT}。`);
-  if (isMovieRecording(file)) {
+  if (isVideoRecording(file)) {
     try {
       const { extractMovieAudio } = await import("./movieAudio");
       return await extractMovieAudio(file, signal);
@@ -217,7 +218,7 @@ export async function decodeRecording(
         }
       }
       throw Error(
-        "无法读取这段录屏，请确认是包含音轨的 MOV 录屏后重试。",
+        "无法读取这段录屏，请确认是包含音轨的 MOV 或 MP4 录屏后重试。",
       );
     }
   }

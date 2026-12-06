@@ -4,7 +4,7 @@ import {
   AUDIO_ACCEPT,
   encodePcmWavSegment,
   formatRecordingDuration,
-  isMovieRecording,
+  isVideoRecording,
   isSupportedRecording,
   recordingDateFromName,
   recordingSegmentPlan,
@@ -22,25 +22,37 @@ test("recording dates come only from explicit filename dates", () => {
   assert.equal(recordingDateFromName("2026-02-31 错误日期.wav"), "");
 });
 
-test("MOV screen recordings are accepted without accepting every video", () => {
+test("MOV and MP4 screen recordings are accepted without accepting every video", () => {
   const recording = new File([new Uint8Array(1)], "腾讯会议 2026-12-05.mov", {
     type: "video/quicktime",
   });
+  const mp4 = new File([new Uint8Array(1)], "腾讯会议 2026-12-05.mp4", {
+    type: "video/mp4",
+  });
   const unnamedType = new File([new Uint8Array(1)], "会议录屏.mov");
-  const otherVideo = new File([new Uint8Array(1)], "会议录屏.mp4", {
+  const otherVideo = new File([new Uint8Array(1)], "会议录屏.webm", {
+    type: "video/webm",
+  });
+  const mp4ByType = new File([new Uint8Array(1)], "会议录屏", {
     type: "video/mp4",
   });
   const movieByType = new File([new Uint8Array(1)], "会议录屏", {
     type: "video/quicktime",
   });
   assert.equal(isSupportedRecording(recording), true);
+  assert.equal(isSupportedRecording(mp4), true);
+  assert.equal(isSupportedRecording(mp4ByType), true);
   assert.equal(isSupportedRecording(unnamedType), true);
   assert.equal(isSupportedRecording(otherVideo), false);
-  assert.equal(isMovieRecording(recording), true);
-  assert.equal(isMovieRecording(movieByType), true);
-  assert.equal(isMovieRecording(otherVideo), false);
+  assert.equal(isVideoRecording(recording), true);
+  assert.equal(isVideoRecording(mp4), true);
+  assert.equal(isVideoRecording(mp4ByType), true);
+  assert.equal(isVideoRecording(movieByType), true);
+  assert.equal(isVideoRecording(otherVideo), false);
   assert.match(AUDIO_ACCEPT, /\.mov/);
+  assert.match(AUDIO_ACCEPT, /\.mp4/);
   assert.match(AUDIO_ACCEPT, /video\/quicktime/);
+  assert.match(AUDIO_ACCEPT, /video\/mp4/);
 });
 
 test("long recordings split without omitting the final partial segment", () => {

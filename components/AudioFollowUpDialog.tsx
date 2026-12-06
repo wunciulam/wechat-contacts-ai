@@ -8,7 +8,7 @@ import {
   decodeRecording,
   encodeRecordingSegment,
   formatRecordingDuration,
-  isMovieRecording,
+  isVideoRecording,
   isSupportedRecording,
   recordingDateFromName,
   recordingSegmentPlan,
@@ -264,7 +264,7 @@ export default function AudioFollowUpDialog({
       setError(`请选择${RECORDING_TYPE_HINT}。`);
       return;
     }
-    if (!isMovieRecording(nextFile) && nextFile.size > 200 * 1024 * 1024) {
+    if (!isVideoRecording(nextFile) && nextFile.size > 200 * 1024 * 1024) {
       setError("录音超过 200MB，请压缩后重试。");
       return;
     }
