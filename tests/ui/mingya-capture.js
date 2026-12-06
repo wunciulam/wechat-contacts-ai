@@ -83,7 +83,9 @@ async (page) => {
     sessionStorage.removeItem("baobao-mingya-capture-resume");
   });
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.getByRole("button", { name: "更多", exact: true }).click();
+  await page
+    .getByRole("button", { name: "筛选与添加", exact: true })
+    .click();
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
   const mobileAdd = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
   await mobileAdd.getByRole("button", { name: "明亚采集", exact: true }).click();

@@ -79,7 +79,7 @@ async (page) => {
   await dialog.waitFor();
   await page.setViewportSize({ width: 375, height: 812 });
   const mobileUpload = dialog.getByRole("button", {
-    name: "选择录音",
+    name: "选择录音或录屏",
     exact: true,
   });
   await mobileUpload.waitFor();
@@ -123,7 +123,7 @@ async (page) => {
     throw Error("completed audio segment was lost after a later failure");
   await page.setViewportSize({ width: 375, height: 812 });
   const replaceAudio = dialog.getByRole("button", {
-    name: "更换录音",
+    name: "更换录音或录屏",
     exact: true,
   });
   await replaceAudio.waitFor();
