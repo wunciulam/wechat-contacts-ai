@@ -396,8 +396,8 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     const localVersion = JSON.stringify(contactsRef.current);
     const snapshot = await readContactImportSnapshot();
     if (
-      canonicalContactData(snapshot.contacts) !==
-      canonicalContactData(contactsRef.current)
+      canonicalContactData(snapshot.contacts.map(applyAutoTags)) !==
+      canonicalContactData(contactsRef.current.map(applyAutoTags))
     ) {
       throw new Error(
         "云端与当前页面的客户资料不同，请先完成同步或刷新后再导入。",

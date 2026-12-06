@@ -1,6 +1,10 @@
 async (page) => {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
+  page._follow.contacts = page._follow.contacts.map(contact => ({
+    ...contact,
+    tags: (contact.tags || []).filter(tag => tag !== "成交客户")
+  }));
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
   const add = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
@@ -8,7 +12,10 @@ async (page) => {
   await add.getByRole("button", { name: "打开明亚并采集", exact: true }).click();
   const capture = page.getByRole("dialog", { name: "明亚保单采集", exact: true });
   await capture.getByText("需要安装一次采集助手", { exact: true }).waitFor();
-  await capture.getByRole("link", { name: "下载采集助手", exact: true }).waitFor();
+  const download = capture.getByRole("link", { name: "下载采集助手", exact: true });
+  await download.waitFor();
+  if (!(await download.getAttribute("href"))?.includes("mingya-capture-extension-v1.5.0.zip"))
+    throw Error("install guide must download the v1.5.0 package");
   if (await capture.getByRole("listitem").count() !== 3) throw Error("install guide must show three visible steps");
   await page.keyboard.press("Escape");
 
@@ -21,9 +28,9 @@ async (page) => {
   await ready.waitFor();
   await page.evaluate(() => window.postMessage({
     type: "MINGYA_CAPTURE_STATUS",
-    status: { phase: "waiting_login", message: "登录明亚并进入「保单」页后，采集会自动开始。" }
+    status: { phase: "waiting_login", message: "请在明亚工作台完成登录；登录后会自动打开「保单」并采集。" }
   }, window.location.origin));
-  await ready.getByText("登录明亚并进入「保单」页后，采集会自动开始。", { exact: true }).waitFor();
+  await ready.getByText("请在明亚工作台完成登录；登录后会自动打开「保单」并采集。", { exact: true }).waitFor();
   await page.evaluate(() => window.postMessage({
     type: "MINGYA_CAPTURE_STATUS",
     status: { phase: "collecting", message: "正在读取明亚保单和详情…", count: 1, total: 1, detailDone: 1, failed: 0 }

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "明亚保单采集助手",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "minimum_chrome_version": "111",
   "description": "从保宝打开明亚，登录后自动读取保单与详情并回到预览；也可导出本地文件。",
   "permissions": [
@@ -14,6 +14,7 @@
   },
   "host_permissions": [
     "https://d.mingya.com.cn/*",
+    "https://m.mingya.com.cn/*",
     "https://wps.mingya.com.cn/*",
     "https://app.mingya.com.cn/*",
     "https://policy.mingya.com.cn/*",
@@ -43,6 +44,8 @@
     },
     {
       "matches": [
+        "https://d.mingya.com.cn/workbench-web/*",
+        "https://m.mingya.com.cn/*",
         "https://app.mingya.com.cn/*"
       ],
       "js": [

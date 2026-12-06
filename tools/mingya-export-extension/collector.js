@@ -4,20 +4,21 @@
   if (window.__mingyaExport) return;
   const override = window.__mingyaTestScope || null;
   const location = override?.location || window.location || { href: 'about:blank', hostname: '', origin: '' };
-  // Reads use the origin of the policy page the user is already signed in to.
-  const API = '/api/policyCenter/';
   const WINDOW = Math.min(1000, Math.max(1, Number(window.__mingyaExportWindow) || 500));
-  let base = '';
+  let apiBase = '';
   const originalFetch = window.fetch;
   let recipe = null, running = false, cancelled = false, controller = null;
   let records = [], failures = [], total = null, readPages = 0, detailDone = 0;
   let message = '请进入「保单」列表，加载后即可采集。', scope = '', startedAt = '', finishedAt = '';
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   const keyOf = p => String(p.policyIndexId || `${p.dataSource || ''}:${p.policyId || p.policyCode || ''}`);
-  const endpoint = url => {
-    try { return new URL(url, location.href).pathname; } catch { return ''; }
+  const policyEndpoint = url => {
+    try {
+      const parsed = new URL(url, location.href);
+      const match = parsed.pathname.match(/^(.*\/policyCenter\/)(pageList|policyInfo)$/);
+      return match ? {base: parsed.origin + match[1], action: match[2]} : null;
+    } catch { return null; }
   };
-  const allowed = url => endpoint(url) === API + 'pageList' || endpoint(url) === API + 'policyInfo';
   // Authorization carries the page's erpToken. Browser-managed headers are omitted.
   const headersOf = source => {
     const result = {};
@@ -28,8 +29,9 @@
   };
   const unauthorized = data => ['98', '99', '401', '403'].includes(String(data && data.code));
   function observe(url, method, headers, body) {
-    if (endpoint(url) !== API + 'pageList' || String(method).toUpperCase() !== 'POST') return;
-    try { base = new URL(url, location.href).origin; } catch { /* keep previous base */ }
+    const endpoint = policyEndpoint(url);
+    if (endpoint?.action !== 'pageList' || String(method).toUpperCase() !== 'POST') return;
+    apiBase = endpoint.base;
     try {
       const parsed = JSON.parse(body);
       // Only the confirmed normal policy list, never proposal/todo endpoints.
@@ -52,13 +54,13 @@
     return setHeader.apply(this, arguments);
   };
   XMLHttpRequest.prototype.send = function(body) {
-    const m = meta.get(this); if (m && allowed(m.url)) observe(m.url, m.method, m.headers, body);
+    const m = meta.get(this); if (m && policyEndpoint(m.url)) observe(m.url, m.method, m.headers, body);
     return send.apply(this, arguments);
   };
   window.fetch = function(input, init) {
     try {
       const url = input instanceof Request ? input.url : String(input);
-      if (allowed(url)) {
+      if (policyEndpoint(url)) {
         const method = init?.method || (input instanceof Request ? input.method : 'GET');
         const headers = init?.headers || (input instanceof Request ? input.headers : {});
         if (init?.body != null) observe(url, method, headers, init.body);
@@ -68,14 +70,14 @@
     return originalFetch.apply(this, arguments);
   };
   function currentBase() {
-    if (!base) {
+    if (!apiBase) {
       try {
         const host = location.hostname;
         if (!/\.mingya\.com\.cn$/.test(host) || /(^|\.)policy\.mingya\.com\.cn$/.test(host)) return '';
-        base = location.origin || '';
+        apiBase = location.origin ? location.origin + '/api/policyCenter/' : '';
       } catch { /* empty */ }
     }
-    return base;
+    return apiBase;
   }
   async function request(path, body, headers) {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -83,7 +85,9 @@
       controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 45000);
       try {
-        const response = await originalFetch.call(window, currentBase() + API + path, {
+        const base = currentBase();
+        if (!base) throw new Error('没有读取到明亚保单接口，请从工作台「保单」入口重新进入');
+        const response = await originalFetch.call(window, base + path, {
           method: 'POST', credentials: 'include', headers: { ...headers, 'content-type': 'application/json' },
           body: JSON.stringify(body), signal: controller.signal
         });
@@ -181,7 +185,7 @@
   }
   Object.defineProperty(window, '__mingyaExport', { value: Object.freeze({
     status,
-    base: () => currentBase() + API,
+    base: () => currentBase(),
     start: selectedScope => {
       if (running) return status();
       if (!recipe) throw new Error(diagnose());

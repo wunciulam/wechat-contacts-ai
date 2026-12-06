@@ -1,6 +1,8 @@
 'use strict';
 
-const MINGYA_POLICY_URL = 'https://app.mingya.com.cn/salespolicy/#/policy-list-p';
+const MINGYA_WORKBENCH_URL = 'https://d.mingya.com.cn/workbench-web/#/workBench/myTask/index';
+const WORKBENCH_TABS = 'https://d.mingya.com.cn/workbench-web/*';
+const POLICY_TABS = 'https://app.mingya.com.cn/salespolicy/*';
 const JOB_KEY = 'mingyaAutoCaptureJob';
 let ticking = false;
 
@@ -31,23 +33,103 @@ async function focusTab(tab) {
   await chrome.tabs.update(tab.id, {active: true});
   if (tab.windowId != null) await chrome.windows.update(tab.windowId, {focused: true});
 }
+function isWorkbenchUrl(url) {
+  return /^https:\/\/d\.mingya\.com\.cn\/workbench-web\//.test(String(url || ''));
+}
+function isPolicyUrl(url) {
+  return /^https:\/\/app\.mingya\.com\.cn\/salespolicy\//.test(String(url || ''));
+}
+function isLoginUrl(url) {
+  const value = String(url || '');
+  return /^https:\/\/m\.mingya\.com\.cn\//.test(value) || /#\/login(?:[/?]|$)/.test(value);
+}
 async function openMingya(job) {
   let tab = null;
   try {
-    const tabs = await chrome.tabs.query({url: 'https://app.mingya.com.cn/*'});
-    tab = tabs[0] || null;
+    const tabs = await chrome.tabs.query({url: WORKBENCH_TABS});
+    tab = tabs.find(item => !isLoginUrl(item.url)) || tabs[0] || null;
   } catch { /* Host permission still lets us create the page. */ }
-  if (!tab) tab = await chrome.tabs.create({url: MINGYA_POLICY_URL, active: true});
-  else {
-    if (!String(tab.url || '').includes('/salespolicy/')) await chrome.tabs.update(tab.id, {url: MINGYA_POLICY_URL});
-    await focusTab(tab);
+  if (!tab) {
+    try {
+      const tabs = await chrome.tabs.query({url: POLICY_TABS});
+      tab = tabs.find(item => /[?&]erpToken=/.test(String(item.url || '')) && /[?&]appToken=/.test(String(item.url || ''))) || null;
+    } catch { /* A workbench tab can still be created below. */ }
   }
+  if (!tab) tab = await chrome.tabs.create({url: MINGYA_WORKBENCH_URL, active: true});
+  else await focusTab(tab);
+  const workbench = isWorkbenchUrl(tab.url);
+  const policy = isPolicyUrl(tab.url);
   job.mingyaTabId = tab.id;
   return updateJob(job, {
-    phase: 'waiting_login',
+    phase: policy ? 'opening' : 'waiting_login',
     collectorStarted: false,
-    message: '登录明亚并进入「保单」页后，采集会自动开始。'
+    policyOpenedAt: policy ? Date.now() : null,
+    message: policy
+      ? '已找到登录后的明亚保单页，正在读取…'
+      : workbench
+        ? '请在明亚工作台登录；登录后会自动打开「保单」并采集。'
+        : '正在打开明亚工作台…'
   });
+}
+async function prepareWorkbench(tabId) {
+  const results = await chrome.scripting.executeScript({
+    target: {tabId},
+    func: () => {
+      const href = String(location.href);
+      const loginVisible = !!document.querySelector('input[type="password"]') || /用户名密码登录/.test(document.body?.innerText || '');
+      const policyUrl = Array.from(document.querySelectorAll('iframe')).map(frame => frame.src).find(src => {
+        try {
+          const url = new URL(src);
+          const hashQuery = new URLSearchParams(url.hash.split('?')[1] || '');
+          return url.hostname === 'app.mingya.com.cn' && url.pathname.startsWith('/salespolicy/') &&
+            (url.searchParams.has('erpToken') || hashQuery.has('erpToken')) &&
+            (url.searchParams.has('appToken') || hashQuery.has('appToken'));
+        } catch { return false; }
+      }) || '';
+      let clicked = false;
+      if (!policyUrl && !loginVisible) {
+        const visible = element => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return rect.width > 1 && rect.height > 1 && style.display !== 'none' && style.visibility !== 'hidden';
+        };
+        const candidates = Array.from(document.querySelectorAll('button,a,li,[role="tab"],[role="button"],.el-tabs__item,span,div'))
+          .filter(element => element.textContent?.trim() === '保单' && visible(element))
+          .map(element => element.closest('button,a,li,[role="tab"],[role="button"],.el-tabs__item') || element)
+          .filter((element, index, list) => list.indexOf(element) === index)
+          .sort((a, b) => {
+            const left = a.getBoundingClientRect(), right = b.getBoundingClientRect();
+            return left.width * left.height - right.width * right.height;
+          });
+        if (candidates[0]) {
+          candidates[0].click();
+          clicked = true;
+        }
+      }
+      return {loggedIn: !/userName|username|account|accountName/.test(href) && !loginVisible && !(/#\/login(?:[/?]|$)/.test(href)), policyUrl, clicked};
+    }
+  });
+  return results[0]?.result || {loggedIn: false, policyUrl: '', clicked: false};
+}
+async function preparePolicyFrame(tabId) {
+  const results = await chrome.scripting.executeScript({
+    target: {tabId, allFrames: true},
+    world: 'MAIN',
+    func: () => {
+      if (location.hostname !== 'app.mingya.com.cn') return {ready: false, clicked: false};
+      if (window.__mingyaExport?.status?.().ready) return {ready: true, clicked: false};
+      const visible = element => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return rect.width > 1 && rect.height > 1 && style.display !== 'none' && style.visibility !== 'hidden';
+      };
+      const candidate = Array.from(document.querySelectorAll('.van-tab,[role="tab"]'))
+        .find(element => element.textContent?.trim() === '保单' && visible(element));
+      if (candidate) candidate.click();
+      return {ready: false, clicked: !!candidate};
+    }
+  });
+  return results.map(item => item.result).find(result => result?.ready || result?.clicked) || {ready: false, clicked: false};
 }
 async function collectorSnapshot(tabId) {
   const results = await chrome.scripting.executeScript({
@@ -96,20 +178,53 @@ async function tick() {
   ticking = true;
   try {
     const job = await getJob();
-    if (!job || !['waiting_login', 'collecting'].includes(job.phase) || !job.mingyaTabId) return;
+    if (!job || !['opening', 'waiting_login', 'collecting'].includes(job.phase) || !job.mingyaTabId) return;
     let tab;
     try {
       tab = await chrome.tabs.get(job.mingyaTabId);
     } catch {
       return updateJob(job, {phase: 'error', message: '明亚页面已关闭，请重新尝试。'});
     }
+    if (isLoginUrl(tab.url)) {
+      return updateJob(job, {
+        phase: 'waiting_login',
+        message: '请在明亚完成登录；登录后会自动进入「保单」并继续采集。'
+      });
+    }
+    if (isWorkbenchUrl(tab.url)) {
+      const workbench = await prepareWorkbench(tab.id);
+      if (workbench.policyUrl) {
+        if (!job.policyOpenedAt) {
+          await updateJob(job, {
+            phase: 'opening',
+            collectorStarted: false,
+            policyOpenedAt: Date.now(),
+            message: '已登录明亚，正在读取「保单」…'
+          });
+        }
+      } else {
+        const phase = workbench.loggedIn ? 'opening' : 'waiting_login';
+        const message = workbench.loggedIn
+          ? workbench.clicked
+            ? '已登录明亚，正在打开「保单」…'
+            : '已登录明亚，正在等待工作台加载「保单」入口…'
+          : '请在明亚工作台完成登录；登录后会自动打开「保单」并采集。';
+        if (job.phase !== phase || job.message !== message) await updateJob(job, {phase, message});
+        return;
+      }
+    }
     const snapshot = await collectorSnapshot(tab.id);
     const status = snapshot?.status;
     if (!snapshot?.ready || !status) {
-      if (job.phase !== 'waiting_login') await updateJob(job, {
-        phase: 'waiting_login',
-        message: '登录明亚并进入「保单」页后，采集会自动开始。'
-      });
+      const policyFrame = await preparePolicyFrame(tab.id);
+      const waitingLong = job.policyOpenedAt && Date.now() - job.policyOpenedAt > 20000;
+      const phase = waitingLong ? 'error' : 'opening';
+      const message = waitingLong
+        ? '保单页没有加载出可采集数据，请重新从明亚工作台打开「保单」后再试。'
+        : policyFrame.clicked
+          ? '已进入明亚，正在打开「保单」列表…'
+          : '正在加载明亚「保单」，加载完成后会自动开始采集。';
+      if (job.phase !== phase || job.message !== message) await updateJob(job, {phase, message});
       return;
     }
     if (!status.running && !job.collectorStarted) {
@@ -167,7 +282,8 @@ async function requestCapture(appTabId) {
     appTabId,
     mingyaTabId: null,
     phase: 'opening',
-    message: '正在打开明亚保单页…',
+    message: '正在打开明亚工作台…',
+    policyOpenedAt: null,
     count: 0
   };
   await saveJob(job);

@@ -1,16 +1,20 @@
 (() => {
   'use strict';
   if (window.top !== window) return;
-  const JOB_KEY = 'mingyaAutoCaptureJob';
-  const ping = async () => {
-    const stored = await chrome.storage.session.get(JOB_KEY).catch(() => ({}));
-    const job = stored[JOB_KEY];
-    if (!job || !['waiting_login', 'collecting'].includes(job.phase)) return;
-    await chrome.runtime.sendMessage({type: 'MINGYA_AUTO_TICK'}).catch(() => {});
+  let timer = null;
+  const ping = () => {
+    try {
+      const sent = chrome.runtime.sendMessage({type: 'MINGYA_AUTO_TICK'});
+      if (sent?.catch) sent.catch(() => {});
+    } catch {
+      if (timer) clearInterval(timer);
+      timer = null;
+    }
   };
   const start = () => {
+    try { document.documentElement.dataset.mingyaAuto = '1'; } catch { /* loading */ }
     ping();
-    setInterval(() => { if (!document.hidden) ping(); }, 1000);
+    timer = setInterval(ping, 1000);
     window.addEventListener('focus', ping);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
     chrome.storage.onChanged.addListener((changes, area) => {

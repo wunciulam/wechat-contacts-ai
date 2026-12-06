@@ -27,12 +27,21 @@ module.exports = async (page, context) => {
       document.addEventListener("DOMContentLoaded", start, { once: true });
     else start();
   });
+  const urlArg = process.argv.find((value) => value.startsWith("--url="));
+  const widthArg = process.argv.find((value) => value.startsWith("--width="));
+  const heightArg = process.argv.find((value) => value.startsWith("--height="));
+  const base =
+    urlArg?.slice("--url=".length) ||
+    process.env.AUDIT_MOBILE_BASE_URL ||
+    "http://0.0.0.0:4179";
+  const width = Number(widthArg?.slice("--width=".length)) || 375;
+  const height = Number(heightArg?.slice("--height=".length)) || 812;
   const source = fs
     .readFileSync(path.join(__dirname, "setup.js"), "utf8")
-    .replaceAll("__BASE_URL__", process.env.AUDIT_MOBILE_BASE_URL || "http://0.0.0.0:4179")
+    .replaceAll("__BASE_URL__", base.replace(/\/$/, ""))
     .trim()
     .replace(/;$/, "");
   const setup = Function(`return (${source});`)();
   await setup(page, context);
-  await page.setViewportSize({ width: 375, height: 812 });
+  await page.setViewportSize({ width, height });
 };
