@@ -28,11 +28,11 @@ try {
   const response=await signupResponse;const data=await response.json();
   if(data.user?.id){state.accounts.push({email,id:data.user.id,accessToken:data.access_token,refreshToken:data.refresh_token});save();}
   assert.equal(response.status(),200,'Live browser signup failed');
-  await page.getByRole('button',{name:'打开菜单',exact:true}).waitFor({timeout:20000});
-  await page.getByRole('button',{name:'打开菜单',exact:true}).click();
+  const my=page.getByRole('button',{name:'我的',exact:true});
+  await my.waitFor({timeout:20000});
+  await my.click();
   await page.getByText(email,{exact:true}).waitFor();
-  await page.getByRole('button',{name:'账号设置',exact:true}).click();
-  await page.getByRole('menuitem',{name:'邀请朋友',exact:true}).click();
+  await page.getByRole('button',{name:'邀请朋友',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'邀请朋友',exact:true});
   await dialog.getByText('请联系管理员获取邀请码。',{exact:true}).waitFor();
   assert.equal(await dialog.getByRole('button',{name:'生成邀请码',exact:true}).count(),0);
@@ -40,8 +40,13 @@ try {
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:1304,height:880});
   await page.screenshot({path:out+'/new-account-desktop.png'});
-  await page.getByRole('button',{name:'账号设置',exact:true}).click();
-  await page.getByRole('menuitem',{name:'退出登录',exact:true}).click();
+  if(await page.getByRole('button',{name:'账号设置',exact:true}).isVisible().catch(()=>false)){
+    await page.getByRole('button',{name:'账号设置',exact:true}).click();
+    await page.getByRole('menuitem',{name:'退出登录',exact:true}).click();
+  }else{
+    await page.getByRole('button',{name:'我的',exact:true}).click();
+    await page.getByRole('button',{name:'退出登录',exact:true}).click();
+  }
   await page.getByRole('tab',{name:'登录',exact:true}).waitFor();
   await page.getByRole('tab',{name:'注册',exact:true}).click();
   await page.getByLabel('邀请码',{exact:true}).waitFor();

@@ -40,6 +40,7 @@ try {
   sql(readFileSync(new URL('../../supabase/migrations/20261202072723_invite_share_links.sql', import.meta.url), 'utf8'));
   sql(readFileSync(new URL('../../supabase/migrations/20261202073255_strip_registration_invitation_metadata.sql', import.meta.url), 'utf8'));
   sql(readFileSync(new URL('../../supabase/migrations/20261204154500_invite_code_links.sql', import.meta.url), 'utf8'));
+  sql(readFileSync(new URL('../../supabase/migrations/20261206070022_strip_invite_code_metadata.sql', import.meta.url), 'utf8'));
 
   assert.equal(sql("select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('invite_code_status','create_invite_code','list_invite_codes','activate_invite_code') and p.prosecdef;"), '0');
   assert.equal(sql("select relrowsecurity from pg_class where oid='public.invite_codes'::regclass;"), 't');
@@ -78,6 +79,10 @@ try {
   assert.equal(sql(`select raw_app_meta_data ? 'invite_code' from auth.users where id='${friendId}';`), 'f');
   assert.equal(sql(`select raw_app_meta_data ? 'invite_code_hash' from auth.users where id='${friendId}';`), 't');
   assert.equal(sql(`select raw_user_meta_data ->> 'nickname' from auth.users where id='${friendId}';`), '好友');
+  sql(`update auth.users
+    set raw_user_meta_data = raw_user_meta_data || '{"invite_code":"${code1}"}'::jsonb
+    where id='${friendId}';`);
+  assert.equal(sql(`select raw_user_meta_data ? 'invite_code' from auth.users where id='${friendId}';`), 'f');
   assert.equal(sql(`set role anon; select public.invite_code_status('${code1}');`).split('\n').at(-1), 'used');
   fail(`insert into auth.users(id,email,raw_user_meta_data) values(gen_random_uuid(),'reuse@example.test','{"invite_code":"${code1}"}');`, /已被使用/);
 
