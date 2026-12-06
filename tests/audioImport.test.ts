@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  AUDIO_ACCEPT,
   encodePcmWavSegment,
   formatRecordingDuration,
+  isMovieRecording,
+  isSupportedRecording,
   recordingDateFromName,
   recordingSegmentPlan,
 } from "../services/audioImport.ts";
@@ -19,6 +22,27 @@ test("recording dates come only from explicit filename dates", () => {
   assert.equal(recordingDateFromName("2026-02-31 错误日期.wav"), "");
 });
 
+test("MOV screen recordings are accepted without accepting every video", () => {
+  const recording = new File([new Uint8Array(1)], "腾讯会议 2026-12-05.mov", {
+    type: "video/quicktime",
+  });
+  const unnamedType = new File([new Uint8Array(1)], "会议录屏.mov");
+  const otherVideo = new File([new Uint8Array(1)], "会议录屏.mp4", {
+    type: "video/mp4",
+  });
+  const movieByType = new File([new Uint8Array(1)], "会议录屏", {
+    type: "video/quicktime",
+  });
+  assert.equal(isSupportedRecording(recording), true);
+  assert.equal(isSupportedRecording(unnamedType), true);
+  assert.equal(isSupportedRecording(otherVideo), false);
+  assert.equal(isMovieRecording(recording), true);
+  assert.equal(isMovieRecording(movieByType), true);
+  assert.equal(isMovieRecording(otherVideo), false);
+  assert.match(AUDIO_ACCEPT, /\.mov/);
+  assert.match(AUDIO_ACCEPT, /video\/quicktime/);
+});
+
 test("long recordings split without omitting the final partial segment", () => {
   assert.deepEqual(
     recordingSegmentPlan(125).map((part) => [part.index, part.start, part.end]),
@@ -30,6 +54,13 @@ test("long recordings split without omitting the final partial segment", () => {
   );
   assert.equal(formatRecordingDuration(125), "2:05");
   assert.equal(formatRecordingDuration(3661), "1:01:01");
+});
+
+test("recording plans have no fixed one-hour ceiling", () => {
+  const plan = recordingSegmentPlan(2 * 60 * 60 + 5);
+  assert.equal(plan.length, 121);
+  assert.equal(plan.at(-1)?.start, 7200);
+  assert.equal(plan.at(-1)?.end, 7205);
 });
 
 test("browser conversion emits a standard 16 kHz mono 16-bit PCM WAV", () => {

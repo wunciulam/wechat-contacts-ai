@@ -2,14 +2,28 @@ import { isChatDate } from "./chatAnalysis.ts";
 
 export const AUDIO_SEGMENT_SECONDS = 60;
 export const AUDIO_SAMPLE_RATE = 16000;
-export const MAX_AUDIO_SECONDS = 60 * 60;
 export const MAX_AUDIO_FILE_BYTES = 200 * 1024 * 1024;
-export const AUDIO_ACCEPT = ".mp3,.m4a,.aac,.wav,.ogg,.opus,audio/*";
+export const AUDIO_ACCEPT =
+  ".mp3,.m4a,.aac,.wav,.ogg,.opus,.mov,audio/*,video/quicktime";
+export const RECORDING_TYPE_HINT =
+  "MP3、M4A、AAC、WAV、OGG 录音或 MOV 录屏";
 
 export interface AudioSegmentPlan {
   index: number;
   start: number;
   end: number;
+}
+
+export interface DecodedRecording {
+  duration: number;
+  sampleRate: number;
+  numberOfChannels: number;
+  getChannelData?(channel: number): Float32Array;
+  segmentWav?(
+    startSeconds: number,
+    endSeconds: number,
+  ): Uint8Array | null | Promise<Uint8Array | null>;
+  releaseSegment?(startSeconds: number, endSeconds: number): void;
 }
 
 type AudioBufferLike = {
@@ -19,10 +33,17 @@ type AudioBufferLike = {
   getChannelData(channel: number): Float32Array;
 };
 
+export function isMovieRecording(file: File) {
+  return (
+    /\.mov$/i.test(file.name) || /^video\/quicktime$/i.test(file.type)
+  );
+}
+
 export function isSupportedRecording(file: File) {
   return (
-    /\.(?:mp3|m4a|aac|wav|ogg|opus)$/i.test(file.name) ||
-    /^audio\//i.test(file.type)
+    /\.(?:mp3|m4a|aac|wav|ogg|opus|mov)$/i.test(file.name) ||
+    /^audio\//i.test(file.type) ||
+    /^video\/quicktime$/i.test(file.type)
   );
 }
 
@@ -50,8 +71,6 @@ export function recordingSegmentPlan(
 ) {
   if (!Number.isFinite(durationSeconds) || durationSeconds <= 0)
     throw Error("录音没有可转录的声音。");
-  if (durationSeconds > MAX_AUDIO_SECONDS + 0.5)
-    throw Error("录音超过 1 小时，请先缩短后再导入。");
   const plan: AudioSegmentPlan[] = [];
   for (let start = 0; start < durationSeconds - 0.000001; ) {
     const end = Math.min(durationSeconds, start + maxSeconds);
@@ -117,11 +136,34 @@ export function encodePcmWavSegment(
   return bytes;
 }
 
-export async function decodeRecording(file: File, signal: AbortSignal) {
+export async function encodeRecordingSegment(
+  audio: DecodedRecording,
+  startSeconds: number,
+  endSeconds: number,
+) {
+  const direct = audio.segmentWav
+    ? await audio.segmentWav(startSeconds, endSeconds)
+    : null;
+  if (direct) return direct;
+  if (!audio.getChannelData) throw Error("无法读取这一段录音。");
+  return encodePcmWavSegment(
+    {
+      duration: audio.duration,
+      sampleRate: audio.sampleRate,
+      numberOfChannels: audio.numberOfChannels,
+      getChannelData: (channel) => audio.getChannelData!(channel),
+    },
+    startSeconds,
+    endSeconds,
+  );
+}
+
+async function decodeAudioFile(
+  file: File,
+  signal: AbortSignal,
+): Promise<DecodedRecording> {
   if (file.size > MAX_AUDIO_FILE_BYTES)
     throw Error("录音超过 200MB，请压缩后重试。");
-  if (!isSupportedRecording(file))
-    throw Error("请选择 MP3、M4A、AAC、WAV 或 OGG 录音。");
   if (typeof AudioContext === "undefined")
     throw Error("此浏览器无法处理录音，请改用最新版浏览器。");
   const bytes = await file.arrayBuffer();
@@ -137,19 +179,49 @@ export async function decodeRecording(file: File, signal: AbortSignal) {
     signal.throwIfAborted();
     if (!Number.isFinite(audio.duration) || audio.duration <= 0)
       throw Error("录音没有可转录的声音。");
-    if (audio.duration > MAX_AUDIO_SECONDS + 0.5)
-      throw Error("录音超过 1 小时，请先缩短后再导入。");
     return audio;
   } catch (error) {
     if (
       error instanceof Error &&
-      /录音超过|没有可转录/.test(error.message)
+      /没有可转录/.test(error.message)
     )
       throw error;
-    throw Error("无法读取这段录音，请换成 MP3、M4A、WAV 或 OGG 后重试。");
+    throw Error(`无法读取这段录音，请换成${RECORDING_TYPE_HINT}后重试。`);
   } finally {
     await context.close().catch(() => {});
   }
+}
+
+export async function decodeRecording(
+  file: File,
+  signal: AbortSignal,
+): Promise<DecodedRecording> {
+  if (!isSupportedRecording(file))
+    throw Error(`请选择${RECORDING_TYPE_HINT}。`);
+  if (isMovieRecording(file)) {
+    try {
+      const { extractMovieAudio } = await import("./movieAudio");
+      return await extractMovieAudio(file, signal);
+    } catch (error) {
+      if (signal.aborted) throw error;
+      if (
+        error instanceof Error &&
+        /录屏|音轨|没有可转录/.test(error.message)
+      )
+        throw error;
+      if (file.size <= MAX_AUDIO_FILE_BYTES) {
+        try {
+          return await decodeAudioFile(file, signal);
+        } catch {
+          // Keep the movie-specific failure below.
+        }
+      }
+      throw Error(
+        "无法读取这段录屏，请确认是包含音轨的 MOV 录屏后重试。",
+      );
+    }
+  }
+  return decodeAudioFile(file, signal);
 }
 
 export function bytesToBase64(bytes: Uint8Array) {

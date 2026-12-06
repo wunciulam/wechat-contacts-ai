@@ -176,6 +176,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("recording import, segmentation and neutral summary", "audio-import.js");
   await run("fixture reset", "setup.js");
+  await run("MOV recording import and playback", "audio-mov.js");
+  await run("fixture reset", "setup.js");
   await run("long record fold by overflow", "long-text-fold.js");
   await run("fixture reset", "setup.js");
   await run("contact card record fold", "card-text-fold.js");

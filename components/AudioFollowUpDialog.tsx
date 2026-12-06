@@ -3,13 +3,16 @@ import { AudioLines, FileUp, RotateCcw, X } from "lucide-react";
 import type { ChatMessage, Contact, ProgressRecord } from "../types";
 import {
   AUDIO_ACCEPT,
+  RECORDING_TYPE_HINT,
   bytesToBase64,
   decodeRecording,
-  encodePcmWavSegment,
+  encodeRecordingSegment,
   formatRecordingDuration,
+  isMovieRecording,
   isSupportedRecording,
   recordingDateFromName,
   recordingSegmentPlan,
+  type DecodedRecording,
 } from "../services/audioImport";
 import { transcribeAudioSegment } from "../services/audioTranscriptionClient";
 import { organizeAudioFollowup } from "../services/followupAiClient";
@@ -81,7 +84,7 @@ export default function AudioFollowUpDialog({
     operation = useRef<AbortController | null>(null),
     running = useRef(false),
     segmentsRef = useRef<Segment[]>([]),
-    decodedRef = useRef<{ file: File; audio: AudioBuffer } | null>(null),
+    decodedRef = useRef<{ file: File; audio: DecodedRecording } | null>(null),
     recordId = useRef(""),
     summaryRevision = useRef("");
   segmentsRef.current = segments;
@@ -161,11 +164,11 @@ export default function AudioFollowUpDialog({
     operation.current = controller;
     let activeIndex = 0;
     try {
-      let audio: AudioBuffer;
+      let audio: DecodedRecording;
       if (decodedRef.current?.file === nextFile) {
         audio = decodedRef.current.audio;
       } else {
-        setProgress("正在读取录音…");
+        setProgress("正在读取录音或录屏…");
         audio = await decodeRecording(nextFile, controller.signal);
         decodedRef.current = { file: nextFile, audio };
       }
@@ -192,7 +195,11 @@ export default function AudioFollowUpDialog({
               : item,
           ),
         );
-        const wav = encodePcmWavSegment(audio, part.start, part.end);
+        const wav = await encodeRecordingSegment(
+          audio,
+          part.start,
+          part.end,
+        );
         const result = await transcribeAudioSegment(
           bytesToBase64(wav),
           part.index,
@@ -214,6 +221,7 @@ export default function AudioFollowUpDialog({
             .trim(),
         );
         setReviewed(false);
+        audio.releaseSegment?.(part.start, part.end);
       }
       const complete = segmentsRef.current.every(
         (item) => item.state === "done",
@@ -253,10 +261,10 @@ export default function AudioFollowUpDialog({
   function chooseFile(nextFile?: File) {
     if (!nextFile) return;
     if (!isSupportedRecording(nextFile)) {
-      setError("请选择 MP3、M4A、AAC、WAV 或 OGG 录音。");
+      setError(`请选择${RECORDING_TYPE_HINT}。`);
       return;
     }
-    if (nextFile.size > 200 * 1024 * 1024) {
+    if (!isMovieRecording(nextFile) && nextFile.size > 200 * 1024 * 1024) {
       setError("录音超过 200MB，请压缩后重试。");
       return;
     }
@@ -409,14 +417,14 @@ export default function AudioFollowUpDialog({
         >
           <aside className="chat-sources audio-sources">
             <div className="flex justify-between text-xs text-gray-500">
-              <span>录音文件</span>
+              <span>录音或录屏文件</span>
               <span>{file ? "1 个" : "0 个"}</span>
             </div>
             <input
               ref={upload}
               type="file"
               accept={AUDIO_ACCEPT}
-              aria-label="录音文件"
+              aria-label="录音或录屏文件"
               className="hidden"
               onChange={(event) => {
                 chooseFile(event.target.files?.[0]);
@@ -429,7 +437,7 @@ export default function AudioFollowUpDialog({
                   <AudioLines size={18} aria-hidden="true" />
                   <strong>{file.name}</strong>
                   <IconButton
-                    aria-label="移除录音"
+                    aria-label="移除录音或录屏"
                     onClick={() => {
                       operation.current?.abort();
                       setFile(null);
@@ -476,11 +484,11 @@ export default function AudioFollowUpDialog({
                 )}
               </div>
             ) : (
-              <div className="chat-empty">添加录音</div>
+              <div className="chat-empty">添加录音或录屏</div>
             )}
             <Button onClick={() => upload.current?.click()}>
               <FileUp size={16} />
-              {file ? "更换录音" : "选择录音"}
+              {file ? "更换录音或录屏" : "选择录音或录屏"}
             </Button>
             {step === "summary" && (
               <>
@@ -537,7 +545,7 @@ export default function AudioFollowUpDialog({
                     aria-label="录音原文"
                     rows={12}
                     value={transcript}
-                    placeholder="选择录音后自动转录"
+                    placeholder="选择录音或录屏后自动转录"
                     onChange={(event) => {
                       setTranscript(event.target.value);
                       setReviewed(false);
