@@ -119,12 +119,12 @@ const CategoryRow: React.FC<CategoryRowProps> = ({
               className="w-full"
               autoFocus
             />
-            <div className="flex flex-wrap gap-1.5">
+            <div className="category-color-grid flex flex-wrap gap-1.5">
               {PRESET_COLORS.map(color => (
                 <Button
                   key={color}
                   onClick={() => onEditColorChange(color)}
-                  className={`w-5 h-5 rounded transition-colors ${editColor === color ? 'ring-2 ring-offset-1 ring-gray-900' : ''}`}
+                  className={`category-color-swatch w-5 h-5 rounded transition-colors ${editColor === color ? 'ring-2 ring-offset-1 ring-gray-900' : ''}`}
                   style={{ backgroundColor: color }}
                   title={color} aria-label={`颜色 ${color}`} aria-pressed={editColor===color} variant="plain"
                 />
@@ -135,7 +135,7 @@ const CategoryRow: React.FC<CategoryRowProps> = ({
           <span className="text-sm font-medium text-gray-900">{category.name}</span>
         )}
       </div>
-      <div className={`flex items-center gap-1 transition-opacity ${isEditing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+      <div className={`category-row-actions flex items-center gap-1 transition-opacity ${isEditing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
         {isEditing ? (
           <>
             <IconButton
@@ -250,7 +250,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
     onReorder(arrayMove(categories, oldIndex, newIndex));
   };
 
-  return <WorkspaceDialog title="管理分类" compact onClose={onClose}>
+  return <WorkspaceDialog title="管理分类" compact mobileFullscreen mobileBack bodyClassName="category-manager-body min-h-0 overflow-y-auto p-5" onClose={onClose}>
         <div className="space-y-3">
           <DndContext
             sensors={sensors}
@@ -293,12 +293,12 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
               />
               <div className="space-y-2">
                 <p className="text-xs text-gray-500 font-medium">颜色</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="category-color-grid flex flex-wrap gap-2">
                   {PRESET_COLORS.map(color => (
                     <Button
                       key={color}
                       onClick={() => setNewCategoryColor(color)}
-                      className={`w-6 h-6 rounded-md transition-colors ${newCategoryColor === color ? 'ring-2 ring-offset-2 ring-gray-900' : ''}`}
+                      className={`category-color-swatch w-6 h-6 rounded-md transition-colors ${newCategoryColor === color ? 'ring-2 ring-offset-2 ring-gray-900' : ''}`}
                       style={{ backgroundColor: color }} aria-label={`颜色 ${color}`} aria-pressed={newCategoryColor===color} variant="plain"
                     />
                   ))}

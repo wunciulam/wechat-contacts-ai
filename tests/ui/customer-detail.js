@@ -19,11 +19,23 @@ async (page) => {
     (await detail.locator("table").count())
   )
     throw Error("profile duplicated history/policies");
-  const tag = detail.getByText("成交客户", { exact: true });
+  const tag = detail.locator(".ui-tag", { hasText: "成交客户" }).first();
+  const tagStyle = await tag.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      height: element.getBoundingClientRect().height,
+      fontSize: style.fontSize,
+      borderRadius: style.borderRadius,
+      className: element.className,
+    };
+  });
   if (
-    !((await tag.getAttribute("class")) || "").includes("rounded px-2 py-0.5")
+    !tagStyle.className.includes("ui-tag") ||
+    tagStyle.height !== 20 ||
+    tagStyle.fontSize !== "12px" ||
+    tagStyle.borderRadius !== "4px"
   )
-    throw Error("profile did not reuse Tag");
+    throw Error("profile did not reuse the fixed-height Tag: " + JSON.stringify(tagStyle));
   await page.screenshot({timeout:30000,
     animations: "disabled",
     path: "output/ui-regression/customer-profile-desktop.png",
@@ -53,17 +65,25 @@ async (page) => {
   });
   await detail.getByRole('button',{name:'录入保单',exact:true}).click();const manual=page.getByRole('dialog',{name:'录入新保单',exact:true});if(await manual.getByLabel(/^投保人/).innerText()!=='示例客户')throw Error('customer policy entry did not preselect applicant');await page.keyboard.press('Escape');await manual.waitFor({state:'hidden'});
   await page.setViewportSize({ width: 390, height: 844 });
-  const scrolling = table.locator("..");
-  await scrolling.evaluate((e) => (e.scrollLeft = e.scrollWidth));
+  const scrolling = detail.locator(".policy-mobile-cards");
   const metrics = await scrolling.evaluate((e) => ({
     width: e.clientWidth,
     total: e.scrollWidth,
-    scroll: e.scrollLeft,
+    cards: e.querySelectorAll(".policy-mobile-card").length,
+    desktopTable: getComputedStyle(
+      document.querySelector(".policy-mobile-table-wrap"),
+    ).display,
   }));
-  if (metrics.total <= metrics.width || metrics.scroll === 0)
-    throw Error("mobile policy cannot scroll");
-  const action = await table
-    .getByRole("button", { name: "详情", exact: true })
+  if (
+    metrics.total > metrics.width + 1 ||
+    metrics.cards !== 3 ||
+    metrics.desktopTable !== "none"
+  )
+    throw Error("mobile policy did not become cards");
+  const action = await scrolling
+    .locator(".policy-mobile-card")
+    .first()
+    .getByRole("button", { name: "查看详情", exact: true })
     .first()
     .boundingBox();
   if (!action || action.x < 0 || action.x + action.width > 390)

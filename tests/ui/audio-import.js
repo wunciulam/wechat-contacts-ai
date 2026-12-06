@@ -77,6 +77,35 @@ async (page) => {
   await customer.getByRole("tab", { name: "跟进", exact: true }).click();
   await customer.getByRole("button", { name: "导入录音", exact: true }).click();
   await dialog.waitFor();
+  await page.setViewportSize({ width: 375, height: 812 });
+  const mobileUpload = dialog.getByRole("button", {
+    name: "选择录音",
+    exact: true,
+  });
+  await mobileUpload.waitFor();
+  const mobileUploadBox = await mobileUpload.boundingBox();
+  const audioSources = await dialog.locator(".audio-sources").evaluate((el) => ({
+    overflowY: getComputedStyle(el).overflowY,
+    clientHeight: el.clientHeight,
+    scrollHeight: el.scrollHeight,
+  }));
+  if (
+    !mobileUploadBox ||
+    mobileUploadBox.y < 0 ||
+    mobileUploadBox.y + mobileUploadBox.height > 812 ||
+    mobileUploadBox.height < 44
+  )
+    throw Error("mobile audio upload action is not initially reachable");
+  if (
+    audioSources.overflowY !== "visible" ||
+    audioSources.scrollHeight > audioSources.clientHeight + 1
+  )
+    throw Error("mobile audio upload uses a nested scroll area");
+  await page.screenshot({
+    timeout: 30000,
+    path: "output/ui-regression/audio-upload-mobile-empty.png",
+  });
+  await page.setViewportSize({ width: 1304, height: 880 });
   await dialog.locator('input[type="file"]').setInputFiles({
     name: "2026-11-20-电话录音.wav",
     mimeType: "audio/wav",
@@ -92,6 +121,24 @@ async (page) => {
     )
   )
     throw Error("completed audio segment was lost after a later failure");
+  await page.setViewportSize({ width: 375, height: 812 });
+  const replaceAudio = dialog.getByRole("button", {
+    name: "更换录音",
+    exact: true,
+  });
+  await replaceAudio.waitFor();
+  const replaceAudioBox = await replaceAudio.boundingBox();
+  if (
+    !replaceAudioBox ||
+    replaceAudioBox.y < 0 ||
+    replaceAudioBox.y + replaceAudioBox.height > 812
+  )
+    throw Error("mobile audio replacement action was pushed out of view");
+  await page.screenshot({
+    timeout: 30000,
+    path: "output/ui-regression/audio-upload-mobile-file.png",
+  });
+  await page.setViewportSize({ width: 1304, height: 880 });
   await page.screenshot({
     timeout: 30000,
     path: "output/ui-regression/audio-retry-desktop.png",

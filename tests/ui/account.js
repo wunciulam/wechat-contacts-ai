@@ -109,11 +109,13 @@ async (page) => {
   if (!(await page.getByLabel("密码", { exact: true }).evaluate(el => el === document.activeElement)))
     throw Error("登录表单键盘顺序错误");
 
-  // 没有分享链接时不能提交注册，不再出现邀请码输入。
+  // 普通入口可以注册，但必须填写邀请码。
   await page.getByRole("tab", { name: "注册" }).click();
-  await page.getByText("请通过好友分享的邀请链接注册。").waitFor();
-  if (await page.getByLabel("邀请码").count() || await page.getByRole("button", { name: "注册", exact: true }).count())
-    throw Error("无链接时仍可注册或仍要求邀请码");
+  await page.getByLabel("邀请码", { exact: true }).waitFor();
+  if (!(await page.getByRole("button", { name: "注册", exact: true }).isVisible()))
+    throw Error("普通注册入口不可用");
+  if ((await page.getByLabel("邀请码", { exact: true }).getAttribute("required")) === null)
+    throw Error("注册页没有强制要求邀请码");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "output/ui-regression/register-mobile.png" });
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error("注册页横向溢出");

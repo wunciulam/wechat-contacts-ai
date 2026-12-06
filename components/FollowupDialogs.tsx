@@ -84,6 +84,8 @@ export function FollowupResultDialog({
       subtitle={task ? "完成跟进" : "写跟进"}
       accessibleTitle={task ? "记录跟进结果" : "写跟进"}
       compact
+      mobileFullscreen
+      mobileBack
       onClose={close}
       closeDisabled={busy}
     >
@@ -227,6 +229,8 @@ export function FollowupScheduleDialog({
       subtitle="安排跟进"
       accessibleTitle="安排跟进"
       compact
+      mobileFullscreen
+      mobileBack
       onClose={() => {
         if (
           !busy &&
@@ -297,6 +301,8 @@ export function FollowupRulesDialog({
       title="提醒规则"
       subtitle="可调整的初始参数"
       compact
+      mobileFullscreen
+      mobileBack
       onClose={() => {
         if (!busy) onClose();
       }}

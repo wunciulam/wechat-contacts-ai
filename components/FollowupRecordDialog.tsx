@@ -83,6 +83,8 @@ export default function FollowupRecordDialog({
     <WorkspaceDialog
       title={deletingTask?"删除待办":mode === "edit" ? "编辑跟进记录" : "删除跟进记录"}
       compact
+      mobileFullscreen={mode === "edit" || Boolean(deletingTask)}
+      mobileBack={mode === "edit" || Boolean(deletingTask)}
       onClose={close}
       closeDisabled={busy}
     >

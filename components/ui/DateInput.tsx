@@ -1,6 +1,6 @@
 import React from "react";
+import * as Popover from "@radix-ui/react-popover";
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
-import { useControlPopover } from "./useControlPopover";
 const iso = (d: Date) =>
   `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 const parse = (s: string) =>
@@ -54,7 +54,6 @@ const DateInput = React.forwardRef<
   const input = React.useRef<HTMLInputElement>(null),
     trigger = React.useRef<HTMLButtonElement>(null),
     anchor = React.useRef<HTMLSpanElement>(null),
-    panel = React.useRef<HTMLDivElement>(null),
     calendarId = React.useId();
   React.useImperativeHandle(forwarded, () => input.current!);
   const current = String(value ?? local),
@@ -68,16 +67,6 @@ const DateInput = React.forwardRef<
       valid ? "" : "请输入有效日期，如2026-11-23",
     );
   }, [valid]);
-  useControlPopover(
-    open,
-    () => {
-      setOpen(false);
-      setMonthView(false);
-    },
-    anchor,
-    panel,
-    304,
-  );
   const emit = (next: string) => {
     const el = input.current;
     if (!el) return;
@@ -111,6 +100,11 @@ const DateInput = React.forwardRef<
     emit(date);
   };
   const keydown = (e: React.KeyboardEvent<HTMLButtonElement>, date: string) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      choose(active);
+      return;
+    }
     const delta =
       e.key === "ArrowLeft"
         ? -1
@@ -165,20 +159,29 @@ const DateInput = React.forwardRef<
   }, [id, props["aria-label"]]);
   React.useLayoutEffect(() => {
     if (open && !monthView)
-      panel.current
+      document
+        .getElementById(calendarId)
         ?.querySelector<HTMLButtonElement>(`[data-date="${active}"]`)
         ?.focus();
-  }, [open, monthView, active]);
+  }, [open, monthView, active, calendarId]);
 
   const label = fieldLabel;
   return (
-    <span className={`ui-date-field ${className}`}>
-      <span
-        ref={anchor}
-        className="ui-date-control"
-        data-disabled={disabled || undefined}
-        data-icon-only={iconOnly || undefined}
-      >
+    <Popover.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setMonthView(false);
+      }}
+    >
+      <span className={`ui-date-field ${className}`}>
+      <Popover.Anchor asChild>
+        <span
+          ref={anchor}
+          className="ui-date-control"
+          data-disabled={disabled || undefined}
+          data-icon-only={iconOnly || undefined}
+        >
         <input
           {...props}
           type="text"
@@ -230,22 +233,43 @@ const DateInput = React.forwardRef<
         >
           <Calendar size={18} aria-hidden="true" />
         </button>
-      </span>
+        </span>
+      </Popover.Anchor>
       {!valid && touched && (
         <span id={`${calendarId}-error`} className="ui-field-error">
           请输入有效日期，如2026-11-23
         </span>
       )}
-      {open && (
-        <div
-          popover="auto"
-          data-ui-popover
-          ref={panel}
-          id={calendarId}
-          className="ui-popover ui-calendar"
-          role="dialog"
-          aria-label="选择日期"
-        >
+      <Popover.Portal
+        container={
+          (anchor.current?.closest("dialog[open]") as HTMLElement | null) ??
+          undefined
+        }
+      >
+        {open && <Popover.Content
+            data-ui-popover
+            id={calendarId}
+            className="ui-popover ui-calendar"
+            role="dialog"
+            aria-label="选择日期"
+            side="bottom"
+            align="start"
+            sideOffset={6}
+            collisionPadding={16}
+            style={{ width: 304 }}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              (
+                event.currentTarget as HTMLElement
+              )
+                .querySelector<HTMLButtonElement>(`[data-date="${active}"]`)
+                ?.focus();
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              (iconOnly ? trigger.current : input.current)?.focus();
+            }}
+          >
           <div className="ui-calendar-header">
             <button
               type="button"
@@ -364,9 +388,10 @@ const DateInput = React.forwardRef<
               今天
             </button>
           </div>}
-        </div>
-      )}
-    </span>
+        </Popover.Content>}
+      </Popover.Portal>
+      </span>
+    </Popover.Root>
   );
 });
 export default DateInput;

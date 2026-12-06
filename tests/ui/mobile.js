@@ -4,7 +4,7 @@ async (page) => {
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.keyboard.press("Escape");
-  await page.getByRole("button",{name:"打开菜单",exact:true}).click();
+  await page.getByRole("button",{name:"筛选与添加",exact:true}).click();
   await page.getByRole("button",{name:/添加 \/ 导入/}).click();
   await page.getByRole("dialog",{name:"添加 / 导入",exact:true}).getByRole("button",{name:"手动录入",exact:true}).click();
   const d = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
@@ -62,7 +62,7 @@ async (page) => {
     path: "output/ui-regression/contact-mobile-scroll.png",
   });
   await d.getByRole("button", { name: "取消", exact: true }).click();
-  const menu = page.getByRole("button", { name: "打开菜单", exact: true });
+  const menu = page.getByRole("button", { name: "筛选与添加", exact: true });
   await menu.click();
   const drawer = page.getByRole("dialog", { name: "工作区导航", exact: true });
   await drawer.waitFor();

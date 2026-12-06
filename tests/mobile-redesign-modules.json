@@ -1,0 +1,117 @@
+{
+  "baseUrl": "http://127.0.0.1:4174",
+  "modules": [
+    {
+      "name": "contacts",
+      "path": "/?view=contacts",
+      "ready": ".contact-card",
+      "actions": [{ "type": "wait", "ms": 400 }]
+    },
+    {
+      "name": "customer-followup",
+      "path": "/?view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": ".contact-card h3" },
+        { "type": "waitFor", "selector": "dialog[aria-label='示例客户的客户详情']" },
+        {
+          "type": "click",
+          "selector": "dialog[aria-label='示例客户的客户详情'] .customer-detail-tabs [role=tab]:nth-child(1)"
+        }
+      ]
+    },
+    {
+      "name": "customer-profile",
+      "path": "/?view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": ".contact-card h3" },
+        { "type": "waitFor", "selector": "dialog[aria-label='示例客户的客户详情']" }
+      ]
+    },
+    {
+      "name": "customer-policies",
+      "path": "/?view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": ".contact-card h3" },
+        { "type": "waitFor", "selector": "dialog[aria-label='示例客户的客户详情']" },
+        {
+          "type": "click",
+          "selector": "dialog[aria-label='示例客户的客户详情'] .customer-detail-tabs [role=tab]:nth-child(3)"
+        }
+      ]
+    },
+    {
+      "name": "workbench",
+      "path": "/?view=followups",
+      "ready": ".followup-stats",
+      "actions": [{ "type": "wait", "ms": 400 }]
+    },
+    {
+      "name": "workbench-categories",
+      "path": "/?view=followups",
+      "ready": ".followup-stats",
+      "actions": [
+        {
+          "type": "click",
+          "selector": ".followup-tabs [role=tab]:nth-child(2)"
+        },
+        { "type": "waitFor", "selector": "button:has-text('管理分类')" }
+      ]
+    },
+    {
+      "name": "manual-policy",
+      "path": "/?view=policies",
+      "ready": ".policy-dashboard-page-header",
+      "actions": [
+        { "type": "click", "selector": ".mobile-header-policy-add" },
+        { "type": "waitFor", "selector": "dialog:has(h2:text-is('录入新保单'))" }
+      ]
+    },
+    {
+      "name": "account",
+      "path": "/?view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": "button:visible:has-text('我的')" },
+        { "type": "waitFor", "selector": ".mobile-account-page" }
+      ]
+    },
+    {
+      "name": "invite",
+      "path": "/?view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": "button:visible:has-text('我的')" },
+        { "type": "waitFor", "selector": ".mobile-account-page" },
+        { "type": "click", "selector": "button:visible:has-text('邀请朋友')" },
+        { "type": "waitFor", "selector": "dialog:has(h2:text-is('邀请朋友'))" },
+        {
+          "type": "click",
+          "selector": "dialog:has(h2:text-is('邀请朋友')) .workspace-dialog-footer .btn-primary"
+        },
+        {
+          "type": "waitFor",
+          "selector": "dialog:has(h2:text-is('邀请朋友')) input[readonly]"
+        }
+      ]
+    },
+    {
+      "name": "invite-history",
+      "path": "/?view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": "button:visible:has-text('我的')" },
+        { "type": "waitFor", "selector": ".mobile-account-page" },
+        { "type": "click", "selector": "button:visible:has-text('邀请朋友')" },
+        { "type": "waitFor", "selector": "dialog:has(h2:text-is('邀请朋友'))" },
+        { "type": "click", "selector": "button:visible:has-text('历史记录')" },
+        {
+          "type": "waitFor",
+          "selector": "dialog:has(h2:text-is('邀请朋友')) li"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 /**
- * 账号服务：注册、登录、邀请链接激活、登出、改密、重置密码与数据空间绑定。
+ * 账号服务：注册、登录、邀请码激活、登出、改密、重置密码与数据空间绑定。
  */
 import { supabase } from "./supabaseService";
 import { authErrorText } from "./authErrorText";
@@ -9,7 +9,18 @@ import {
   setCurrentSpace,
 } from "./appSpace";
 
-import { buildInviteLink, captureInviteLink, clearInviteLink, getPendingInviteToken, isInviteToken, REGISTRATION_URL } from "./inviteLinks";
+import {
+  buildInviteLink,
+  captureInviteCode,
+  clearInviteCode,
+  normalizeInviteCode,
+  REGISTRATION_URL,
+} from "./inviteLinks";
+import {
+  createPreviewInviteCode,
+  getPreviewInviteRecords,
+  isPreviewDataMode,
+} from "./previewData";
 
 export type AuthStatus =
   | "loading"
@@ -21,6 +32,20 @@ export type AuthStatus =
 export interface AuthState {
   status: AuthStatus;
   email: string;
+}
+
+export type InviteCodeStatus = "available" | "used" | "invalid";
+
+export interface InviteCodeRecord {
+  code: string;
+  createdAt: string;
+  usedAt: string | null;
+  usedEmail: string | null;
+}
+
+export interface CreatedInvite {
+  code: string;
+  link: string;
 }
 
 const LAST_USER_KEY = "auth_last_user_id";
@@ -126,7 +151,7 @@ const readBoundSpace = async (userId: string): Promise<string | null> => {
   }
 };
 
-/** 登录后绑定数据空间；已绑定直接复用，未绑定则要求邀请链接 */
+/** 登录后绑定数据空间；已绑定直接复用，未绑定则要求邀请码 */
 const activateSession = async (session: {
   user: { id: string; email?: string };
 }): Promise<AuthState> => {
@@ -156,7 +181,7 @@ const activateSession = async (session: {
 };
 
 export const bootstrap = async (): Promise<AuthState> => {
-  captureInviteLink();
+  captureInviteCode();
   removeLocal("pending_invite_code");
   if (import.meta.env.VITE_AUTH_BYPASS === "1") {
     const appId = import.meta.env.VITE_APP_ID || "followup-workbench-local";
@@ -192,46 +217,53 @@ export const signIn = async (
   return activateSession(data.session);
 };
 
-export const validateInviteLink = async (token: string): Promise<boolean> => {
-  if (!isInviteToken(token)) return false;
-  const { data, error } = await supabase.rpc("validate_invite_link", { p_token: token });
-  if (error) throw new Error("邀请链接暂时无法验证，请重试。");
-  return data === true;
+export const validateInviteCode = async (
+  code: string,
+): Promise<InviteCodeStatus> => {
+  const normalized = normalizeInviteCode(code);
+  if (!normalized) return "invalid";
+  const { data, error } = await supabase.rpc("invite_code_status", {
+    p_code: normalized,
+  });
+  if (error) throw new Error("邀请码暂时无法验证，请重试。");
+  return data === "available" || data === "used" ? data : "invalid";
 };
 
 export const signUp = async (
   email: string,
   password: string,
+  inviteCode: string,
 ): Promise<AuthState> => {
   if (!EMAIL_PATTERN.test(email.trim())) throw new Error("邮箱格式不正确。");
   if (password.length < 6) throw new Error("密码至少需要 6 位。");
-  const token = getPendingInviteToken();
-  if (!token) throw new Error("请通过好友分享的邀请链接注册。");
-  if (!await validateInviteLink(token)) throw new Error("邀请链接已失效，请向好友获取新链接。");
+  const code = normalizeInviteCode(inviteCode);
+  if (!code) throw new Error("请输入邀请码。");
   const { data, error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
-    options: { data: { invite_token: token }, emailRedirectTo: REGISTRATION_URL },
+    options: { data: { invite_code: code }, emailRedirectTo: REGISTRATION_URL },
   });
   if (error) throw new Error(authErrorText(error));
   // The database provisions the space at signup, including email-confirmation flows.
   // Confirmation on another device never depends on a code in this browser.
-  clearInviteLink();
+  clearInviteCode();
   if (!data.session) return { status: "signedOut", email: email.trim() };
   return activateSession(data.session);
 };
 
-/** Continue an older, unbound account using a link, or retry its server-side binding. */
-export const claimWithInviteLink = async (): Promise<AuthState> => {
+/** Continue an older, unbound account using a code, or retry its server-side binding. */
+export const claimWithInviteCode = async (
+  inviteCode: string,
+): Promise<AuthState> => {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return { status: "signedOut", email: "" };
-  const token = getPendingInviteToken();
-  const result = token
-    ? await supabase.rpc("activate_invite_link", { p_token: token })
+  const code = normalizeInviteCode(inviteCode);
+  const result = code
+    ? await supabase.rpc("activate_invite_code", { p_code: code })
     : await supabase.rpc("ensure_user_space", { p_code: null });
   if (result.error) throw new Error(authErrorText(result.error));
   setCurrentSpace(data.session.user.id, String(result.data));
-  clearInviteLink();
+  clearInviteCode();
   writeLocal(LAST_USER_KEY, data.session.user.id);
   return { status: "signedIn", email: data.session.user.email || "" };
 };
@@ -278,20 +310,43 @@ export const changePassword = async (
 };
 
 export const canInviteFriends = async (): Promise<boolean> => {
+  if (isPreviewDataMode()) return true;
   const { data, error } = await supabase.rpc("can_invite_friends");
   if (error) throw new Error(authErrorText(error));
   return data === true;
 };
 
-export const createInviteLink = async (): Promise<string> => {
-  const { data, error } = await supabase.rpc("create_invite_link");
+export const createInvite = async (): Promise<CreatedInvite> => {
+  if (isPreviewDataMode()) {
+    const code = createPreviewInviteCode();
+    return { code, link: buildInviteLink(code) };
+  }
+  const { data, error } = await supabase.rpc("create_invite_code");
   if (error) throw new Error(authErrorText(error));
-  return buildInviteLink(String(data));
+  const code = normalizeInviteCode(String(data));
+  return { code, link: buildInviteLink(code) };
+};
+
+export const listInviteCodes = async (): Promise<InviteCodeRecord[]> => {
+  if (isPreviewDataMode()) return getPreviewInviteRecords();
+  const { data, error } = await supabase.rpc("list_invite_codes");
+  if (error) throw new Error(authErrorText(error));
+  return (data || []).map((row: {
+    code: string;
+    created_at: string;
+    used_at: string | null;
+    used_email: string | null;
+  }) => ({
+    code: row.code,
+    createdAt: row.created_at,
+    usedAt: row.used_at,
+    usedEmail: row.used_email,
+  }));
 };
 
 export const signOut = async (): Promise<void> => {
   resetCurrentSpace();
-  clearInviteLink();
+  clearInviteCode();
   await supabase.auth.signOut();
 };
 

@@ -346,9 +346,17 @@ export default function ChatFollowUpDialog({
           <aside className="chat-sources">
             {step === "review" ? (
               <>
-                <div className="flex justify-between text-xs text-gray-500">
+                <div className="import-source-heading text-xs text-gray-500">
                   <span>原始截图</span>
-                  <span>{files.length} / {MAX_CHAT_IMAGES} 张</span>
+                  <span className="import-source-count">{files.length} / {MAX_CHAT_IMAGES} 张</span>
+                  <Button
+                    variant={files.length ? "secondary" : "primary"}
+                    className="import-source-add-mobile"
+                    onClick={() => upload.current?.click()}
+                  >
+                    <ImagePlus size={16} />
+                    添加截图
+                  </Button>
                 </div>
                 <input
                   ref={upload}
@@ -417,12 +425,15 @@ export default function ChatFollowUpDialog({
                     {fileErrors.has(file)&&<div className="mt-2 text-xs"><p role="alert" className="text-danger-600">{fileErrors.get(file)}</p><Button variant="text" onClick={()=>void recognize(files,file)}>重试这张</Button></div>}
                   </div>
                 ))}
-                <Button onClick={() => upload.current?.click()}>
+                <Button
+                  className="import-source-add-desktop"
+                  onClick={() => upload.current?.click()}
+                >
                   <ImagePlus size={16} />
                   添加截图
                 </Button>
                 {files.length > 0 && (
-                  <Button onClick={() => {if(messages.length&&!window.confirm("重新识别会替换已校对内容，继续？"))return;visionCache.current.clear();void recognize(files);}}>重新识别</Button>
+                  <Button className="chat-reimport-action" onClick={() => {if(messages.length&&!window.confirm("重新识别会替换已校对内容，继续？"))return;visionCache.current.clear();void recognize(files);}}>重新识别</Button>
                 )}
               </>
             ) : (
@@ -452,7 +463,7 @@ export default function ChatFollowUpDialog({
             {step === "review" ? (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <label className="flex items-center gap-2 text-sm">
+                  <label className="chat-select-all flex items-center gap-2 text-sm">
                     <input
                       type="checkbox"
                       checked={

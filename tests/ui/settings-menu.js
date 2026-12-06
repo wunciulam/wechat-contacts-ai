@@ -23,12 +23,23 @@ async (page) => {
   assert(await page.getByRole('menuitem',{name:'退出登录'}).evaluate(e=>e===document.activeElement),'End 应聚焦末项');
   await page.screenshot({path:'output/ui-regression/settings-desktop-menu.png'});
   await page.keyboard.press('Escape');
-  assert(await settings.evaluate(e=>e===document.activeElement),'Escape 应返回设置');
+  assert(
+    await settings.evaluate(e=>e===document.activeElement),
+    'Escape 应返回设置: ' +
+      JSON.stringify(
+        await page.evaluate(() => ({
+          tag: document.activeElement?.tagName,
+          label: document.activeElement?.getAttribute("aria-label"),
+          className: document.activeElement?.className,
+          body: document.activeElement === document.body,
+        })),
+      ),
+  );
   await settings.click();
   await page.getByRole('menuitem',{name:'修改个人信息'}).click();
   let profile = page.getByRole('dialog',{name:'修改个人信息',exact:true});
   await profile.waitFor();
-  assert(!await page.getByRole('menu').count() && !await profile.getByRole('button',{name:'复制邀请链接'}).count() && reads===0,'个人信息不能混入邀请');
+  assert(!await page.getByRole('menu').count() && !await profile.getByRole('button',{name:'生成邀请码'}).count() && reads===0,'个人信息不能混入邀请');
   await profile.getByLabel('当前密码').fill('wrong-password');
   await profile.getByLabel('新密码',{exact:true}).fill('new-password');
   await profile.getByLabel('确认新密码').fill('new-password');
@@ -47,7 +58,7 @@ async (page) => {
   await settings.click();
   await page.getByRole('menuitem',{name:'邀请朋友'}).click();
   let invite = page.getByRole('dialog',{name:'邀请朋友',exact:true});
-  await invite.getByRole('button',{name:'复制邀请链接'}).waitFor();
+  await invite.getByRole('button',{name:'生成邀请码',exact:true}).waitFor();
   assert(!await invite.getByLabel('当前密码').count(),'邀请中不能出现密码');
   await invite.locator('[data-dialog-body]').evaluate(e=>e.scrollTop=e.scrollHeight);
   await page.screenshot({path:'output/ui-regression/settings-desktop-invite-scroll.png'});
@@ -58,15 +69,20 @@ async (page) => {
   await invite.getByRole('alert').waitFor();
   failRead = false;
   await invite.getByRole('button',{name:'重试',exact:true}).click();
-  await invite.getByRole('button',{name:'复制邀请链接'}).waitFor();
+  await invite.getByRole('button',{name:'生成邀请码',exact:true}).waitFor();
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:390,height:844});
-  await page.getByRole('button',{name:'打开菜单',exact:true}).click();
-  await settings.click();
+  const my = page.getByRole('button',{name:'我的',exact:true});
+  const account = page.locator('.mobile-account-page');
+  await my.click();
+  await account.waitFor();
   await page.screenshot({path:'output/ui-regression/settings-mobile-menu.png'});
-  const box = await menu.boundingBox();
-  assert(box.x>=16 && box.x+box.width<=374 && box.y>=16 && box.y+box.height<=828,'手机菜单应在可视范围');
-  await page.getByRole('menuitem',{name:'修改个人信息'}).click();
+  const box = await account.boundingBox();
+  assert(box.x===0 && box.width===390 && box.y>=55,'手机账号页应停留在应用内容区');
+  assert(await page.locator('.mobile-bottom-nav').isVisible(),'手机账号页应保留底部导航');
+  assert(!await page.getByRole('dialog',{name:'我的',exact:true}).count(),'手机账号页不应再打开全屏弹窗');
+  assert(!await page.locator('.mobile-app-header button[aria-label="返回"]:visible').count(),'手机账号页不应出现返回按钮');
+  await account.getByRole('button',{name:'修改个人信息',exact:true}).click();
   await profile.waitFor();
   assert(await page.getByRole('dialog').count()===1,'手机应关闭导航再打开表单');
   await profile.getByLabel('当前密码').fill('wrong');
@@ -79,18 +95,18 @@ async (page) => {
   assert(await profile.getByRole('button',{name:'保存新密码'}).isVisible(),'手机保存按钮应可达');
   for (const name of ['当前密码','新密码','确认新密码']) await profile.getByLabel(name,{exact:true}).fill('');
   await page.keyboard.press('Escape');
-  await page.getByRole('button',{name:'打开菜单',exact:true}).click();
-  await settings.click(); await page.getByRole('menuitem',{name:'邀请朋友'}).click();
-  await invite.getByRole('button',{name:'复制邀请链接'}).waitFor();
+  await account.waitFor();
+  await account.getByRole('button',{name:'邀请朋友',exact:true}).click();
+  await invite.getByRole('button',{name:'生成邀请码',exact:true}).waitFor();
   await invite.locator('[data-dialog-body]').evaluate(e=>e.scrollTop=e.scrollHeight);
   await page.screenshot({path:'output/ui-regression/settings-mobile-invite-scroll.png'});
   assert(!await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),'手机不能整页横向溢出');
   await page.keyboard.press('Escape');
   forbidden=true;
-  await page.getByRole('button',{name:'打开菜单',exact:true}).click();
-  await settings.click(); await page.getByRole('menuitem',{name:'邀请朋友'}).click();
-  await invite.getByText('请联系管理员获取邀请链接。').waitFor();
-  assert(!await invite.getByRole('button',{name:'复制邀请链接'}).count(),'非管理员不能生成邀请');
+  await account.waitFor();
+  await account.getByRole('button',{name:'邀请朋友',exact:true}).click();
+  await invite.getByText('请联系管理员获取邀请码。').waitFor();
+  assert(!await invite.getByRole('button',{name:'生成邀请码',exact:true}).count(),'非管理员不能生成邀请');
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:1304,height:880});
   return {errors, lazyInvite:true, separateDialogs:true, keyboard:true, failureRetention:true, mobile:true, inviteRetry:true, nonAdmin:true};

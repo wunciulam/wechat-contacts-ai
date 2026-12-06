@@ -1,7 +1,7 @@
 import { SearchInput } from "./Input";
 import React from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { useControlPopover } from "./useControlPopover";
+import * as Popover from "@radix-ui/react-popover";
 
 type Props = Omit<
   React.SelectHTMLAttributes<HTMLSelectElement>,
@@ -65,7 +65,6 @@ export default function Select({
     [open, setOpen] = React.useState(false),
     [active, setActive] = React.useState(0);
   const trigger = React.useRef<HTMLButtonElement>(null),
-    panel = React.useRef<HTMLDivElement>(null),
     listId = React.useId();
   const current = allOptions.find((x) => x.value === selected);
   const label =
@@ -73,21 +72,19 @@ export default function Select({
     trigger.current?.labels?.[0]?.textContent?.replace(/\*/g, "").trim() ||
     name ||
     "选项";
-  useControlPopover(open, () => setOpen(false), trigger, panel);
   React.useEffect(() => {
-    if (open)
-      panel.current
-        ?.querySelector<HTMLElement>('[data-active="true"]')
-        ?.scrollIntoView({ block: "nearest" });
-  }, [active, open]);
-  React.useEffect(() => {
-    if (open && searchable) {
-      const frame = requestAnimationFrame(() =>
-        panel.current?.querySelector<HTMLInputElement>("input")?.focus(),
-      );
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [open, searchable]);
+    if (!open) return;
+    const frame = requestAnimationFrame(() => {
+      const target = searchable
+        ? document
+            .getElementById(`${listId}-panel`)
+            ?.querySelector<HTMLInputElement>(".ui-select-search input")
+        : document.getElementById(`${listId}-${active}`);
+      target?.focus();
+      target?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active, listId, open, searchable]);
   React.useEffect(() => {
     if (openRequest && !disabled) {
       setQuery("");
@@ -108,6 +105,10 @@ export default function Select({
       n = (n + step + options.length) % options.length;
       if (!options[n].disabled) {
         setActive(n);
+        if (!searchable)
+          requestAnimationFrame(() =>
+            document.getElementById(`${listId}-${n}`)?.focus(),
+          );
         return;
       }
     }
@@ -135,14 +136,25 @@ export default function Select({
       if (e.key === "ArrowDown" || e.key === "ArrowUp")
         move(e.key === "ArrowDown" ? 1 : -1);
       else if (e.key === "Home")
-        setActive(
-          Math.max(
+        {
+          const index = Math.max(
             0,
             options.findIndex((x) => !x.disabled),
-          ),
-        );
-      else if (e.key === "End")
-        setActive(options.map((x) => !x.disabled).lastIndexOf(true));
+          );
+          setActive(index);
+          if (!searchable)
+            requestAnimationFrame(() =>
+              document.getElementById(`${listId}-${index}`)?.focus(),
+            );
+        }
+      else if (e.key === "End") {
+        const index = options.map((x) => !x.disabled).lastIndexOf(true);
+        setActive(index);
+        if (!searchable)
+          requestAnimationFrame(() =>
+            document.getElementById(`${listId}-${index}`)?.focus(),
+          );
+      }
       else if (options.length) choose(active);
       else if (onCreate && query.trim()) {
         onCreate(query.trim());
@@ -160,122 +172,150 @@ export default function Select({
   return (
     <div className={`ui-select ${className}`}>
       <input type="hidden" name={name} value={selected} />
-      <button
-        type="button"
-        id={id}
-        ref={trigger}
-        role="combobox"
-        aria-label={props["aria-label"]}
-        aria-labelledby={props["aria-labelledby"]}
-        aria-describedby={props["aria-describedby"]}
-        aria-invalid={props["aria-invalid"]}
-        aria-required={required}
-        aria-haspopup="listbox"
-        aria-controls={listId}
-        aria-expanded={open}
-        aria-activedescendant={
-          open && options.length ? `${listId}-${active}` : undefined
-        }
-        disabled={disabled}
-        className="input ui-select-trigger"
-        onKeyDown={keydown}
-        onClick={() => {
-          setActive(
-            Math.max(
-              0,
-              allOptions.findIndex((x) => x.value === selected),
-            ),
-          );
-          setQuery("");
-          setOpen(!open);
+      <Popover.Root
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (next) {
+            setQuery("");
+            setActive(
+              Math.max(
+                0,
+                allOptions.findIndex((x) => x.value === selected),
+              ),
+            );
+          } else {
+            queueMicrotask(() => {
+              if (trigger.current?.isConnected) trigger.current.focus();
+            });
+          }
         }}
       >
-        <span>{current?.label ?? (selected || placeholder || "")}</span>
-        <ChevronDown size={16} aria-hidden="true" />
-      </button>
-      {open && (
-        <div
-          popover="auto"
-          data-ui-popover
-          ref={panel}
-          role={searchable ? undefined : "listbox"}
-          id={searchable ? `${listId}-panel` : listId}
-          aria-label={searchable ? undefined : `${label}选项`}
-          className="ui-popover ui-select-options"
-          onKeyDown={keydown}
-        >
-          {searchable && (
-            <div className="ui-select-search">
-              <SearchInput
-                autoFocus
-                placeholder="搜索联系人…"
-                aria-label="搜索选项"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setActive(0);
-                }}
-                aria-controls={listId}
-                aria-activedescendant={
-                  options.length ? `${listId}-${active}` : undefined
-                }
-              />
-            </div>
-          )}
-          <div
-            id={searchable ? listId : undefined}
-            role={searchable ? "listbox" : undefined}
-            aria-label={searchable ? `${label}选项` : undefined}
-            className="ui-select-list"
+        <Popover.Trigger asChild>
+          <button
+            type="button"
+            id={id}
+            ref={trigger}
+            role="combobox"
+            aria-label={props["aria-label"]}
+            aria-labelledby={props["aria-labelledby"]}
+            aria-describedby={props["aria-describedby"]}
+            aria-invalid={props["aria-invalid"]}
+            aria-required={required}
+            aria-haspopup="listbox"
+            aria-controls={listId}
+            aria-expanded={open}
+            aria-activedescendant={
+              open && options.length ? `${listId}-${active}` : undefined
+            }
+            disabled={disabled}
+            className="input ui-select-trigger"
+            onKeyDown={keydown}
           >
-            {options.map((option, i) => (
-              <button
-                type="button"
-                key={`${option.value}-${i}`}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={selected === option.value}
-                disabled={option.disabled}
-                data-active={i === active}
-                tabIndex={-1}
-                onPointerMove={() => setActive(i)}
-                onClick={() => choose(i)}
-                className="ui-select-option"
-              >
-                <span>{option.label}</span>
-                {selected === option.value && (
-                  <Check size={16} aria-hidden="true" />
-                )}
-              </button>
-            ))}
-            {!options.length && (
-              <p className="px-3 py-2 text-xs text-gray-500">
-                没有匹配的联系人
-              </p>
+            <span>{current?.label ?? (selected || placeholder || "")}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+        </Popover.Trigger>
+        <Popover.Portal
+          container={
+            (trigger.current?.closest("dialog[open]") as HTMLElement | null) ??
+            undefined
+          }
+        >
+          <Popover.Content
+            data-ui-popover
+            id={searchable ? `${listId}-panel` : listId}
+            className="ui-popover ui-select-options"
+            side="bottom"
+            align="start"
+            sideOffset={6}
+            collisionPadding={16}
+            style={{
+              width: Math.max(
+                180,
+                trigger.current?.getBoundingClientRect().width ?? 0,
+              ),
+            }}
+            onOpenAutoFocus={(event) => event.preventDefault()}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              trigger.current?.focus();
+            }}
+            onKeyDown={keydown}
+          >
+            {searchable && (
+              <div className="ui-select-search">
+                <SearchInput
+                  placeholder="搜索联系人…"
+                  aria-label="搜索选项"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setActive(0);
+                  }}
+                  aria-controls={listId}
+                  aria-activedescendant={
+                    options.length ? `${listId}-${active}` : undefined
+                  }
+                />
+              </div>
             )}
-          </div>
-          {onCreate &&
-            query.trim() &&
-            !allOptions.some(
-              (x) =>
-                String(x.label).replace(/\s/g, "") === query.replace(/\s/g, ""),
-            ) && (
-              <button
-                type="button"
-                className="ui-select-create"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") e.stopPropagation();
-                }}
-                onClick={() => {
-                  onCreate(query.trim());
-                  setOpen(false);
-                }}
-              >
-                添加“{query.trim()}”
-              </button>
-            )}
-        </div>
-      )}
+            <div
+              id={listId}
+              role="listbox"
+              aria-label={`${label}选项`}
+              className="ui-select-list"
+            >
+              {options.map((option, i) => (
+                <button
+                  type="button"
+                  key={`${option.value}-${i}`}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={selected === option.value}
+                  disabled={option.disabled}
+                  data-active={i === active}
+                  tabIndex={-1}
+                  onPointerMove={() => setActive(i)}
+                  onClick={() => choose(i)}
+                  className="ui-select-option"
+                >
+                  <span>{option.label}</span>
+                  {selected === option.value && (
+                    <Check size={16} aria-hidden="true" />
+                  )}
+                </button>
+              ))}
+              {!options.length && (
+                <p className="px-3 py-2 text-xs text-gray-500">
+                  没有匹配的联系人
+                </p>
+              )}
+            </div>
+            {onCreate &&
+              query.trim() &&
+              !allOptions.some(
+                (x) =>
+                  String(x.label).replace(/\s/g, "") ===
+                  query.replace(/\s/g, ""),
+              ) && (
+                <button
+                  type="button"
+                  className="ui-select-create"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+                  }}
+                  onClick={() => {
+                    onCreate(query.trim());
+                    setOpen(false);
+                  }}
+                >
+                  添加“{query.trim()}”
+                </button>
+              )}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
     </div>
   );
 }

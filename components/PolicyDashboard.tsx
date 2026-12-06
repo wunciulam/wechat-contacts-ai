@@ -3,6 +3,7 @@ import Input, { SearchInput } from "./ui/Input";
 import { excludedPolicyImport } from "../services/policyImportRules";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import PolicyStatus from "./PolicyStatus";
+import Tag from "./ui/Tag";
 import CustomerTags from "./CustomerTags";
 import PolicyPaymentSummary, { formatMoney } from "./PolicyPaymentSummary";
 import {
@@ -26,6 +27,8 @@ import {
   X,
   Upload,
   Bell,
+  MoreHorizontal,
+  UserRound,
 } from "lucide-react";
 import { PageHeader } from "./PageHeader";
 
@@ -71,6 +74,8 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
   reminderCount = 0,
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [contactMenu, setContactMenu] = useState<Contact | null>(null);
   const [expandedContactIds, setExpandedContactIds] = useState<Set<string>>(
     new Set(),
   );
@@ -185,8 +190,11 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
     });
   };
 
-  const toggleSelect = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const toggleSelect = (
+    id: string,
+    e?: { stopPropagation: () => void },
+  ) => {
+    e?.stopPropagation();
     setSelectedIds((prev) => {
       const newSet = new Set(prev);
       if (newSet.has(id)) newSet.delete(id);
@@ -285,9 +293,13 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
   return (
     <div className="flex-1 h-full w-full overflow-hidden flex flex-col bg-white relative">
       {!embedded && (
-        <div className="sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100">
+        <div className={`policy-dashboard-page-header sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100 ${filteredContactsWithPolicies.length === 0 && !searchTerm.trim() && reminderCount === 0 ? "policy-dashboard-page-header-empty" : ""}`}>
           <PageHeader
             compactMobile
+            mobileShowSelect={filteredContactsWithPolicies.length > 0}
+            mobileShowSearch={
+              filteredContactsWithPolicies.length > 0 || !!searchTerm.trim()
+            }
             title={
               filterTags.size > 0
                 ? `筛选: ${filterTags.size} 个标签`
@@ -308,15 +320,61 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                     全部保单
                   </Button>
                 )}
-                <Button aria-label={`续期提醒 ${reminderCount}`} onClick={onReminders} className="max-sm:!w-11 max-sm:!px-0" variant="secondary">
+                <Button
+                  aria-label={`续期提醒 ${reminderCount}`}
+                  onClick={onReminders}
+                  className={`max-sm:!w-11 max-sm:!px-0 ${reminderCount === 0 ? "max-sm:!hidden" : ""}`}
+                  variant="secondary"
+                >
                   <Bell size={16} />
                   <span className="max-sm:hidden">续期提醒（{reminderCount}）</span>
                 </Button>
-                <Button aria-label="录入保单" onClick={onAddPolicy} className="max-sm:!w-11 max-sm:!px-0" variant="primary">
+                <Button aria-label="录入保单" onClick={onAddPolicy} className="max-sm:!hidden" variant="primary">
                   <Plus size={16} />
                   <span className="max-sm:hidden">录入保单</span>
                 </Button>
               </div>
+            }
+            mobileActions={
+              <>
+                {filteredContactsWithPolicies.length > 0 && reminderCount > 0 && (
+                  <IconButton
+                    aria-label={`续期提醒 ${reminderCount}`}
+                    onClick={onReminders}
+                  >
+                    <Bell size={20} />
+                  </IconButton>
+                )}
+                {filteredContactsWithPolicies.length > 0 && (
+                  <IconButton
+                    aria-label={
+                      selectionMode ? "退出批量选择" : "批量选择"
+                    }
+                    aria-pressed={selectionMode}
+                    onClick={() => {
+                      if (selectionMode) {
+                        setSelectedIds(new Set());
+                        setSelectionMode(false);
+                      } else {
+                        setSelectionMode(true);
+                      }
+                    }}
+                  >
+                    {selectionMode ? (
+                      <X size={20} />
+                    ) : (
+                      <CheckSquare size={20} />
+                    )}
+                  </IconButton>
+                )}
+                <IconButton
+                  aria-label="录入保单"
+                  className="mobile-header-policy-add"
+                  onClick={onAddPolicy}
+                >
+                  <Plus size={20} />
+                </IconButton>
+              </>
             }
             searchBox={
               <div className="relative w-full sm:w-72">
@@ -349,7 +407,31 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
           </Button>
         </div>
       )}
-      <div className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 custom-scrollbar space-y-4 md:space-y-6">
+      <div className="policy-dashboard-list flex-1 overflow-y-auto p-4 md:p-6 pb-20 custom-scrollbar space-y-4 md:space-y-6">
+        {selectionMode && (
+          <div className="policy-batch-mobile md:hidden">
+            <span>{selectedIds.size} 位客户</span>
+            <Button variant="text" onClick={handleSelectAll}>
+              {allSelected ? "取消全选" : "全选"}
+            </Button>
+            <IconButton
+              aria-label="批量删除客户"
+              disabled={selectedIds.size === 0}
+              onClick={handleBatchDelete}
+            >
+              <Trash2 size={18} />
+            </IconButton>
+            <IconButton
+              aria-label="退出选择"
+              onClick={() => {
+                setSelectedIds(new Set());
+                setSelectionMode(false);
+              }}
+            >
+              <X size={18} />
+            </IconButton>
+          </div>
+        )}
         {filteredContactsWithPolicies.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-gray-500">
             <Shield size={40} className="mb-4 opacity-50" />
@@ -387,13 +469,44 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
               >
                 {!embedded && (
                   <div
-                    className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white cursor-pointer hover:bg-gray-50"
-                    onClick={() => toggleExpand(contact.id)}
+                    className={`policy-mobile-contact-summary p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white cursor-pointer hover:bg-gray-50 ${selectionMode ? "selection-mode" : ""}`}
+                    onClick={() => {
+                      if (!selectionMode) toggleExpand(contact.id);
+                    }}
                   >
-                    <div className="flex items-start gap-4">
+                    {selectionMode ? (
+                      <label
+                        className="policy-mobile-contact-select"
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          aria-label={`选择${contact.remarkName || contact.nickname}`}
+                          onChange={() => toggleSelect(contact.id)}
+                        />
+                      </label>
+                    ) : (
+                      <IconButton
+                        className="policy-mobile-contact-more"
+                        aria-label={`${contact.remarkName || contact.nickname}的更多操作`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setContactMenu(contact);
+                        }}
+                      >
+                        <MoreHorizontal size={20} />
+                      </IconButton>
+                    )}
+                    <div className="policy-mobile-contact-main flex items-start gap-4">
                       <Button
-                        onClick={(e) => toggleSelect(contact.id, e)}
-                        className={`w-12 h-12 rounded-lg border flex items-center justify-center transition-colors ${isSelected ? "bg-gray-900 border-gray-900 text-white" : "bg-gray-100 border-gray-200 text-gray-600 font-medium text-lg hover:border-gray-300"}`}
+                        onClick={(e) => {
+                          if (!window.matchMedia("(max-width: 767px)").matches) {
+                            e.stopPropagation();
+                            toggleSelect(contact.id, e);
+                          }
+                        }}
+                        className={`policy-mobile-contact-avatar w-12 h-12 rounded-lg border flex items-center justify-center transition-colors ${isSelected ? "bg-gray-900 border-gray-900 text-white" : "bg-gray-100 border-gray-200 text-gray-600 font-medium text-lg hover:border-gray-300"}`}
                         variant="plain"
                       >
                         {isSelected ? (
@@ -402,11 +515,11 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                           contact.remarkName?.[0] || "?"
                         )}
                       </Button>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="policy-mobile-contact-copy min-w-0">
+                        <div className="policy-mobile-contact-title flex items-center gap-2">
                           <Button
                             variant="plain"
-                            className="text-sm font-semibold text-gray-900"
+                            className="policy-mobile-contact-name text-sm font-semibold text-gray-900"
                             onClick={(e) => {
                               e.stopPropagation();
                               onOpenCustomer?.(contact);
@@ -414,9 +527,9 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                           >
                             {contact.remarkName || contact.nickname}
                           </Button>
-                          <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full tabular-nums">
+                          <Tag className="tabular-nums">
                             {contact.phoneNumber || "无手机号"}
-                          </span>
+                          </Tag>
                         </div>
                         {contactReminders > 0 && (
                           <Button
@@ -424,13 +537,13 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                               e.stopPropagation();
                               onReminders?.();
                             }}
-                            className="text-xs text-amber-700 mt-2"
+                            className="policy-mobile-reminder text-xs text-amber-700 mt-2"
                             variant="plain"
                           >
                             {contactReminders} 份保单待处理
                           </Button>
                         )}
-                        <div className="flex flex-wrap items-center gap-2 mt-2">
+                        <div className="policy-mobile-tags flex flex-wrap items-center gap-2 mt-2">
                           <CustomerTags tags={contact.tags} />
                           <Button
                             onClick={(e) => {
@@ -440,7 +553,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                                   contact,
                               );
                             }}
-                            className="text-xs text-gray-500 hover:bg-gray-100 px-2 py-0.5 rounded-md transition-colors flex items-center gap-1 font-medium"
+                            className="policy-mobile-edit-tags text-xs text-gray-500 hover:bg-gray-100 px-2 py-0.5 rounded-md transition-colors flex items-center gap-1 font-medium"
                             variant="plain"
                           >
                             <Edit2 size={10} /> 修改标签
@@ -448,7 +561,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-6 md:justify-end border-t md:border-t-0 border-gray-100 pt-3 md:pt-0">
+                    <div className="policy-mobile-summary-stats flex items-center gap-6 md:justify-end border-t md:border-t-0 border-gray-100 pt-3 md:pt-0">
                       <div className="text-right">
                         <div className="text-xs text-gray-500 font-medium">
                           保单数量
@@ -476,7 +589,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                   </div>
                 )}
                 {isExpanded && (
-                  <div className="border-t border-gray-100 bg-gray-50 p-4 animate-in slide-in-from-top-2">
+                  <div className="policy-mobile-expanded border-t border-gray-100 bg-gray-50 p-4 animate-in slide-in-from-top-2">
                     {onDeletePolicies && checkedPolicies.size > 0 && (
                       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
                         <span className="mr-auto text-gray-600">
@@ -512,9 +625,111 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                         </Button>
                       </div>
                     )}
-                    <div className="max-w-full bg-white rounded-lg border border-gray-200 overflow-x-auto">
+                    <div className="policy-mobile-cards md:hidden">
+                      {contact.policies?.map((policy) => (
+                        <article
+                          key={policy.id}
+                          className="policy-mobile-card"
+                        >
+                          <header className="policy-mobile-card-header">
+                            {onDeletePolicies && (
+                              <label className="policy-mobile-card-check">
+                                <input
+                                  type="checkbox"
+                                  aria-label={`选择保单${policy.policyNumber || policy.productName}`}
+                                  checked={checkedPolicies.has(policy.id)}
+                                  disabled={deleting}
+                                  onChange={() =>
+                                    togglePolicy(contact.id, policy.id)
+                                  }
+                                />
+                              </label>
+                            )}
+                            <Button
+                              className="policy-mobile-card-title"
+                              onClick={() => onPolicyDetail?.(policy)}
+                              variant="plain"
+                            >
+                              {policy.productName}
+                            </Button>
+                            <PolicyStatus status={policy.status} />
+                          </header>
+                          <dl className="policy-mobile-card-fields">
+                            <div>
+                              <dt>保单号</dt>
+                              <dd>{policy.policyNumber || "待补充"}</dd>
+                            </div>
+                            <div>
+                              <dt>单期保费</dt>
+                              <dd>
+                                {formatMoney(
+                                  policy.premium,
+                                  policy.mingya?.currency,
+                                )}
+                              </dd>
+                            </div>
+                            <div className="policy-mobile-card-wide">
+                              <dt>下次缴费</dt>
+                              <dd>
+                                <PolicyPaymentSummary
+                                  policy={{
+                                    ...policy,
+                                    payments:
+                                      (policy as ManagedPolicy).payments || [],
+                                  }}
+                                />
+                              </dd>
+                            </div>
+                            <div>
+                              <dt>缴费方式</dt>
+                              <dd>{policy.paymentFrequency || "待补充"}</dd>
+                            </div>
+                            <div>
+                              <dt>缴费期间</dt>
+                              <dd>{policy.paymentYears || "待补充"}</dd>
+                            </div>
+                            <div>
+                              <dt>投保人</dt>
+                              <dd>{policy.applicant || "待补充"}</dd>
+                            </div>
+                            <div>
+                              <dt>被保人</dt>
+                              <dd>{policy.insured || "待补充"}</dd>
+                            </div>
+                            <div>
+                              <dt>生效日期</dt>
+                              <dd>{policy.effectiveDate || "待补充"}</dd>
+                            </div>
+                          </dl>
+                          <footer className="policy-mobile-card-actions">
+                            <Button
+                              onClick={() => onPolicyDetail?.(policy)}
+                              variant="secondary"
+                              size="sm"
+                            >
+                              查看详情
+                            </Button>
+                            <IconButton
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (onDeletePolicies)
+                                  askDelete(contact.id, [policy]);
+                                else
+                                  onDeletePolicy?.(contact.id, policy.id);
+                              }}
+                              className="text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-md"
+                              title="删除保单"
+                              aria-label="删除保单"
+                            >
+                              <Trash2 size={16} />
+                            </IconButton>
+                          </footer>
+                        </article>
+                      ))}
+                    </div>
+                    <div className="policy-mobile-table-wrap hidden md:block max-w-full bg-white rounded-lg border border-gray-200 overflow-x-auto">
                       <table
-                        className="w-full table-fixed text-left text-sm"
+                        className="policy-mobile-table w-full table-fixed text-left text-sm"
                         style={{
                           minWidth: columns
                             .slice(onDeletePolicies ? 0 : 1)
@@ -653,10 +868,10 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                             return (
                               <tr
                                 key={policy.id}
-                                className="group hover:bg-gray-50 transition-colors"
+                                className="policy-mobile-row group hover:bg-gray-50 transition-colors"
                               >
                                 {onDeletePolicies && (
-                                  <td className="px-3 py-3">
+                                  <td className="policy-mobile-select px-3 py-3">
                                     <input
                                       type="checkbox"
                                       aria-label={`选择保单${policy.policyNumber || policy.productName}`}
@@ -668,7 +883,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                                     />
                                   </td>
                                 )}
-                                <td className="px-4 py-3 font-medium text-gray-700">
+                                <td data-label="险种名称" data-field="product" className="px-4 py-3 font-medium text-gray-700">
                                   <Button
                                     className="max-w-full break-words text-left hover:underline"
                                     onClick={() => onPolicyDetail?.(policy)}
@@ -679,17 +894,18 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                                 </td>
                                 <td
                                   title={policy.policyNumber}
+                                  data-label="保单号"
                                   className="overflow-hidden text-ellipsis px-4 py-3 whitespace-nowrap tabular-nums text-gray-500 text-xs"
                                 >
                                   {policy.policyNumber}
                                 </td>
-                                <td className="px-4 py-3 whitespace-nowrap text-right tabular-nums font-medium text-gray-900">
+                                <td data-label="保费" className="px-4 py-3 whitespace-nowrap text-right tabular-nums font-medium text-gray-900">
                                   {formatMoney(
                                     policy.premium,
                                     policy.mingya?.currency,
                                   )}
                                 </td>
-                                <td className="px-4 py-3 text-gray-500 text-xs">
+                                <td data-label="缴费方式 / 期间" className="px-4 py-3 text-gray-500 text-xs">
                                   <span className="block whitespace-nowrap">
                                     {policy.paymentFrequency || "待补充"}
                                   </span>
@@ -697,10 +913,10 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                                     {policy.paymentYears || "待补充"}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 text-xs">
+                                <td data-label="下次缴费" className="px-4 py-3 text-xs">
                                   <PolicyPaymentSummary policy={managed} />
                                 </td>
-                                <td className="px-4 py-3 text-gray-600">
+                                <td data-label="投保人 / 被保人" className="px-4 py-3 text-gray-600">
                                   <span className="block break-words">
                                     {policy.applicant}
                                   </span>
@@ -708,13 +924,13 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                                     {policy.insured}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 whitespace-nowrap text-gray-500 text-xs">
+                                <td data-label="生效日期" className="px-4 py-3 whitespace-nowrap text-gray-500 text-xs">
                                   {policy.effectiveDate}
                                 </td>
-                                <td className="px-4 py-3">
+                                <td data-label="状态" className="px-4 py-3">
                                   <PolicyStatus status={policy.status} />
                                 </td>
-                                <td className="sticky right-0 z-10 border-l border-gray-200 bg-white px-4 py-3 text-right whitespace-nowrap group-hover:bg-gray-50">
+                                <td className="policy-mobile-actions sticky right-0 z-10 border-l border-gray-200 bg-white px-4 py-3 text-right whitespace-nowrap group-hover:bg-gray-50">
                                   <Button
                                     className=""
                                     onClick={() => onPolicyDetail?.(policy)}
@@ -751,6 +967,45 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
           })
         )}
       </div>
+
+      {contactMenu && (
+        <WorkspaceDialog
+          title={`${contactMenu.remarkName || contactMenu.nickname}的操作`}
+          compact
+          className="mobile-contact-actions-dialog"
+          bodyClassName="mobile-contact-actions-body"
+          onClose={() => setContactMenu(null)}
+        >
+          <div className="mobile-contact-actions">
+            <Button
+              variant="plain"
+              className="mobile-contact-action"
+              onClick={() => {
+                const contact = contactMenu;
+                setContactMenu(null);
+                onEditContact(contact);
+              }}
+            >
+              <Edit2 size={18} />
+              <span>修改客户标签</span>
+            </Button>
+            {onOpenCustomer && (
+              <Button
+                variant="plain"
+                className="mobile-contact-action"
+                onClick={() => {
+                  const contact = contactMenu;
+                  setContactMenu(null);
+                  onOpenCustomer(contact);
+                }}
+              >
+                <UserRound size={18} />
+                <span>查看客户资料</span>
+              </Button>
+            )}
+          </div>
+        </WorkspaceDialog>
+      )}
 
       {deleteTarget && (
         <WorkspaceDialog
@@ -799,7 +1054,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
         </WorkspaceDialog>
       )}
       {selectedIds.size > 0 && (
-        <div className="fixed sm:absolute bottom-4 sm:bottom-8 left-4 sm:left-1/2 right-4 sm:right-auto sm:-translate-x-1/2 bg-white shadow-lg border border-gray-200 rounded-lg px-2 py-2 flex items-center gap-2 animate-in slide-in-from-bottom-4 z-50 overflow-x-auto no-scrollbar">
+        <div className="policy-batch-desktop fixed sm:absolute bottom-4 sm:bottom-8 left-4 sm:left-1/2 right-4 sm:right-auto sm:-translate-x-1/2 bg-white shadow-lg border border-gray-200 rounded-lg px-2 py-2 flex items-center gap-2 animate-in slide-in-from-bottom-4 z-50 overflow-x-auto no-scrollbar">
           <div className="px-3 sm:px-4 py-2 bg-gray-900 rounded text-xs sm:text-sm font-medium text-white whitespace-nowrap">
             {selectedIds.size} 位客户
           </div>

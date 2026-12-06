@@ -10,12 +10,14 @@ export const authErrorText = (error: unknown): string => {
       return "登录状态已失效，请重新登录。";
     case "PT403":
       if (raw.includes("仅管理员"))
-        return "只有管理员可以分享邀请链接。";
-      return "请通过好友分享的邀请链接注册。";
+        return "只有管理员可以生成邀请码。";
+      return "请输入有效的邀请码。";
     case "PT409":
-      return "邀请链接已失效，请向好友获取新链接。";
+      if (raw.includes("已被使用"))
+        return "该邀请码已被使用，请填写新的邀请码。";
+      return "邀请码无效，请检查后重试。";
   }
-  if (raw.includes("database error saving new user")) return "注册未完成，请检查邀请链接后重试。";
+  if (raw.includes("database error saving new user")) return "注册未完成，请检查邀请码后重试。";
   if (raw.includes("invalid login credentials")) return "邮箱或密码不正确。";
   if (raw.includes("user already registered")) return "该邮箱已注册，请直接登录。";
   if (raw.includes("password should be at least"))

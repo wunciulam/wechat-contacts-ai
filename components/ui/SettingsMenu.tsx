@@ -1,54 +1,93 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React from "react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { LogOut, Settings, UserRound, UserPlus } from "lucide-react";
 import Button, { IconButton } from "./Button";
-import { useControlPopover } from "./useControlPopover";
 
-export default function SettingsMenu({ onProfile, onInvite, onSignOut }: {
+export default function SettingsMenu({
+  onProfile,
+  onInvite,
+  onSignOut,
+}: {
   onProfile: () => void;
   onInvite: () => void;
   onSignOut: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const id = useId();
-  const initialIndex = useRef(0);
-  useControlPopover(open, () => setOpen(false), trigger, panel, 208);
-  useEffect(() => {
-    if (open) panel.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')[initialIndex.current]?.focus();
-  }, [open]);
+  const [open, setOpen] = React.useState(false);
+  const trigger = React.useRef<HTMLButtonElement>(null);
+  const menu = React.useRef<HTMLDivElement>(null);
+  const menuId = React.useId();
   const items = [
     { label: "修改个人信息", icon: UserRound, action: onProfile },
     { label: "邀请朋友", icon: UserPlus, action: onInvite },
     { label: "退出登录", icon: LogOut, action: onSignOut },
   ];
-  return <>
-    <IconButton ref={trigger} aria-label="账号设置" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
-      className="h-11 w-11 shrink-0 flex items-center justify-center"
-      onClick={() => { initialIndex.current = 0; setOpen(!open); }}
-      onKeyDown={e => {
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          e.preventDefault(); initialIndex.current = e.key === "ArrowUp" ? 2 : 0; setOpen(true);
+
+  return (
+    <DropdownMenu.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) queueMicrotask(() => trigger.current?.focus());
+      }}
+      modal={false}
+    >
+      <DropdownMenu.Trigger asChild>
+        <IconButton
+          ref={trigger}
+          aria-label="账号设置"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          className="flex h-11 w-11 shrink-0 items-center justify-center"
+        >
+          <Settings size={18} aria-hidden="true" />
+        </IconButton>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal
+        container={
+          (trigger.current?.closest("dialog[open]") as HTMLElement | null) ??
+          undefined
         }
-      }}><Settings size={18} aria-hidden="true" /></IconButton>
-    {open && <div ref={panel} id={id} popover="auto" role="menu" aria-label="账号设置" className="ui-popover"
-      onKeyDown={e => {
-        const buttons: HTMLButtonElement[] = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') || []);
-        const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-        if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
-          e.preventDefault();
-          const next = e.key === "Home" ? 0 : e.key === "End" ? buttons.length - 1 : (index + (e.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
-          buttons[next]?.focus();
-        }
-        if (e.key === "Tab") {
-          setOpen(false); trigger.current?.focus();
-        }
-      }}>
-      {items.map(({ label, icon: Icon, action }) => <Button key={label} role="menuitem" variant="plain" tabIndex={-1}
-        className="ui-settings-menu-item"
-        onClick={() => { setOpen(false); trigger.current?.focus(); action(); }}>
-        <Icon size={16} aria-hidden="true" /><span>{label}</span>
-      </Button>)}
-    </div>}
-  </>;
+      >
+        <DropdownMenu.Content
+          ref={menu}
+          id={menuId}
+          aria-label="账号设置"
+          className="ui-popover ui-settings-menu"
+          side="bottom"
+          align="end"
+          sideOffset={6}
+          collisionPadding={12}
+          loop
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            trigger.current?.focus();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Home" && event.key !== "End") return;
+            event.preventDefault();
+            const choices =
+              menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+            choices?.[event.key === "Home" ? 0 : choices.length - 1]?.focus();
+          }}
+        >
+          {items.map(({ label, icon: Icon, action }) => (
+            <DropdownMenu.Item
+              key={label}
+              asChild
+              onSelect={() => {
+                setOpen(false);
+                action();
+              }}
+            >
+              <Button variant="plain" className="ui-settings-menu-item">
+                <Icon size={16} aria-hidden="true" />
+                <span>{label}</span>
+              </Button>
+            </DropdownMenu.Item>
+          ))}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
 }

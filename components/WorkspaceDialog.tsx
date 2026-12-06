@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useId, useContext } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { IconButton } from "./ui/Button";
 export const DialogFooterContext = React.createContext<HTMLDivElement | null>(
   null,
@@ -16,12 +16,108 @@ type Props = {
   size?: "import" | "confirm" | "contact" | "chat" | "followup";
   className?: string;
   bodyClassName?: string;
+  bodyRef?: React.Ref<HTMLDivElement>;
   closeDisabled?: boolean;
   presentation?: "modal" | "drawer";
   hideHeader?: boolean;
   closeOnBackdrop?: boolean;
+  mobileFullscreen?: boolean;
+  mobileBack?: boolean;
+  manageMobileHistory?: boolean;
   onPaste?: React.ClipboardEventHandler<HTMLDialogElement>;
 };
+
+function isMobileLayout() {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 767px)").matches
+  );
+}
+
+function dialogStack() {
+  const state = window.history.state;
+  return Array.isArray(state?.__mobileDialogStack)
+    ? state.__mobileDialogStack.filter(
+        (item: unknown) => typeof item === "string",
+      )
+    : [];
+}
+
+function useMobileDialogHistory(
+  onClose: () => void,
+  closeDisabled: boolean,
+  enabled: boolean,
+) {
+  const token = useId();
+  const key = `dialog:${token}`;
+  const closeRef = useRef(onClose);
+  const disabledRef = useRef(closeDisabled);
+  const closingRef = useRef(false);
+  closeRef.current = onClose;
+  disabledRef.current = closeDisabled;
+
+  useEffect(() => {
+    if (!enabled || !isMobileLayout()) return;
+    const before = window.history.state;
+    const base =
+      before && typeof before === "object" ? before : Object.create(null);
+    const stack = dialogStack();
+    if (!stack.includes(key)) {
+      window.history.pushState(
+        { ...base, __mobileDialogStack: [...stack, key] },
+        "",
+      );
+    }
+
+    const onPop = () => {
+      const current = dialogStack();
+      if (current.includes(key) || closingRef.current) return;
+      if (disabledRef.current) {
+        const state = window.history.state;
+        window.history.pushState(
+          {
+            ...(state && typeof state === "object"
+              ? state
+              : Object.create(null)),
+            __mobileDialogStack: [...current, key],
+          },
+          "",
+        );
+        return;
+      }
+      closingRef.current = true;
+      closeRef.current();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      const current = dialogStack();
+      if (!current.includes(key)) return;
+      const state = window.history.state;
+      window.history.replaceState(
+        {
+          ...(state && typeof state === "object"
+            ? state
+            : Object.create(null)),
+          __mobileDialogStack: current.filter(
+            (item: string) => item !== key,
+          ),
+        },
+        "",
+      );
+    };
+  }, [enabled, key]);
+
+  return () => {
+    if (closeDisabled) return;
+    if (enabled && isMobileLayout() && dialogStack().includes(key)) {
+      window.history.back();
+      return;
+    }
+    onClose();
+  };
+}
+
 export default function WorkspaceDialog({
   title,
   subtitle,
@@ -33,15 +129,24 @@ export default function WorkspaceDialog({
   size,
   className = "",
   bodyClassName,
+  bodyRef,
   closeDisabled = false,
   presentation = "modal",
   hideHeader = false,
   closeOnBackdrop = false,
+  mobileFullscreen = false,
+  mobileBack = false,
+  manageMobileHistory = true,
   onPaste,
 }: Props) {
   const titleId = useId(),
     ref = useRef<HTMLDialogElement>(null);
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
+  const requestClose = useMobileDialogHistory(
+    onClose,
+    closeDisabled,
+    manageMobileHistory,
+  );
   useEffect(() => {
     const trigger = document.activeElement as HTMLElement | null;
     const dialog = ref.current;
@@ -68,16 +173,24 @@ export default function WorkspaceDialog({
                 ? "max-w-5xl"
                 : "max-w-4xl";
   const drawer = presentation === "drawer";
+  const mobileTaskSheet =
+    !drawer &&
+    (mobileFullscreen ||
+      size === "import" ||
+      size === "contact" ||
+      size === "chat" ||
+      size === "followup");
+  const mobileDialogBack = mobileBack || mobileTaskSheet;
   return (
     <dialog
       ref={ref}
       aria-labelledby={hideHeader || accessibleTitle ? undefined : titleId}
       aria-label={accessibleTitle || (hideHeader ? title : undefined)}
-      className={`workspace-dialog bg-white p-0 text-gray-900 ${drawer ? "ui-navigation-drawer" : `m-auto w-[calc(100%-2rem)] ${width} rounded-2xl border border-gray-200 shadow-2xl`} ${className}`}
+      className={`workspace-dialog bg-white p-0 text-gray-900 ${drawer ? "ui-navigation-drawer" : `m-auto w-[calc(100%-2rem)] ${width} rounded-2xl border border-gray-200 shadow-2xl`} ${mobileTaskSheet ? "workspace-dialog-mobile-fullscreen" : ""} ${mobileDialogBack ? "workspace-dialog-mobile-back" : ""} ${className}`}
       onCancel={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (!closeDisabled) onClose();
+        requestClose();
       }}
       onPaste={onPaste}
       onClick={(event) => {
@@ -89,7 +202,7 @@ export default function WorkspaceDialog({
             event.clientY < r.top ||
             event.clientY > r.bottom
           )
-            onClose();
+            requestClose();
         }
       }}
     >
@@ -100,6 +213,16 @@ export default function WorkspaceDialog({
       >
         {!hideHeader && (
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
+            {mobileDialogBack && (
+              <IconButton
+                aria-label="返回"
+                className="workspace-dialog-mobile-back-button md:hidden"
+                disabled={closeDisabled}
+                onClick={requestClose}
+              >
+                <ArrowLeft size={20} aria-hidden="true" />
+              </IconButton>
+            )}
             {headerContent || (
               <div className="flex min-w-0 items-center gap-2">
                 <h2 id={titleId} className="text-base font-semibold">
@@ -112,9 +235,9 @@ export default function WorkspaceDialog({
             )}
             <IconButton
               aria-label="关闭"
-              className={headerContent ? "self-start" : undefined}
+              className={`workspace-dialog-close ${headerContent ? "self-start" : ""} ${mobileDialogBack ? "max-md:hidden" : ""}`}
               disabled={closeDisabled}
-              onClick={onClose}
+              onClick={requestClose}
             >
               <X size={20} aria-hidden="true" />
             </IconButton>
@@ -122,13 +245,17 @@ export default function WorkspaceDialog({
         )}
         <DialogFooterContext.Provider value={footer}>
           <div
+            ref={bodyRef}
             data-dialog-body
             className={bodyClassName || "min-h-0 overflow-y-auto p-5"}
           >
             {children}
           </div>
         </DialogFooterContext.Provider>
-        <div ref={setFooter} className="shrink-0 empty:hidden" />
+        <div
+          ref={setFooter}
+          className="workspace-dialog-footer shrink-0 empty:hidden"
+        />
       </div>
     </dialog>
   );

@@ -1,5 +1,6 @@
 import React from 'react';
 import { inactive, nextPayment, remainingInstallments, paymentTermEnded, today, type ManagedPolicy } from '../services/renewal';
+import StatusBadge from './ui/StatusBadge';
 
 export function formatMoney(value: unknown, currency = 'CNY') {
   if (value === null || value === undefined || String(value).trim() === '') return '待补充';
@@ -24,7 +25,7 @@ export function PaymentDate({ date, estimated }: { date: string; estimated?: boo
   return <div className="flex flex-wrap items-center gap-2 text-sm">
     <span className="whitespace-nowrap tabular-nums">{date}</span>
     {estimated && <span className="text-xs text-gray-500">预计</span>}
-    {Number.isFinite(days) && <span className={`tag ${days <= 7 ? 'tag-urgent' : ''}`}>{label}</span>}
+    {Number.isFinite(days) && <StatusBadge tone={days <= 7 ? 'danger' : 'neutral'}>{label}</StatusBadge>}
   </div>;
 }
 

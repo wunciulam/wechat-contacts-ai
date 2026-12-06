@@ -6,9 +6,89 @@ import Field from "./ui/Field";
 import Input from "./ui/Input";
 import { changePassword } from "../services/authService";
 import InviteFriendsDialog from "./InviteFriendsDialog";
+import { ChevronRight, LogOut, UserPlus, UserRound } from "lucide-react";
 
-export default function AccountDialog({ onClose, mode, userEmail }: { onClose: () => void; mode: "profile" | "invite"; userEmail: string }) {
-  return mode === "invite" ? <InviteFriendsDialog onClose={onClose} /> : <ProfileDialog onClose={onClose} userEmail={userEmail} />;
+export type AccountMode = "menu" | "profile" | "invite";
+
+export function AccountMenu({
+  userEmail,
+  onModeChange,
+  onSignOut,
+}: {
+  userEmail: string;
+  onModeChange: (mode: AccountMode) => void;
+  onSignOut: () => void;
+}) {
+  return (
+    <>
+      <p className="truncate text-sm text-gray-500">{userEmail}</p>
+      <div className="mt-5 overflow-hidden rounded-xl border border-gray-200">
+        {[
+          {
+            label: "修改个人信息",
+            icon: UserRound,
+            action: () => onModeChange("profile"),
+          },
+          {
+            label: "邀请朋友",
+            icon: UserPlus,
+            action: () => onModeChange("invite"),
+          },
+          { label: "退出登录", icon: LogOut, action: onSignOut },
+        ].map(({ label, icon: Icon, action }) => (
+          <Button
+            key={label}
+            variant="plain"
+            className="flex min-h-14 w-full items-center gap-3 rounded-none border-b border-gray-100 px-4 text-left text-base text-gray-800 last:border-b-0"
+            onClick={action}
+          >
+            <Icon size={20} aria-hidden="true" />
+            <span className="flex-1">{label}</span>
+            <ChevronRight
+              size={18}
+              className="text-gray-400"
+              aria-hidden="true"
+            />
+          </Button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export default function AccountDialog({
+  onClose,
+  mode,
+  userEmail,
+  onModeChange,
+  onSignOut,
+}: {
+  onClose: () => void;
+  mode: AccountMode;
+  userEmail: string;
+  onModeChange: (mode: AccountMode) => void;
+  onSignOut: () => void;
+}) {
+  if (mode === "menu")
+    return (
+      <WorkspaceDialog
+        title="我的"
+        onClose={onClose}
+        mobileFullscreen
+        mobileBack
+      >
+        <AccountMenu
+          userEmail={userEmail}
+          onModeChange={onModeChange}
+          onSignOut={onSignOut}
+        />
+      </WorkspaceDialog>
+    );
+  return mode === "invite" ? (
+    <InviteFriendsDialog onClose={onClose} />
+  ) : (
+    <ProfileDialog onClose={onClose} userEmail={userEmail} />
+  );
 }
 
 function ProfileDialog({ onClose, userEmail }: { onClose: () => void; userEmail: string }) {
@@ -63,7 +143,14 @@ function ProfileDialog({ onClose, userEmail }: { onClose: () => void; userEmail:
   </WorkspaceDialog>;
 
   return (
-    <WorkspaceDialog title="修改个人信息" onClose={requestClose} closeDisabled={passwordBusy} compact>
+    <WorkspaceDialog
+      title="修改个人信息"
+      onClose={requestClose}
+      closeDisabled={passwordBusy}
+      compact
+      mobileFullscreen
+      mobileBack
+    >
       <div className="space-y-6">
         <section aria-label="修改密码">
           <Field label="邮箱"><Input value={userEmail} readOnly /></Field>

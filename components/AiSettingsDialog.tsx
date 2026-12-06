@@ -201,6 +201,8 @@ export default function AiSettingsDialog({
     <WorkspaceDialog
       title="AI 设置"
       compact
+      mobileFullscreen
+      mobileBack
       onClose={close}
       closeDisabled={Boolean(busy)}
     >

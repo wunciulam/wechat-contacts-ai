@@ -34,7 +34,7 @@ async page=>{
  await page.setViewportSize({width:390,height:844});await page.screenshot({timeout:30000,path:'output/ui-regression/chat-simplified-mobile.png'});
  await chat.getByRole('button',{name:'完成核对',exact:true}).click();
  await chat.getByRole('button',{name:'取消',exact:true}).click();await chat.getByRole('button',{name:'放弃',exact:true}).click();
- await d.getByRole('button',{name:'删除待办：电话确认预算',exact:true}).waitFor();await page.screenshot({timeout:30000,path:'output/ui-regression/task-delete-mobile.png'});await d.getByRole('button',{name:'删除待办：电话确认预算',exact:true}).click();await page.getByRole('dialog',{name:'删除待办',exact:true}).getByRole('button',{name:'取消',exact:true}).click();await page.keyboard.press('Escape');await page.getByRole('button',{name:'打开菜单',exact:true}).click();await page.getByLabel('筛选分类：老客户',{exact:true}).check();
+await d.getByRole('button',{name:'删除待办：电话确认预算',exact:true}).waitFor();await page.screenshot({timeout:30000,path:'output/ui-regression/task-delete-mobile.png'});await d.getByRole('button',{name:'删除待办：电话确认预算',exact:true}).click();await page.getByRole('dialog',{name:'删除待办',exact:true}).getByRole('button',{name:'取消',exact:true}).click();await page.keyboard.press('Escape');await page.getByRole('button',{name:'筛选与添加',exact:true}).click();await page.getByLabel('筛选分类：老客户',{exact:true}).check();
  await page.screenshot({timeout:30000,path:'output/ui-regression/customer-filters-mobile.png'});
  return {passed:true,editableCategories:true,failedSaveRetained:true,jointFilters:true,taskDeleteRetry:true,historyPreserved:true,removedChatControls:true,mobile:true};
 };

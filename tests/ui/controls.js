@@ -31,9 +31,19 @@ async (page) => {
   await date.focus();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowRight");
+  const keyboardState = await page.evaluate(() => ({
+    tag: document.activeElement?.tagName,
+    id: document.activeElement?.id,
+    label: document.activeElement?.getAttribute("aria-label"),
+    focused: document.activeElement?.getAttribute("data-date"),
+    active: document.querySelector(".ui-calendar [data-active='true']")?.getAttribute("data-date"),
+  }));
   await page.keyboard.press("Enter");
   if ((await date.inputValue()) !== "2026-11-24")
-    throw Error("calendar keyboard did not commit");
+    throw Error(
+      "calendar keyboard did not commit: " +
+        JSON.stringify({ value: await date.inputValue(), keyboardState }),
+    );
   await popup.click();
   await page.getByRole("button", { name: "选择年月", exact: true }).click();
   await page
@@ -59,7 +69,16 @@ async (page) => {
     bounds.x + bounds.width > 1304 ||
     bounds.y + bounds.height > 880
   )
-    throw Error("calendar clipping");
+    throw Error(
+      "calendar clipping: " +
+        JSON.stringify({
+          bounds,
+          viewport: await page.evaluate(() => ({
+            width: innerWidth,
+            height: innerHeight,
+          })),
+        }),
+    );
   await page.screenshot({timeout:30000,
     animations: "disabled",
     path: "output/ui-regression/calendar-desktop.png",

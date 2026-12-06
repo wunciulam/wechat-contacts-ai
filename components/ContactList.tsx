@@ -1,6 +1,7 @@
 import Button, {IconButton} from './ui/Button';
 import Input, {SearchInput} from './ui/Input';
 import CustomerTags from './CustomerTags';
+import SystemTag from './ui/Tag';
 import React, { useState } from 'react';
 import { Contact } from '../types';
 import { Search, Tag, User, Edit2, Trash2, CheckSquare, Square, ShoppingBag, X, LayoutGrid, List, ChevronRight, Target, ChevronDown, ChevronUp, Copy, Check, Briefcase, Clock, CheckCircle2 } from 'lucide-react';
@@ -57,6 +58,8 @@ export const ContactList: React.FC<ContactListProps> = ({
   const [copiedWxid, setCopiedWxid] = useState<string | null>(null);
   const [localFollowUpFilter, setLocalFollowUpFilter] = useState<'idle' | 'following' | 'contacted' | null>(null);
   const [showBatchStatusMenu, setShowBatchStatusMenu] = useState(false);
+  const [showBatchMoreMenu, setShowBatchMoreMenu] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
 
   const toggleRemarkExpand = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -109,7 +112,14 @@ export const ContactList: React.FC<ContactListProps> = ({
   });
 
   const allSelected = filteredContacts.length > 0 && filteredContacts.every(c => selectedIds.has(c.id));
-  const isSelectionMode = selectedIds.size > 0;
+  const isSelectionMode = selectionMode;
+  const isEmptyLibrary =
+    contacts.length === 0 &&
+    !searchTerm &&
+    filterTags.size === 0 &&
+    !hasCategoryFilter &&
+    followUpFilter === null &&
+    localFollowUpFilter === null;
 
   React.useEffect(() => {
     console.log('ContactList state:', { contactsCount: contacts.length, filteredCount: filteredContacts.length, filterTagsCount: filterTags.size, viewMode, selectedIdsCount: selectedIds.size, isSelectionMode, searchTermLen: searchTerm.length });
@@ -125,9 +135,11 @@ export const ContactList: React.FC<ContactListProps> = ({
 
   return (
     <div className="flex-1 h-full w-full overflow-hidden flex flex-col bg-white relative">
-      <div className="sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100">
+      <div className={`sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100 ${isEmptyLibrary ? "contact-list-empty-header" : ""}`}>
         <PageHeader
           compactMobile
+          mobileShowSelect={!isEmptyLibrary}
+          mobileShowSearch={!isEmptyLibrary}
           title={filterTags.size>0||hasCategoryFilter?"筛选结果":"全部联系人"}
           count={filteredContacts.length}
           selectedCount={selectedIds.size}
@@ -187,10 +199,124 @@ export const ContactList: React.FC<ContactListProps> = ({
               />
             </div>
           }
+          mobileActions={
+            !isEmptyLibrary ? (
+              <IconButton
+                aria-label={selectionMode ? "退出批量选择" : "批量选择"}
+                aria-pressed={selectionMode}
+                onClick={() => {
+                  if (selectionMode) {
+                    onDeselectAll();
+                    setSelectionMode(false);
+                  } else {
+                    setSelectionMode(true);
+                  }
+                }}
+              >
+                {selectionMode ? <X size={20} /> : <CheckSquare size={20} />}
+              </IconButton>
+            ) : null
+          }
         />
       </div>
 
-      <div className="flex-1 overflow-y-auto p-2 md:p-3 pb-24">
+      <div className="contact-list-scroll flex-1 overflow-y-auto p-2 md:p-3 pb-24">
+        {isSelectionMode && (
+          <div className="contact-batch-mobile md:hidden">
+            <div className="contact-batch-heading">
+              <span className="contact-batch-count">
+                {selectedIds.size} 已选
+              </span>
+              <Button
+                variant="text"
+                onClick={handleSelectAllClick}
+              >
+                {allSelected ? "取消全选" : "全选"}
+              </Button>
+            </div>
+            <div className="contact-batch-actions">
+              <Button variant="secondary" onClick={onBatchAddTag}>
+                加标签
+              </Button>
+              <div className="relative">
+                <Button
+                  variant="secondary"
+                  aria-expanded={showBatchMoreMenu}
+                  onClick={() => setShowBatchMoreMenu((open) => !open)}
+                >
+                  更多
+                </Button>
+                {showBatchMoreMenu && (
+                  <div className="contact-batch-more">
+                    <Button variant="plain" onClick={onBatchRemoveTag}>
+                      移除标签
+                    </Button>
+                    {onBatchUpdateStatus && (
+                      <>
+                        <Button
+                          variant="plain"
+                          onClick={() => {
+                            onBatchUpdateStatus(
+                              Array.from(selectedIds),
+                              "following",
+                            );
+                            setShowBatchMoreMenu(false);
+                          }}
+                        >
+                          设为跟进中
+                        </Button>
+                        <Button
+                          variant="plain"
+                          onClick={() => {
+                            onBatchUpdateStatus(
+                              Array.from(selectedIds),
+                              "contacted",
+                            );
+                            setShowBatchMoreMenu(false);
+                          }}
+                        >
+                          设为已沟通
+                        </Button>
+                        <Button
+                          variant="plain"
+                          onClick={() => {
+                            onBatchUpdateStatus(
+                              Array.from(selectedIds),
+                              "idle",
+                            );
+                            setShowBatchMoreMenu(false);
+                          }}
+                        >
+                          设为暂未跟进
+                        </Button>
+                      </>
+                    )}
+                    <Button
+                      variant="plain"
+                      className="text-danger-600"
+                      onClick={() => {
+                        setShowBatchMoreMenu(false);
+                        onBatchDelete();
+                      }}
+                    >
+                      删除所选
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <IconButton
+                aria-label="退出选择"
+                onClick={() => {
+                  setShowBatchMoreMenu(false);
+                  onDeselectAll();
+                  setSelectionMode(false);
+                }}
+              >
+                <X size={18} />
+              </IconButton>
+            </div>
+          </div>
+        )}
         {filteredContacts.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-gray-300">
             <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mb-3">
@@ -211,7 +337,7 @@ export const ContactList: React.FC<ContactListProps> = ({
         ) : (
           <>
             {viewMode === 'grid' ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 md:gap-3">
+              <div className="contact-card-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 md:gap-3">
                 {filteredContacts.map(contact => {
                   const isSelected = selectedIds.has(contact.id);
                   const latestProgress = contact.progressHistory && contact.progressHistory.length > 0
@@ -223,23 +349,26 @@ export const ContactList: React.FC<ContactListProps> = ({
                   return (
                     <div
                       key={contact.id}
-                      className={`group bg-white border rounded-lg transition-colors duration-150 flex flex-col cursor-pointer relative
+                      className={`contact-card group bg-white border rounded-lg transition-colors duration-150 flex flex-col cursor-pointer relative
+                        ${selectionMode ? "selection-mode" : ""}
                         ${isSelected
                           ? 'border-gray-400'
                           : 'border-gray-100 hover:border-gray-200'}`}
-                      onClick={() => onEdit(contact)}
+                      onClick={() => {
+                        if (!selectionMode) onEdit(contact);
+                      }}
                     >
-                      <div className="absolute top-2 right-2 flex items-center gap-1 z-10">
+                      <div className="contact-card-actions absolute top-2 right-2 flex items-center gap-1 z-10">
                         <IconButton
                           onClick={(e) => { e.stopPropagation(); onDelete(contact.id); }}
-                          className="text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
+                          className="contact-card-delete text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
                           title="删除" aria-label="删除"
                         >
                           <Trash2 size={12} />
                         </IconButton>
                         <IconButton
                           onClick={(e) => { e.stopPropagation(); onToggleSelect(contact.id); }}
-                          className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
+                          className={`contact-card-select w-5 h-5 rounded border flex items-center justify-center transition-colors ${
                             isSelected
                               ? 'bg-gray-900 border-gray-900 text-white'
                               : 'bg-white border-gray-300 text-transparent hover:border-gray-400'
@@ -303,9 +432,9 @@ export const ContactList: React.FC<ContactListProps> = ({
                                   </div>
                                   <div className="flex flex-wrap gap-1">
                                     {contact.dealProducts.map(p => (
-                                      <span key={p} className="text-xs font-medium px-1.5 py-0.5 bg-gray-100 text-gray-700 rounded">
+                                      <SystemTag key={p} className="max-w-[160px]">
                                         {p}
-                                      </span>
+                                      </SystemTag>
                                     ))}
                                   </div>
                                 </div>
@@ -318,9 +447,9 @@ export const ContactList: React.FC<ContactListProps> = ({
                                   </div>
                                   <div className="flex flex-wrap gap-1">
                                     {contact.intentProducts.map(p => (
-                                      <span key={p} className="text-xs font-medium px-1.5 py-0.5 bg-gray-100 text-gray-700 rounded">
+                                      <SystemTag key={p} className="max-w-[160px]">
                                         {p}
-                                      </span>
+                                      </SystemTag>
                                     ))}
                                   </div>
                                 </div>
@@ -339,7 +468,7 @@ export const ContactList: React.FC<ContactListProps> = ({
                             {hasLongRemark && (
                               <Button
                                 onClick={(e) => toggleRemarkExpand(contact.id, e)}
-                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-gray-400 hover:text-gray-900 transition-colors cursor-pointer" variant="plain"
+                                className="contact-remark-toggle mt-1.5 flex items-center gap-1 text-xs font-medium text-gray-400 hover:text-gray-900 transition-colors cursor-pointer" variant="plain"
                               >
                                 {isRemarkExpanded ? (
                                   <>收起 <ChevronUp size={10} /></>
@@ -439,14 +568,14 @@ export const ContactList: React.FC<ContactListProps> = ({
                               {contact.dealProducts?.length > 0 && (
                                 <div className="flex flex-wrap gap-1">
                                   {contact.dealProducts.slice(0, 2).map(p => (
-                                    <span key={p} className="text-xs bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded border border-amber-100 truncate max-w-[80px]">{p}</span>
+                                    <SystemTag key={p} tone="amber" className="max-w-[80px]">{p}</SystemTag>
                                   ))}
                                 </div>
                               )}
                               {contact.intentProducts?.length > 0 && (
                                 <div className="flex flex-wrap gap-1">
                                   {contact.intentProducts.slice(0, 2).map(p => (
-                                    <span key={p} className="text-xs bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-100 truncate max-w-[80px]">{p}</span>
+                                    <SystemTag key={p} tone="blue" className="max-w-[80px]">{p}</SystemTag>
                                   ))}
                                 </div>
                               )}
@@ -480,7 +609,7 @@ export const ContactList: React.FC<ContactListProps> = ({
       </div>
 
       {isSelectionMode && (
-        <div className="fixed bottom-4 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bg-white border border-gray-200 shadow-lg rounded-lg px-3 py-2 flex items-center gap-2 z-50 max-w-[90vw] sm:max-w-none">
+        <div className="contact-batch-desktop hidden fixed bottom-4 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bg-white border border-gray-200 shadow-lg rounded-lg px-3 py-2 md:flex items-center gap-2 z-50 max-w-[90vw] sm:max-w-none">
           <div className="px-2 py-1 text-xs font-medium text-blue-700 whitespace-nowrap">
             {selectedIds.size} 已选
           </div>

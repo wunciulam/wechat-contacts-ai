@@ -1,6 +1,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { resolveSpaceId } from './appSpace';
+import { isPreviewDataMode } from './previewData';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -79,6 +80,14 @@ const resolveAppIdForRead = async (dataType: string): Promise<string> => {
 };
 
 export const saveToCloud = async (dataType: string, data: any): Promise<boolean> => {
+  if (isPreviewDataMode()) {
+    try {
+      localStorage.setItem(`preview-data:${dataType}`, JSON.stringify(data));
+    } catch {
+      // The full-data preview remains usable without local persistence.
+    }
+    return true;
+  }
   if (!isSupabaseConfigured()) {
     console.log('Supabase 未配置，跳过云端同步');
     return false;

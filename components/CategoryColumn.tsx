@@ -1,5 +1,6 @@
 import Button, {IconButton} from './ui/Button';
 import Input, {SearchInput} from './ui/Input';
+import Tag from './ui/Tag';
 import {boardCardId,contactKey,contactNameKey} from '../services/contactIdentity';
 import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
@@ -100,11 +101,9 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
             <span className="text-sm font-semibold text-gray-900 truncate">
               {isUncategorized ? '未分类' : category?.name}
             </span>
-            <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${
-              isFiltered ? 'bg-gray-900 text-white' : 'bg-gray-200 text-gray-600'
-            }`}>
+            <Tag className={isFiltered ? "ui-tag-inverse" : ""}>
               {count}
-            </span>
+            </Tag>
           </div>
           <div className="flex items-center gap-1">
             {dragHandleProps && (

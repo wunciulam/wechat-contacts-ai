@@ -1,6 +1,7 @@
 import { resolveSpaceId } from "../services/appSpace";
 import {notify} from '../services/notifications';
 import FollowupTaskDelete,{type DeleteTask} from './FollowupTaskDelete';
+import FollowupRecordDialog from "./FollowupRecordDialog";
 import React, { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -10,8 +11,9 @@ import {
   ChevronRight,
   CircleAlert,
   ListTodo,
-  Menu,
   Mic,
+  Menu,
+  MoreHorizontal,
   MessageSquare,
   RotateCcw,
   Settings2,
@@ -49,6 +51,10 @@ import FollowupCustomerPanel, {
   FollowupTaskDate,
 } from "./FollowupCustomerPanel";
 type TaskEntry = { contactId: string; task: ProgressRecord };
+const isMobileLayout = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia("(max-width: 767px)").matches;
+
 export default function FollowupWorkspace({
   contacts,
   onDeleteTask,
@@ -78,7 +84,7 @@ export default function FollowupWorkspace({
 }) {
   const [tab, setTab] = useState<"leads" | "categories">("leads"),
     [filter, setFilter] = useState("all"),
-    [future, setFuture] = useState(false),
+    [future, setFuture] = useState(isMobileLayout),
     [later, setLater] = useState(false),
     [rules, setRules] = useState<FollowupRules>(DEFAULT_RULES),
     [showRules, setShowRules] = useState(false);
@@ -95,7 +101,12 @@ export default function FollowupWorkspace({
     [snooze, setSnooze] = useState<Contact | null>(null),
     [snoozeDate, setSnoozeDate] = useState(() => addDays(chinaDate(), 7)),
     [snoozeBusy, setSnoozeBusy] = useState(false),
-    [snoozeError, setSnoozeError] = useState("");
+    [snoozeError, setSnoozeError] = useState(""),
+    [taskMenu, setTaskMenu] = useState<TaskEntry | null>(null),
+    [taskMenuDate, setTaskMenuDate] = useState(""),
+    [taskMenuBusy, setTaskMenuBusy] = useState(false),
+    [taskMenuError, setTaskMenuError] = useState(""),
+    [taskDelete, setTaskDelete] = useState<TaskEntry | null>(null);
   const [analyzing, setAnalyzing] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -123,6 +134,15 @@ export default function FollowupWorkspace({
         notes(c).length &&
         (!c.followupAnalysis || c.followupAnalysis.revision !== revision(c)),
     );
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 767px)");
+    const handleChange = () => {
+      if (mobile.matches) setFuture(true);
+    };
+    handleChange();
+    mobile.addEventListener("change", handleChange);
+    return () => mobile.removeEventListener("change", handleChange);
+  }, []);
   useEffect(() => {
     const timer = setInterval(() => setToday(chinaDate()), 30000);
     loadFromCloud("followup_rules_v1")
@@ -291,6 +311,35 @@ export default function FollowupWorkspace({
   }
   const undoRef=useRef(undoTask);undoRef.current=undoTask;
   useEffect(()=>{if(message)notify(message,{id:"workspace-result",action:undo?{label:"撤销完成",run:()=>undoRef.current()}:undefined});},[message,undo,messageVersion]);
+  async function saveTaskMenuDate() {
+    if (
+      !taskMenu ||
+      taskMenuBusy ||
+      !isChatDate(taskMenuDate) ||
+      taskMenuDate === taskMenu.task.date
+    )
+      return;
+    setTaskMenuBusy(true);
+    setTaskMenuError("");
+    try {
+      await onSave(taskMenu.contact.id, {
+        writes: [
+          {
+            record: { ...taskMenu.task, date: taskMenuDate },
+            expected: taskMenu.task,
+          },
+        ],
+      });
+      setTaskMenu(null);
+      setMessage("待办日期已更新");
+    } catch (e) {
+      setTaskMenuError(
+        e instanceof Error ? e.message : "改期未保存，请重试。",
+      );
+    } finally {
+      setTaskMenuBusy(false);
+    }
+  }
   const taskRow = ({
     contact,
     task,
@@ -319,6 +368,9 @@ export default function FollowupWorkspace({
         <h3>{task.content}</h3>
         <p>{notes(contact)[0]?.content || "尚无沟通记录"}</p>
       </div>
+      <time className="followup-task-mobile-date" dateTime={task.date}>
+        {task.date || "待安排日期"}
+      </time>
       <div className="followup-task-actions"><FollowupTaskDate
         task={task}
         onDate={(date) =>
@@ -327,6 +379,17 @@ export default function FollowupWorkspace({
           }).then(() => {})
         }
       /><FollowupTaskDelete contactId={contact.id} task={task} onDelete={onDeleteTask}/></div>
+      <IconButton
+        className="followup-task-more"
+        aria-label={`${task.content}的更多操作`}
+        onClick={() => {
+          setTaskMenu({ contact, task });
+          setTaskMenuDate(task.date);
+          setTaskMenuError("");
+        }}
+      >
+        <MoreHorizontal size={20} />
+      </IconButton>
     </div>
   );
   const leadCard = (c: Contact, type: "follow" | "reactivate" | "check") => (
@@ -412,7 +475,7 @@ export default function FollowupWorkspace({
           title="跟进工作台"
           mobileLeading={
             <>
-              <IconButton className="followup-mobile-menu-button" aria-label="打开菜单" onClick={onOpenMenu}><Menu size={22}/></IconButton>
+              <IconButton className="followup-mobile-menu-button" aria-label="筛选与添加" onClick={onOpenMenu}><Menu size={22}/></IconButton>
               <h2 className="followup-mobile-title">{mobileTitle}</h2>
             </>
           }
@@ -437,7 +500,7 @@ export default function FollowupWorkspace({
               </Button>
               </div>
               <div className="followup-mobile-actions flex md:hidden items-center">
-                <IconButton className="followup-mobile-action" aria-label="AI 设置" title="AI 设置" onClick={onOpenAiSettings}><Settings2 size={18}/></IconButton>
+                <IconButton className="followup-mobile-action" aria-label="AI 设置" title="AI 设置" onClick={onOpenAiSettings}><Sparkles size={18}/></IconButton>
                 <IconButton className="followup-mobile-action" aria-label="导入录音" title="导入录音" onClick={() => onImportAudio()}><Mic size={18}/></IconButton>
                 <IconButton className="followup-mobile-action" aria-label="导入聊天" title="导入聊天" onClick={() => onImport()}><MessageSquare size={18}/></IconButton>
                 <IconButton className="followup-mobile-action" aria-label={busy ? "更新中" : "更新线索"} title={busy ? "更新中" : "更新线索"} disabled={busy || !!analyzing} onClick={refresh}><RotateCcw size={18}/></IconButton>
@@ -543,7 +606,10 @@ export default function FollowupWorkspace({
                   : filter === "today"
                     ? todayTasks
                     : buckets.now
-              ).length && <p className="followup-empty">暂无需要处理的任务</p>}
+              ).length && <div className="followup-empty-block">
+                <p className="followup-empty">暂无需要处理的任务</p>
+                <Button className="followup-empty-mobile-action md:hidden" onClick={onOpenMenu}>添加或导入客户</Button>
+              </div>}
             </section>
           )}
           {filter === "all" && buckets.future.length > 0 && (
@@ -598,7 +664,7 @@ export default function FollowupWorkspace({
           {["all", "follow", "reactivate"].includes(filter) && (
             <div className="followup-lead-columns">
               {(filter === "all" || filter === "follow") && (
-                <section className="followup-panel">
+                <section className={`followup-panel ${!leads.follow.length && filter === "all" ? "followup-panel-empty-mobile" : ""}`}>
                   <div className="followup-module-heading">
                     <Sparkles size={16} />
                     <h3>值得跟进</h3>
@@ -613,7 +679,7 @@ export default function FollowupWorkspace({
                 </section>
               )}
               {(filter === "all" || filter === "reactivate") && (
-                <section className="followup-panel">
+                <section className={`followup-panel ${!leads.activate.length && filter === "all" ? "followup-panel-empty-mobile" : ""}`}>
                   <div className="followup-module-heading">
                     <RotateCcw size={16} />
                     <h3>可以激活</h3>
@@ -628,7 +694,7 @@ export default function FollowupWorkspace({
                 </section>
               )}
               {filter === "all" && (
-                <section className="followup-panel">
+                <section className={`followup-panel ${!leads.check.length && filter === "all" ? "followup-panel-empty-mobile" : ""}`}>
                   <div className="followup-module-heading">
                     <UserRoundSearch size={16} />
                     <h3>长期未联系，待检查</h3>
@@ -664,6 +730,70 @@ export default function FollowupWorkspace({
           onSave={onSave}
           analyzing={analyzing === selected.id}
           evidenceRecordId={evidenceId}
+        />
+      )}
+      {taskMenu && (
+        <WorkspaceDialog
+          title="待办操作"
+          subtitle={taskMenu.contact.remarkName || taskMenu.contact.nickname}
+          compact
+          className="mobile-task-actions-dialog"
+          bodyClassName="mobile-task-actions-body"
+          closeDisabled={taskMenuBusy}
+          onClose={() => {
+            if (!taskMenuBusy) setTaskMenu(null);
+          }}
+        >
+          <div className="mobile-task-actions-summary">
+            <strong>{taskMenu.task.content}</strong>
+            <span>当前日期 {taskMenu.task.date || "待安排"}</span>
+          </div>
+          <label className="mobile-task-date-field">
+            <span>调整日期</span>
+            <Input
+              type="date"
+              value={taskMenuDate}
+              disabled={taskMenuBusy}
+              onChange={(event) => setTaskMenuDate(event.target.value)}
+            />
+          </label>
+          {taskMenuError && (
+            <p role="alert" className="mobile-task-action-error">
+              {taskMenuError}
+            </p>
+          )}
+          <div className="mobile-task-action-buttons">
+            <Button
+              variant="primary"
+              disabled={
+                taskMenuBusy ||
+                !isChatDate(taskMenuDate) ||
+                taskMenuDate === taskMenu.task.date
+              }
+              onClick={() => void saveTaskMenuDate()}
+            >
+              {taskMenuBusy ? "保存中…" : "保存日期"}
+            </Button>
+            <Button
+              variant="secondary"
+              className="text-danger-600"
+              onClick={() => {
+                setTaskDelete(taskMenu);
+                setTaskMenu(null);
+              }}
+            >
+              删除待办
+            </Button>
+          </div>
+        </WorkspaceDialog>
+      )}
+      {taskDelete && (
+        <FollowupRecordDialog
+          record={taskDelete.task}
+          mode="delete"
+          onClose={() => setTaskDelete(null)}
+          onSaved={() => setTaskDelete(null)}
+          onMutate={() => onDeleteTask(taskDelete.contact.id, taskDelete.task)}
         />
       )}
       {result && contacts.find((c) => c.id === result.contactId) && (

@@ -1,0 +1,174 @@
+:root {
+  --ui-control-height: 38px;
+  --ui-control-height-mobile: 44px;
+  --ui-button-height: 36px;
+  --ui-touch-target: 44px;
+  --ui-tag-height: 20px;
+  --ui-tag-radius: 4px;
+  --ui-tag-font-size: 12px;
+  --ui-tag-line-height: 16px;
+  --ui-tag-padding-inline: 8px;
+  --ui-tag-gap: 4px;
+}
+
+@layer components {
+  .ui-tag {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    flex: none;
+    gap: var(--ui-tag-gap);
+    height: var(--ui-tag-height);
+    min-height: var(--ui-tag-height);
+    max-height: var(--ui-tag-height);
+    padding: 0 var(--ui-tag-padding-inline);
+    border-radius: var(--ui-tag-radius);
+    font-size: var(--ui-tag-font-size);
+    line-height: var(--ui-tag-line-height);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .ui-tag-label {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ui-tag-neutral { background: #f5f5f5; color: #525252; }
+  .ui-tag-blue { background: #dbeafe; color: #1d4ed8; }
+  .ui-tag-green { background: #d1fae5; color: #047857; }
+  .ui-tag-amber { background: #fef3c7; color: #b45309; }
+  .ui-tag-violet { background: #ede9fe; color: #6d28d9; }
+  .ui-tag-rose { background: #ffe4e6; color: #be123c; }
+  .ui-tag-inverse { background: #171717; color: #ffffff; }
+
+  .ui-tag-remove {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: inherit;
+  }
+  .ui-tag-remove::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    background: currentColor;
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+  .ui-tag-remove > svg {
+    position: relative;
+    z-index: 1;
+    display: block;
+  }
+  .ui-tag-remove:hover {
+    background: transparent;
+    color: inherit;
+  }
+  .ui-tag-remove:hover::before {
+    opacity: .1;
+  }
+  .ui-tag-remove:active::before {
+    opacity: .16;
+  }
+  .ui-tag-remove:focus-visible {
+    outline: none;
+  }
+  .ui-tag-remove:focus-visible::before {
+    opacity: .12;
+    box-shadow: 0 0 0 2px currentColor;
+  }
+
+  .ui-tag:has(.ui-tag-remove) {
+    padding-right: var(--ui-tag-padding-inline);
+  }
+
+  .ui-status-badge {
+    align-self: flex-start;
+  }
+
+  .ui-settings-menu {
+    min-width: 208px;
+  }
+
+  @media (max-width: 767px) {
+    [data-radix-popper-content-wrapper]:has(> .ui-popover) {
+      position: fixed !important;
+      inset: 0 !important;
+      transform: none !important;
+      pointer-events: none;
+    }
+    [data-radix-popper-content-wrapper]:has(> .ui-popover) > .ui-popover {
+      position: fixed !important;
+      left: 12px !important;
+      right: 12px !important;
+      top: auto !important;
+      bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+      width: auto !important;
+      max-width: none !important;
+      max-height: min(72dvh, 640px) !important;
+      transform: none !important;
+      pointer-events: auto;
+      box-shadow: 0 16px 48px rgb(23 23 23 / .18);
+    }
+    .ui-calendar {
+      padding: 16px;
+    }
+    .workspace-dialog-footer > div {
+      align-items: stretch !important;
+      gap: 8px !important;
+    }
+    .workspace-dialog-footer > div > button {
+      flex: 1 1 0 !important;
+      width: auto !important;
+      min-width: 0 !important;
+      min-height: var(--ui-touch-target) !important;
+      height: var(--ui-touch-target) !important;
+      margin-right: 0 !important;
+      padding-inline: 12px !important;
+      white-space: nowrap;
+    }
+    .workspace-dialog-footer > div > :not(button) {
+      flex-basis: 100%;
+      width: 100% !important;
+    }
+    .ui-tag:has(.ui-tag-remove) {
+      padding-right: calc(
+        var(--ui-tag-padding-inline) + var(--ui-tag-gap) + 16px
+      );
+    }
+    .ui-tag-remove {
+      position: absolute;
+      right: -6px;
+      top: 50%;
+      width: var(--ui-touch-target);
+      height: var(--ui-touch-target);
+      min-width: var(--ui-touch-target);
+      min-height: var(--ui-touch-target);
+      margin: 0;
+      padding: 0 !important;
+      transform: translateY(-50%);
+    }
+    .ui-token-field {
+      gap: 8px;
+      row-gap: 20px;
+    }
+  }
+}

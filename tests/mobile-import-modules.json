@@ -1,0 +1,44 @@
+{
+  "baseUrl": "http://127.0.0.1:4174",
+  "modules": [
+    {
+      "name": "audio-import-empty",
+      "path": "/?view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": ".contact-card h3" },
+        {
+          "type": "waitFor",
+          "selector": "dialog[aria-label='示例客户的客户详情']"
+        },
+        {
+          "type": "click",
+          "selector": "dialog[aria-label='示例客户的客户详情'] .customer-detail-tabs [role=tab]:nth-child(1)"
+        },
+        { "type": "click", "selector": "button:visible:has-text('导入录音')" },
+        { "type": "waitFor", "selector": "dialog[aria-label='导入录音记录']" }
+      ]
+    },
+    {
+      "name": "chat-import-empty",
+      "path": "/?view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": ".contact-card h3" },
+        {
+          "type": "waitFor",
+          "selector": "dialog[aria-label='示例客户的客户详情']"
+        },
+        {
+          "type": "click",
+          "selector": "dialog[aria-label='示例客户的客户详情'] .customer-detail-tabs [role=tab]:nth-child(1)"
+        },
+        { "type": "click", "selector": "button:visible:has-text('导入聊天')" },
+        {
+          "type": "waitFor",
+          "selector": "dialog[aria-label='导入聊天记录']"
+        }
+      ]
+    }
+  ]
+}

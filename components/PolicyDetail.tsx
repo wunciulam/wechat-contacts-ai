@@ -32,6 +32,9 @@ export default function PolicyDetail({
   React.useEffect(() => setDraft(policy), [policy]);
   React.useEffect(() => { onDirtyChange?.(editing && JSON.stringify(draft) !== JSON.stringify(policy)); }, [draft, policy, editing, onDirtyChange]);
   const fields = policyFields;
+  const sortedPayments = [...policy.payments].sort((a, b) =>
+    b.date.localeCompare(a.date),
+  );
   return (
     <>
 
@@ -72,8 +75,53 @@ export default function PolicyDetail({
         <summary className="font-medium cursor-pointer">
           缴费历史（{policy.payments.length}期）
         </summary>
-        <div className="overflow-auto mt-3">
-          <table className="w-full min-w-[520px] text-sm">
+        <div className="policy-payment-mobile-list md:hidden">
+          {sortedPayments.map((q) => (
+            <article key={q.date} className="policy-payment-mobile-card">
+              <header>
+                <strong>{q.date}</strong>
+                <span>{q.status}</span>
+              </header>
+              <dl>
+                <div>
+                  <dt>实缴日期</dt>
+                  <dd>{q.paidAt || "—"}</dd>
+                </div>
+                <div>
+                  <dt>应缴金额</dt>
+                  <dd>
+                    {formatMoney(q.amount, policy.mingya?.currency)}
+                  </dd>
+                </div>
+              </dl>
+              {!!q.history?.length && (
+                <details className="policy-payment-mobile-history">
+                  <summary>查看状态变更</summary>
+                  {q.history.map((h, i) => (
+                    <p key={i}>
+                      {new Date(h.at).toLocaleString()} · {h.source} · {h.from} →{" "}
+                      {h.to}
+                    </p>
+                  ))}
+                </details>
+              )}
+              <Button
+                disabled={busy}
+                className="self-start"
+                onClick={() => onMark(q.date)}
+                variant="secondary"
+                size="sm"
+              >
+                {q.status === "已缴费" ? "改为未缴费" : "标记已缴费"}
+              </Button>
+            </article>
+          ))}
+          {!policy.payments.length && (
+            <p className="policy-payment-mobile-empty">尚未导入应缴明细</p>
+          )}
+        </div>
+        <div className="policy-payment-table-wrap hidden md:block overflow-auto mt-3">
+          <table className="policy-payment-table w-full min-w-[520px] text-sm">
             <thead className="bg-gray-50 text-xs text-gray-500">
               <tr>
                 <th className="p-3 text-left">应缴日期</th>
@@ -84,16 +132,15 @@ export default function PolicyDetail({
               </tr>
             </thead>
             <tbody>
-              {[...policy.payments]
-                .sort((a, b) => b.date.localeCompare(a.date))
+              {sortedPayments
                 .map((q) => (
                   <React.Fragment key={q.date}>
-                    <tr className="border-b border-gray-100">
-                      <td className="p-3 whitespace-nowrap">{q.date}</td>
-                      <td className="p-3 whitespace-nowrap">{q.paidAt || '—'}</td>
-                      <td className="p-3 whitespace-nowrap text-right tabular-nums">{formatMoney(q.amount, policy.mingya?.currency)}</td>
-                      <td className="p-3">{q.status}</td>
-                      <td className="p-3 text-right">
+                    <tr className="policy-payment-row border-b border-gray-100">
+                      <td data-label="应缴日期" className="p-3 whitespace-nowrap">{q.date}</td>
+                      <td data-label="实缴日期" className="p-3 whitespace-nowrap">{q.paidAt || '—'}</td>
+                      <td data-label="金额" className="p-3 whitespace-nowrap text-right tabular-nums">{formatMoney(q.amount, policy.mingya?.currency)}</td>
+                      <td data-label="缴费状态" className="p-3">{q.status}</td>
+                      <td className="policy-payment-actions p-3 text-right">
                         <Button
                           disabled={busy}
                           className=""
@@ -104,7 +151,7 @@ export default function PolicyDetail({
                       </td>
                     </tr>
                     {!!q.history?.length && (
-                      <tr>
+                      <tr className="policy-payment-history-row">
                         <td colSpan={5}>
                           <details className="p-3 text-xs text-gray-500">
                             <summary>查看状态变更</summary>

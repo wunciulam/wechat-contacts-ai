@@ -12,6 +12,22 @@ import {customerTagTone,categoryTagTone} from "../services/tagAppearance";
 import type {Category} from "../types";
 import {categoryIds} from "../services/contactIdentity";
 const InlineProfileShell=({children}:{children?:React.ReactNode;[key:string]:unknown})=><div className="customer-inline-profile">{children}</div>;
+
+function useMobileViewport() {
+  const [mobile, setMobile] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 767px)").matches,
+  );
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 767px)");
+    const update = () => setMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return mobile;
+}
 import { readPolicyNumber } from "../services/policyIdentity";
 import {
   excludedPolicyImport,
@@ -79,6 +95,7 @@ interface ImportModalProps {
   ) => Promise<Contact>;
   onTableSave?: (data: ExtractedTableData) => void;
   initialData?: Contact | null;
+  initialTab?: "manual" | "ai" | "table" | "policies";
   allTags?: string[];
 }
 
@@ -99,6 +116,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
   onPersistFollowup,
   onTableSave,
   initialData,
+  initialTab,
   allTags = [],
   relatedPolicies = [],
   onPolicyDetail,
@@ -122,7 +140,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
   const profileBaseline = useRef<NewContact | null>(initialData?{...initialData,policies:initialData.policies||[],progressHistory:initialData.progressHistory||[]}:null);
   const [activeTab, setActiveTab] = useState<
     "manual" | "ai" | "table" | "policies"
-  >(initialData?"manual":"ai");
+  >(initialData?"manual":initialTab||"ai");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [extractedList, setExtractedList] = useState<NewContact[]>([]);
@@ -146,6 +164,14 @@ const ImportModal: React.FC<ImportModalProps> = ({
   useEffect(()=>{if(historySaved&&!historyError&&!historyBusy)notify(historySaved,{id:"legacy-followup"});},[historySaved,historyError,historyBusy]);
   const categoryPending=useRef<Promise<void>|null>(null);
   const autosave=useProfileAutosave(formData,onAutoSave,v=>Boolean(v.remarkName?.trim()||v.nickname?.trim()));
+  const mobileViewport=useMobileViewport();
+  const autosaveStatus=autosave.error
+    ? ""
+    : autosave.state && autosave.state!=="已保存"
+      ? autosave.state
+      : mobileViewport
+        ? autosave.state||"自动保存"
+        : "";
 
   // 保单管理
   const [editingPolicyId, setEditingPolicyId] = useState<string | null>(null);
@@ -205,7 +231,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
           followUpStatus: "idle",
           policies: [],
         });
-        setActiveTab("ai");
+        setActiveTab(initialTab || "ai");
         setExtractedList([]);
         setExtractedTableData(null);
       }
@@ -235,7 +261,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
       setEditingHistoryId(null);
       setError(null);
     }
-  }, [isOpen, initialData]);
+  }, [isOpen, initialData, initialTab]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -1844,7 +1870,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
       </div>
 
       {/* 底部操作区 - 仅在手动录入时显示 */}
-      {onAutoSave?<WorkspaceDialogFooter>{autosave.error?<><p role="alert" className="mr-auto text-sm text-danger-600">{autosave.error}</p><Button onClick={()=>void autosave.flush()}>重试</Button></>:autosave.state&&autosave.state!=="已保存"?<span role="status" className="text-xs text-gray-500">{autosave.state}</span>:null}</WorkspaceDialogFooter>:(activeTab === "manual" || initialData) && (
+      {onAutoSave?<WorkspaceDialogFooter>{autosave.error?<><p role="alert" className="mr-auto text-sm text-danger-600">{autosave.error}</p><Button onClick={()=>void autosave.flush()}>重试</Button></>:autosaveStatus?<span role="status" className="text-xs text-gray-500">{autosaveStatus}</span>:null}</WorkspaceDialogFooter>:(activeTab === "manual" || initialData) && (
         <WorkspaceDialogFooter>
           {!error&&saveFeedback&&<span role="status" className="mr-auto text-sm">{saveFeedback}</span>}
           {error && (

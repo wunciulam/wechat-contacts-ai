@@ -98,7 +98,7 @@ const SortableCategoryColumn: React.FC<SortableCategoryColumnProps> = ({
     <div
       ref={setNodeRef}
       style={style}
-      className={`h-full min-h-0 shrink-0 ${isDragging ? 'opacity-50' : ''}`}
+      className={`category-sortable-column h-full min-h-0 shrink-0 ${isDragging ? 'opacity-50' : ''}`}
     >
       <CategoryColumn
         category={category}
@@ -269,8 +269,8 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
       >
-        <div className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden p-4 md:p-6">
-          <div className="flex gap-4 h-full min-h-0 min-w-max">
+        <div className="category-board-scroll flex-1 min-h-0 overflow-x-auto overflow-y-hidden p-4 md:p-6">
+          <div className="category-board-columns flex gap-4 h-full min-h-0 min-w-max">
             <SortableContext
               items={categories.map(category => `category-sort-${category.id}`)}
               strategy={horizontalListSortingStrategy}

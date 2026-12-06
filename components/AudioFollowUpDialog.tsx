@@ -408,9 +408,17 @@ export default function AudioFollowUpDialog({
           }
         >
           <aside className="chat-sources audio-sources">
-            <div className="flex justify-between text-xs text-gray-500">
+            <div className="import-source-heading text-xs text-gray-500">
               <span>录音文件</span>
-              <span>{file ? "1 个" : "0 个"}</span>
+              <span className="import-source-count">{file ? "1 个" : "0 个"}</span>
+              <Button
+                variant={file ? "secondary" : "primary"}
+                className="import-source-add-mobile"
+                onClick={() => upload.current?.click()}
+              >
+                <FileUp size={16} />
+                {file ? "更换录音" : "选择录音"}
+              </Button>
             </div>
             <input
               ref={upload}
@@ -476,9 +484,12 @@ export default function AudioFollowUpDialog({
                 )}
               </div>
             ) : (
-              <div className="chat-empty">添加录音</div>
+              <div className="chat-empty import-audio-empty">添加录音</div>
             )}
-            <Button onClick={() => upload.current?.click()}>
+            <Button
+              className="import-source-add-desktop"
+              onClick={() => upload.current?.click()}
+            >
               <FileUp size={16} />
               {file ? "更换录音" : "选择录音"}
             </Button>

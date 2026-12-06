@@ -97,6 +97,13 @@ function scan(file, override) {
           tag === "Input"
         )
           add(n, "search-layout", "搜索输入必须使用 SearchInput");
+        if (
+          ["Tag", "StatusBadge"].includes(tag) &&
+          /\b(?:h-|min-h-|max-h-|text-(?:xs|sm|base|lg)|rounded-|bg-|border-)/.test(
+            c,
+          )
+        )
+          add(n, "tag-style", "标签视觉尺寸和颜色必须由公共组件定义，仅保留布局类");
       }
     }
     ts.forEachChild(n, walk);
@@ -107,7 +114,7 @@ function checkCss(source, file = "index.css") {
   const css = postcss.parse(source, { from: file });
   css.walkRules((rule) => {
     if (
-      !/\.(?:input|btn|icon-btn|ui-input-shell|ui-date-control|ui-select-trigger)(?![\w-])/.test(
+      !/\.(?:input|btn|icon-btn|ui-input-shell|ui-date-control|ui-select-trigger|ui-tag-remove)(?![\w-])/.test(
         rule.selector,
       )
     )
@@ -131,7 +138,7 @@ function checkCss(source, file = "index.css") {
 if (process.argv.includes("--self-test")) {
   scan(
     "components/__ui_bad_fixture.tsx",
-    'const Bad=()=> <div><input placeholder="搜索联系人"/><select/><textarea/><button/><Search/><IconButton/><Input className="pl-8 text-[10px]"/><div role="dialog"/></div>;',
+    'const Bad=()=> <div><input placeholder="搜索联系人"/><select/><textarea/><button/><Search/><IconButton/><Input className="pl-8 text-[10px]"/><Tag className="h-12 text-sm bg-red-100"/><div role="dialog"/></div>;',
   );
   checkCss(".input { padding: 4px; }");
   for (const expected of [
@@ -140,6 +147,7 @@ if (process.argv.includes("--self-test")) {
     "icon-label",
     "minimum-type",
     "control-style",
+    "tag-style",
     "shared-dialog",
     "css-layer",
   ])
@@ -154,7 +162,7 @@ if (process.argv.includes("--self-test")) {
   if (issues.length !== before)
     throw Error("Allowed primitive/layer was rejected");
   console.log(
-    "UI guard self-test: prohibited controls, icon overlap styles, missing names, tiny text, independent dialog and unlayered CSS rejected.",
+    "UI guard self-test: prohibited controls, icon overlap styles, missing names, tiny text, per-module tag styles, independent dialog and unlayered CSS rejected.",
   );
   process.exit(0);
 }

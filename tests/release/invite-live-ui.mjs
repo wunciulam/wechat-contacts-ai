@@ -14,11 +14,11 @@ try {
   if(!production)await page.goto(state.stageAccessUrl);
   const base=production?state.productionUrl:state.stageUrl;
   const email=state.prefix+(production?'prod-ui':'stage-ui')+'@example.com';
-  await page.goto(base.replace(/\/$/,'')+'/#invite='+state.inviteToken);
+  await page.goto(base.replace(/\/$/,'')+'/#invite='+state.inviteCode);
   await page.getByLabel('邮箱',{exact:true}).waitFor();
   assert.equal(await page.getByRole('tab',{name:'注册',exact:true}).getAttribute('aria-selected'),'true');
-  assert.equal(await page.getByLabel('邀请码',{exact:true}).count(),0);
-  assert(!page.url().includes(state.inviteToken));
+  assert.equal(await page.getByLabel('邀请码',{exact:true}).inputValue(),state.inviteCode);
+  assert(!page.url().includes(state.inviteCode));
   await page.setViewportSize({width:390,height:844});
   await page.screenshot({path:out+'/register-mobile.png'});
   await page.getByLabel('邮箱',{exact:true}).fill(email);
@@ -34,8 +34,8 @@ try {
   await page.getByRole('button',{name:'账号设置',exact:true}).click();
   await page.getByRole('menuitem',{name:'邀请朋友',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'邀请朋友',exact:true});
-  await dialog.getByText('请联系管理员获取邀请链接。',{exact:true}).waitFor();
-  assert.equal(await dialog.getByRole('button',{name:'复制邀请链接'}).count(),0);
+  await dialog.getByText('请联系管理员获取邀请码。',{exact:true}).waitFor();
+  assert.equal(await dialog.getByRole('button',{name:'生成邀请码',exact:true}).count(),0);
   await page.screenshot({path:out+'/non-admin-mobile.png'});
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:1304,height:880});
@@ -44,11 +44,12 @@ try {
   await page.getByRole('menuitem',{name:'退出登录',exact:true}).click();
   await page.getByRole('tab',{name:'登录',exact:true}).waitFor();
   await page.getByRole('tab',{name:'注册',exact:true}).click();
-  await page.getByText('请通过好友分享的邀请链接注册。',{exact:true}).waitFor();
-  assert.equal(await page.getByRole('button',{name:'注册',exact:true}).count(),0);
+  await page.getByLabel('邀请码',{exact:true}).waitFor();
+  assert.equal(await page.getByLabel('邀请码',{exact:true}).getAttribute('required')!==null,true);
+  assert.equal(await page.getByRole('button',{name:'注册',exact:true}).count(),1);
   await page.screenshot({path:out+'/no-link-registration.png'});
   assert.deepEqual(errors,[]);
   state[production?'liveProductionPassed':'liveStagePassed']=true;save();
-  fs.writeFileSync(out+'/results.json',JSON.stringify({passed:true,production,checks:['live link entry','no code input','actual Auth signup','new account access','non-admin invitation permission','signout','no-link registration blocked'],pageErrors:errors},null,2));
+  fs.writeFileSync(out+'/results.json',JSON.stringify({passed:true,production,checks:['live linked entry','prefilled invite code','actual Auth signup','new account access','non-admin invitation permission','signout','normal registration requires code'],pageErrors:errors},null,2));
   console.log('PASS live '+(production?'production':'staged')+' browser signup and invitation flow');
 } finally {await browser.close();}

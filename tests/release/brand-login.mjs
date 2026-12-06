@@ -38,13 +38,14 @@ try {
     await page.screenshot({path:out+'/'+name+'.png',animations:'disabled'});
   }
   await page.getByRole('tab',{name:'注册',exact:true}).click();
-  await page.getByText('请通过好友分享的邀请链接注册。',{exact:true}).waitFor();
+  await page.getByLabel('邀请码',{exact:true}).waitFor();
+  assert.equal(await page.getByLabel('邀请码',{exact:true}).getAttribute('required')!==null,true);
   await page.screenshot({path:out+'/register-mobile.png',animations:'disabled'});
   await page.getByRole('tab',{name:'登录',exact:true}).click();
   await page.setViewportSize({width:390,height:400});
   await page.getByRole('button',{name:'登录',exact:true}).scrollIntoViewIfNeeded();
   await page.screenshot({path:out+'/short-scroll.png',animations:'disabled'});
   assert.deepEqual(errors,[]);
-  fs.writeFileSync(out+'/results.json',JSON.stringify({passed:true,checks:['actual remote HTML and assets','exact illustration/form sizes and gap','brand shared left edge','single slogan','white selected tab','1304/1024 desktop','984 tablet','390 mobile','registration guard','short-screen scroll'],errors},null,2));
-  console.log('PASS remote login branding, proportional illustration, responsive layout and registration guard');
+  fs.writeFileSync(out+'/results.json',JSON.stringify({passed:true,checks:['actual remote HTML and assets','exact illustration/form sizes and gap','brand shared left edge','single slogan','white selected tab','1304/1024 desktop','984 tablet','390 mobile','registration invite code','short-screen scroll'],errors},null,2));
+  console.log('PASS remote login branding, proportional illustration, responsive layout and invite-code registration');
 } finally {await browser.close();}

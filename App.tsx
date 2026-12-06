@@ -9,6 +9,7 @@ import CustomerDetailDialog, {
 import FollowupWorkspace from "./components/FollowupWorkspace";
 import { saveFollowupBundle } from "./services/followupWorkspaceStorage";
 import Button, { IconButton } from "./components/ui/Button";
+import WorkspaceDialog from "./components/WorkspaceDialog";
 import {
   categoryIds,
   contactKey,
@@ -21,13 +22,26 @@ import {
   saveContactCategory,
 } from "./services/followupStorage";
 import { rememberRenewalSnapshot } from "./services/renewalCache";
-import { migrate, projectContacts, mergePolicies } from "./services/renewal";
+import {
+  emptyData,
+  migrate,
+  projectContacts,
+  mergePolicies,
+} from "./services/renewal";
+import {
+  createPreviewCategories,
+  createPreviewContacts,
+  isPreviewDataMode,
+} from "./services/previewData";
 import RenewalWorkspace from "./components/RenewalWorkspace";
 import React, { useState, useEffect, useRef } from "react";
 import Sidebar from "./components/Sidebar";
 import AuthGate from "./components/AuthGate";
-import { parseInviteToken } from "./services/inviteLinks";
-import AccountDialog from "./components/AccountDialog";
+import { parseInviteCode } from "./services/inviteLinks";
+import AccountDialog, {
+  AccountMenu,
+  type AccountMode,
+} from "./components/AccountDialog";
 import {
   bootstrap,
   onAuthStateChange,
@@ -35,7 +49,9 @@ import {
 } from "./services/authService";
 import {
   Menu,
+  Plus,
   Users,
+  UserRound,
   ClipboardList,
   FileText,
   Cloud,
@@ -60,6 +76,7 @@ import AudioFollowUpDialog from "./components/AudioFollowUpDialog";
 import ManualPolicyModal from "./components/ManualPolicyModal";
 import CategoryBoard from "./components/CategoryBoard";
 import CategoryManager from "./components/CategoryManager";
+import { MobileHeaderActionsContext } from "./components/MobileHeaderActions";
 import {
   Contact,
   NewContact,
@@ -82,6 +99,68 @@ import {
 } from "./services/supabaseService";
 
 const CATEGORIES_STORAGE_KEY = "wechat-categories";
+
+type MainView = "contacts" | "followups" | "policies";
+
+function isMobileLayout() {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 767px)").matches
+  );
+}
+
+function readMobileLocation(): {
+  view: MainView;
+  customer: CustomerRequest | null;
+} {
+  const url = new URL(window.location.href);
+  const viewParam = url.searchParams.get("view");
+  const view: MainView =
+    viewParam === "followups" || viewParam === "policies"
+      ? viewParam
+      : "contacts";
+  const customerId = url.searchParams.get("customer");
+  const tabParam = url.searchParams.get("tab");
+  const tab: CustomerRequest["tab"] =
+    tabParam === "profile" || tabParam === "policies"
+      ? tabParam
+      : "followup";
+  return {
+    view,
+    customer: customerId ? { id: customerId, tab } : null,
+  };
+}
+
+function mobileUrl(view: MainView, customer: CustomerRequest | null) {
+  const url = new URL(window.location.href);
+  url.searchParams.set("view", view);
+  if (customer) {
+    url.searchParams.set("customer", customer.id);
+    url.searchParams.set("tab", customer.tab);
+  } else {
+    url.searchParams.delete("customer");
+    url.searchParams.delete("tab");
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+function mobileHistoryState(
+  view: MainView,
+  customer: CustomerRequest | null,
+  pushed: boolean,
+) {
+  const current = window.history.state;
+  return {
+    ...(current && typeof current === "object"
+      ? current
+      : Object.create(null)),
+    __mobileApp: true,
+    __mobilePushed: pushed,
+    mobileView: view,
+    mobileCustomer: customer,
+    __mobileDialogStack: [],
+  };
+}
 
 // 默认类目
 const DEFAULT_CATEGORIES: Category[] = [
@@ -196,10 +275,22 @@ const cacheContactsLocally = (value: Contact[]) => {
 };
 
 const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userEmail, onSignOut }) => {
+  const previewMode = isPreviewDataMode();
+  const [mobileHeaderActionsTarget, setMobileHeaderActionsTarget] =
+    useState<HTMLDivElement | null>(null);
   const [policyImportFiles, setPolicyImportFiles] = useState<FileList | null>(
     null,
   );
-  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>(() => {
+    const initial = previewMode ? createPreviewContacts() : [];
+    if (previewMode) {
+      rememberRenewalSnapshot({
+        ...emptyData,
+        policies: migrate(initial),
+      });
+    }
+    return initial;
+  });
   const contactsRef = useRef(contacts);
   contactsRef.current = contacts;
   const [contactsSyncError, setContactsSyncError] = useState("");
@@ -212,19 +303,67 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
   const [selectedCategories,setSelectedCategories]=useState<Set<string>>(new Set());
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [currentView, setCurrentView] = useState<
-    "contacts" | "followups" | "policies"
-  >("contacts");
+  const [isLoaded, setIsLoaded] = useState(previewMode);
+  const [currentView, setCurrentView] = useState<MainView>(() =>
+    isMobileLayout() ? readMobileLocation().view : "contacts",
+  );
+  const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const closeOutsideMobile = () => {
+      if (!media.matches) setMobileAccountOpen(false);
+    };
+    media.addEventListener("change", closeOutsideMobile);
+    return () => media.removeEventListener("change", closeOutsideMobile);
+  }, []);
   const [detailPolicyId, setDetailPolicyId] = useState<string | undefined>();
   const [policyScopeId, setPolicyScopeId] = useState<string | null>(null);
-  const changeView = (view: typeof currentView) => {
+  const changeView = (view: MainView) => {
+    setMobileAccountOpen(false);
+    if (view === currentView) return;
     setPolicyScopeId(null);
     setCurrentView(view);
+    if (isMobileLayout()) {
+      window.history.pushState(
+        mobileHistoryState(view, null, true),
+        "",
+        mobileUrl(view, null),
+      );
+    }
+  };
+  const openCustomerDetail = (detail: CustomerRequest) => {
+    setCustomerDetail(detail);
+    if (isMobileLayout()) {
+      window.history.pushState(
+        mobileHistoryState(currentView, detail, true),
+        "",
+        mobileUrl(currentView, detail),
+      );
+    }
+  };
+  const closeCustomerDetail = () => {
+    if (
+      isMobileLayout() &&
+      window.history.state?.__mobileApp &&
+      window.history.state?.mobileCustomer
+    ) {
+      if (window.history.state.__mobilePushed) {
+        window.history.back();
+      } else {
+        window.history.replaceState(
+          mobileHistoryState(currentView, null, false),
+          "",
+          mobileUrl(currentView, null),
+        );
+        setCustomerDetail(null);
+      }
+      return;
+    }
+    setCustomerDetail(null);
   };
   const [policyContactId, setPolicyContactId] = useState<string | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState<"profile" | "invite" | null>(null);
+  const [accountOpen, setAccountOpen] = useState<AccountMode | null>(null);
 
   // 跟进状态筛选
   const [followUpFilter, setFollowUpFilter] = useState<
@@ -232,7 +371,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   >(null);
 
   // 类目状态
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<Category[]>(() =>
+    previewMode ? createPreviewCategories() : [],
+  );
   const categoryLive=useRef(categories);categoryLive.current=categories;
   const categoryWrites=useRef<Promise<unknown>>(Promise.resolve());
   async function ensureCategory(name:string):Promise<Category>{let result:Category|undefined;const pending=categoryWrites.current.then(async()=>{const existing=categoryLive.current.find(c=>c.name.trim()===name.trim());if(existing){result=existing;return;}const stamp=Date.now();result={id:crypto.randomUUID(),name:name.trim(),color:"#f59e0b",icon:"Tag",order:categoryLive.current.length,createdAt:stamp,updatedAt:stamp};const next=[...categoryLive.current,result];if(!await saveToCloud("categories",next))throw Error("分类未保存，请重试。");categoryLive.current=next;setCategories(next);localStorage.setItem(CATEGORIES_STORAGE_KEY,JSON.stringify(next));});categoryWrites.current=pending.catch(()=>{});await pending;return result!;}
@@ -242,11 +383,16 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [mobileAddOpen, setMobileAddOpen] = useState(false);
+  const [openContactManual, setOpenContactManual] = useState(false);
   const [aiSettingsOpen,setAiSettingsOpen]=useState(false);
   const [customerDetail, setCustomerDetail] = useState<CustomerRequest | null>(
-    null,
+    () => (isMobileLayout() ? readMobileLocation().customer : null),
   );
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
+  useEffect(() => {
+    if (!isModalOpen) setOpenContactManual(false);
+  }, [isModalOpen]);
   const [chatImport, setChatImport] = useState<{
     contactId?: string;
     restoreProfile?: boolean;
@@ -293,6 +439,28 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     onConfirm: () => {},
     onCancel: () => {},
   });
+
+  useEffect(() => {
+    if (!isMobileLayout()) return;
+    const initial = readMobileLocation();
+    if (!window.history.state?.__mobileApp) {
+      window.history.replaceState(
+        mobileHistoryState(initial.view, initial.customer, false),
+        "",
+        mobileUrl(initial.view, initial.customer),
+      );
+    }
+    const syncFromHistory = () => {
+      const next = readMobileLocation();
+      setPolicyScopeId(null);
+      setCurrentView(next.view);
+      setCustomerDetail(next.customer);
+      setIsMobileSidebarOpen(false);
+      setAccountOpen(null);
+    };
+    window.addEventListener("popstate", syncFromHistory);
+    return () => window.removeEventListener("popstate", syncFromHistory);
+  }, []);
 
   // Debug: capture runtime style system + navigation state
   useEffect(() => {
@@ -453,6 +621,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   // 1. Load Data - 优先从云端加载
   useEffect(() => {
     const loadData = async () => {
+      if (previewMode) return;
       console.log("Supabase配置状态:", isSupabaseConfigured());
 
       // 优先从云端加载
@@ -620,6 +789,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
   // 2. Save Data - 强制保存到云端
   useEffect(() => {
+    if (previewMode) return;
     if (isLoaded && contacts.length > 0) {
       cacheContactsLocally(contacts);
       if (skipImportSyncRef.current === contacts) {
@@ -653,6 +823,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   // 4. 加载类目数据 - 优先从云端加载
   useEffect(() => {
     const loadCategories = async () => {
+      if (previewMode) return;
       // 优先从云端加载
       if (isSupabaseConfigured()) {
         try {
@@ -691,6 +862,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
   // 5. 保存类目数据 - 同时保存到云端
   useEffect(() => {
+    if (previewMode) return;
     if (categories.length > 0) {
       localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories));
       if (isSupabaseConfigured()) {
@@ -1427,6 +1599,17 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const filteredByCustomer=contacts.filter(c=>matchesCustomerFilters(c,selectedTags,selectedCategories,categories));
   const deleteTask=async(id:string,task:ProgressRecord)=>{const saved=await saveFollowup(id,"delete",task,task);acceptSavedFollowup(saved);return saved;};
   const renderContent = () => {
+    if (mobileAccountOpen) {
+      return (
+        <div className="mobile-account-page">
+          <AccountMenu
+            userEmail={userEmail}
+            onModeChange={setAccountOpen}
+            onSignOut={onSignOut}
+          />
+        </div>
+      );
+    }
     switch (currentView) {
       case "contacts":
         return (
@@ -1434,7 +1617,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             contacts={filteredByCustomer}
             hasCategoryFilter={selectedCategories.size>0}
             onEdit={(contact) =>
-              setCustomerDetail({ id: contact.id, tab: "profile" })
+              openCustomerDetail({ id: contact.id, tab: "profile" })
             }
             onDelete={handleDeleteContact}
             filterTags={selectedTags}
@@ -1464,7 +1647,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             mobileTitle={`跟进记录 (${contacts.filter((c) => (c.progressHistory && c.progressHistory.length > 0) || c.progress).length})`}
             onOpenAiSettings={()=>setAiSettingsOpen(true)}
             onOpenCustomer={(c, evidenceId) =>
-              setCustomerDetail({ id: c.id, tab: "followup", evidenceId })
+              openCustomerDetail({ id: c.id, tab: "followup", evidenceId })
             }
             onManageCategories={() => setIsCategoryManagerOpen(true)}
             contacts={filteredByCustomer}
@@ -1518,10 +1701,10 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             filterTags={selectedTags}
             followUpFilter={followUpFilter}
             onOpenCustomer={(contact) =>
-              setCustomerDetail({ id: contact.id, tab: "policies" })
+              openCustomerDetail({ id: contact.id, tab: "policies" })
             }
             onEditContact={(contact) =>
-              setCustomerDetail({ id: contact.id, tab: "profile" })
+              openCustomerDetail({ id: contact.id, tab: "profile" })
             }
             onAddPolicy={() => setIsManualPolicyOpen(true)}
             onBatchDeleteContacts={(ids) => {
@@ -1543,7 +1726,6 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         categories={categories}
         selectedCategories={selectedCategories}
         onToggleAllCategories={ids=>setSelectedCategories(new Set(ids))}
-        onDeleteCategories={setCategoryDeleteIds}
         onSelectCategory={id=>setSelectedCategories(old=>{const next=new Set(old);next.has(id)?next.delete(id):next.add(id);return next;})}
         tags={allTags}
         selectedTags={selectedTags}
@@ -1576,23 +1758,32 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onOpenAccount={(mode) => { setIsMobileSidebarOpen(false); setAccountOpen(mode); }}
       />
 
+      <MobileHeaderActionsContext.Provider value={mobileHeaderActionsTarget}>
       <div className="flex-1 h-full overflow-hidden relative flex flex-col">
         {/* Mobile Header */}
-        {currentView !== "followups" && <div className="md:hidden h-14 bg-white border-b border-gray-100 flex items-center px-4 shrink-0 z-20">
-          <IconButton
-            onClick={() => setIsMobileSidebarOpen(true)}
-            className="-ml-2 text-gray-500 hover:text-gray-900"
-            aria-label="打开菜单"
-          >
-            <Menu size={24} />
-          </IconButton>
-          <span className="ml-2 font-semibold text-gray-900">
-            {currentView === "contacts"
+        {currentView !== "followups" && <div className="mobile-app-header md:hidden h-14 bg-white border-b border-gray-100 flex items-center px-4 shrink-0 z-20">
+          {!mobileAccountOpen && (
+            <IconButton
+              onClick={() => setIsMobileSidebarOpen(true)}
+              className="-ml-2 text-gray-500 hover:text-gray-900"
+              aria-label="筛选与添加"
+            >
+              <Menu size={22} />
+            </IconButton>
+          )}
+          <span className={`${mobileAccountOpen ? "" : "ml-2"} flex-1 font-semibold text-gray-900`}>
+            {mobileAccountOpen
+              ? "我的"
+              : currentView === "contacts"
               ? `客户管理 (${contacts.length})`
               : currentView === "followups"
                 ? `跟进记录 (${contacts.filter((c) => (c.progressHistory && c.progressHistory.length > 0) || c.progress).length})`
                 : `保单管理 (${contacts.filter((c) => c.policies && c.policies.length > 0).length})`}
           </span>
+          <div
+            ref={setMobileHeaderActionsTarget}
+            className="mobile-header-actions-slot"
+          />
         </div>}
 
         <div className="flex-1 h-full overflow-hidden relative">
@@ -1616,10 +1807,15 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         </div>
 
         {/* Mobile Bottom Navigation */}
-        <div className="md:hidden h-16 bg-white border-t border-gray-100 flex items-center justify-around px-2 shrink-0 z-20 pb-safe">
+        <div className="mobile-bottom-nav md:hidden h-16 bg-white border-t border-gray-100 shrink-0 z-20 pb-safe">
           <Button
             onClick={() => changeView("contacts")}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-md transition-colors ${currentView === "contacts" ? "text-gray-900 bg-gray-100" : "text-gray-400"}`}
+            aria-current={
+              !mobileAccountOpen && currentView === "contacts"
+                ? "page"
+                : undefined
+            }
+            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-md transition-colors ${!mobileAccountOpen && currentView === "contacts" ? "text-gray-900 bg-gray-100" : "text-gray-400"}`}
             variant="plain"
           >
             <Users size={18} />
@@ -1627,30 +1823,53 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           </Button>
           <Button
             onClick={() => changeView("followups")}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-md transition-colors ${currentView === "followups" ? "text-gray-900 bg-gray-100" : "text-gray-400"}`}
+            aria-current={
+              !mobileAccountOpen && currentView === "followups"
+                ? "page"
+                : undefined
+            }
+            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-md transition-colors ${!mobileAccountOpen && currentView === "followups" ? "text-gray-900 bg-gray-100" : "text-gray-400"}`}
             variant="plain"
           >
             <ClipboardList size={18} />
             <span className="text-xs font-medium">工作台</span>
           </Button>
           <Button
+            onClick={() => setMobileAddOpen(true)}
+            className="mobile-add-button"
+            variant="primary"
+            aria-label="添加"
+          >
+            <Plus size={24} strokeWidth={2} />
+          </Button>
+          <Button
             onClick={() => changeView("policies")}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-md transition-colors ${currentView === "policies" ? "text-gray-900 bg-gray-100" : "text-gray-400"}`}
+            aria-current={
+              !mobileAccountOpen && currentView === "policies"
+                ? "page"
+                : undefined
+            }
+            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-md transition-colors ${!mobileAccountOpen && currentView === "policies" ? "text-gray-900 bg-gray-100" : "text-gray-400"}`}
             variant="plain"
           >
             <FileText size={18} />
             <span className="text-xs font-medium">保单</span>
           </Button>
           <Button
-            onClick={() => setIsMobileSidebarOpen(true)}
-            className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-md transition-colors text-gray-400"
+            onClick={() => {
+              setAccountOpen(null);
+              setMobileAccountOpen(true);
+            }}
+            aria-current={mobileAccountOpen ? "page" : undefined}
+            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-md transition-colors ${mobileAccountOpen ? "text-gray-900 bg-gray-100" : "text-gray-400"}`}
             variant="plain"
           >
-            <Menu size={18} />
-            <span className="text-xs font-medium">更多</span>
+            <UserRound size={18} />
+            <span className="text-xs font-medium">我的</span>
           </Button>
         </div>
       </div>
+      </MobileHeaderActionsContext.Provider>
 
       {policyContactId && detailPolicyId && (
         <RenewalWorkspace
@@ -1665,6 +1884,59 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           }}
         />
       )}
+
+      {mobileAddOpen && (
+        <WorkspaceDialog
+          title="添加"
+          compact
+          className="mobile-quick-add-dialog"
+          bodyClassName="mobile-quick-add-body"
+          onClose={() => setMobileAddOpen(false)}
+        >
+          <div className="mobile-quick-add-actions">
+            <Button
+              variant="plain"
+              className="mobile-quick-add-action"
+              onClick={() => {
+                setMobileAddOpen(false);
+                window.setTimeout(() => {
+                  setEditingContact(null);
+                  setOpenContactManual(true);
+                  setIsModalOpen(true);
+                }, 0);
+              }}
+            >
+              <UserRound size={20} />
+              <span>添加客户</span>
+            </Button>
+            <Button
+              variant="plain"
+              className="mobile-quick-add-action"
+              onClick={() => {
+                setMobileAddOpen(false);
+                window.setTimeout(() => setIsManualPolicyOpen(true), 0);
+              }}
+            >
+              <FileText size={20} />
+              <span>录入保单</span>
+            </Button>
+            <Button
+              variant="plain"
+              className="mobile-quick-add-action"
+              onClick={() => {
+                setMobileAddOpen(false);
+                window.setTimeout(() => {
+                  setQuickFollowUpContactId(undefined);
+                  setIsQuickFollowUpOpen(true);
+                }, 0);
+              }}
+            >
+              <ClipboardList size={20} />
+              <span>记录跟进</span>
+            </Button>
+          </div>
+        </WorkspaceDialog>
+      )}
       <MingyaImportModal
         open={isMingyaImportOpen}
         initialPayload={mingyaPayload}
@@ -1676,7 +1948,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onApply={applyMingyaImport}
       />
       {aiSettingsOpen&&<AiSettingsDialog onClose={()=>setAiSettingsOpen(false)} onSaved={()=>window.dispatchEvent(new Event("ai-settings-changed"))}/>}
-      {accountOpen&&<AccountDialog mode={accountOpen} userEmail={userEmail} onClose={()=>setAccountOpen(null)}/>}
+      {accountOpen&&<AccountDialog mode={accountOpen} userEmail={userEmail} onClose={()=>setAccountOpen(null)} onModeChange={setAccountOpen} onSignOut={onSignOut}/>}
       {customerDetail && contacts.find((c) => c.id === customerDetail.id) && (
         <CustomerDetailDialog
           key={customerDetail.id}
@@ -1685,7 +1957,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           evidenceId={customerDetail.evidenceId}
           categories={categories}
           onCreateCategory={ensureCategory}
-          onClose={() => setCustomerDetail(null)}
+          onClose={closeCustomerDetail}
           onEdit={() => {
             setEditingContact(
               contacts.find((c) => c.id === customerDetail.id)!,
@@ -1771,6 +2043,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         }}
         onTableSave={handleTableDataSave}
         initialData={editingContact}
+        initialTab={openContactManual ? "manual" : undefined}
         allTags={allTags}
       />
 
@@ -1884,7 +2157,7 @@ const App: React.FC = () => {
     // Opening an invitation in an already-open tab can be a same-document hash
     // navigation. Re-run entry handling and remount the form with the new link.
     const handleEntryLink = () => {
-      if (parseInviteToken(window.location.href) === null && !window.location.hash.includes("type=recovery")) return;
+      if (parseInviteCode(window.location.href) === null && !window.location.hash.includes("type=recovery")) return;
       void bootstrap().then(state => {
         if (!active) return;
         setPhase(state);

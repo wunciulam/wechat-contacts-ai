@@ -1,0 +1,210 @@
+{
+  "baseUrl": "http://127.0.0.1:4174",
+  "modules": [
+    {
+      "name": "contacts-data",
+      "path": "/?previewData=1&view=contacts",
+      "ready": ".contact-card"
+    },
+    {
+      "name": "contacts-selection-data",
+      "path": "/?previewData=1&view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        {
+          "type": "click",
+          "selector": "button[aria-label='批量选择']"
+        },
+        { "type": "waitFor", "selector": ".contact-batch-mobile" }
+      ]
+    },
+    {
+      "name": "customer-followup-data",
+      "path": "/?previewData=1&view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": ".contact-card h3" },
+        { "type": "waitFor", "selector": "dialog[aria-label='陈女士的客户详情']" },
+        {
+          "type": "click",
+          "selector": "dialog[aria-label='陈女士的客户详情'] .customer-detail-tabs [role=tab]:nth-child(1)"
+        }
+      ]
+    },
+    {
+      "name": "customer-profile-data",
+      "path": "/?previewData=1&view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": ".contact-card h3" },
+        { "type": "waitFor", "selector": "dialog[aria-label='陈女士的客户详情']" },
+        {
+          "type": "click",
+          "selector": "dialog[aria-label='陈女士的客户详情'] .customer-detail-tabs [role=tab]:nth-child(2)"
+        }
+      ]
+    },
+    {
+      "name": "customer-policies-data",
+      "path": "/?previewData=1&view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": ".contact-card h3" },
+        { "type": "waitFor", "selector": "dialog[aria-label='陈女士的客户详情']" },
+        {
+          "type": "click",
+          "selector": "dialog[aria-label='陈女士的客户详情'] .customer-detail-tabs [role=tab]:nth-child(3)"
+        }
+      ]
+    },
+    {
+      "name": "workbench-data",
+      "path": "/?previewData=1&view=followups",
+      "ready": ".followup-stats"
+    },
+    {
+      "name": "workbench-task-menu-data",
+      "path": "/?previewData=1&view=followups",
+      "ready": ".followup-task-row",
+      "actions": [
+        { "type": "click", "selector": ".followup-task-more" },
+        { "type": "waitFor", "selector": ".mobile-task-actions-dialog" }
+      ]
+    },
+    {
+      "name": "workbench-categories-data",
+      "path": "/?previewData=1&view=followups",
+      "ready": ".followup-stats",
+      "actions": [
+        { "type": "click", "selector": ".followup-tabs [role=tab]:nth-child(2)" },
+        { "type": "waitFor", "selector": "button:has-text('管理分类')" }
+      ]
+    },
+    {
+      "name": "category-manager-data",
+      "path": "/?previewData=1&view=followups",
+      "ready": ".followup-stats",
+      "actions": [
+        { "type": "click", "selector": ".followup-tabs [role=tab]:nth-child(2)" },
+        { "type": "click", "selector": "button:visible:has-text('管理分类')" },
+        { "type": "waitFor", "selector": "dialog:has(h2:text-is('管理分类'))" }
+      ]
+    },
+    {
+      "name": "policies-data",
+      "path": "/?previewData=1&view=policies",
+      "ready": ".policy-dashboard-page-header"
+    },
+    {
+      "name": "policies-selection-data",
+      "path": "/?previewData=1&view=policies",
+      "ready": ".policy-mobile-contact-summary",
+      "actions": [
+        {
+          "type": "click",
+          "selector": "button[aria-label='批量选择']"
+        },
+        { "type": "waitFor", "selector": ".policy-batch-mobile" }
+      ]
+    },
+    {
+      "name": "policy-contact-menu-data",
+      "path": "/?previewData=1&view=policies",
+      "ready": ".policy-mobile-contact-summary",
+      "actions": [
+        { "type": "click", "selector": ".policy-mobile-contact-more" },
+        { "type": "waitFor", "selector": ".mobile-contact-actions-dialog" }
+      ]
+    },
+    {
+      "name": "renewal-reminders-data",
+      "path": "/?previewData=1&view=policies",
+      "ready": ".policy-dashboard-page-header",
+      "actions": [
+        {
+          "type": "click",
+          "selector": "button[aria-label^='续期提醒']"
+        },
+        { "type": "waitFor", "selector": ".renewal-mobile-page-header" }
+      ]
+    },
+    {
+      "name": "policy-detail-data",
+      "path": "/?previewData=1&view=policies",
+      "ready": ".policy-dashboard-page-header",
+      "actions": [
+        {
+          "type": "click",
+          "selector": ".policy-mobile-contact-summary"
+        },
+        {
+          "type": "click",
+          "selector": ".policy-mobile-card-title:has-text('安心百万医疗保险')"
+        },
+        { "type": "waitFor", "selector": "dialog[open]" }
+      ]
+    },
+    {
+      "name": "quick-add-data",
+      "path": "/?previewData=1&view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": ".mobile-add-button" },
+        { "type": "waitFor", "selector": ".mobile-quick-add-dialog" }
+      ]
+    },
+    {
+      "name": "filter-drawer-data",
+      "path": "/?previewData=1&view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": "button[aria-label='筛选与添加']" },
+        { "type": "waitFor", "selector": ".ui-navigation-drawer" }
+      ]
+    },
+    {
+      "name": "account-data",
+      "path": "/?previewData=1&view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": "button:visible:has-text('我的')" },
+        { "type": "waitFor", "selector": ".mobile-account-page" }
+      ]
+    },
+    {
+      "name": "account-profile-data",
+      "path": "/?previewData=1&view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": "button:visible:has-text('我的')" },
+        { "type": "waitFor", "selector": ".mobile-account-page" },
+        { "type": "click", "selector": "button:visible:has-text('修改个人信息')" },
+        { "type": "waitFor", "selector": "dialog:has(h2:text-is('修改个人信息'))" }
+      ]
+    },
+    {
+      "name": "invite-data",
+      "path": "/?previewData=1&view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": "button:visible:has-text('我的')" },
+        { "type": "waitFor", "selector": ".mobile-account-page" },
+        { "type": "click", "selector": "button:visible:has-text('邀请朋友')" },
+        { "type": "waitFor", "selector": "dialog:has(h2:text-is('邀请朋友'))" }
+      ]
+    },
+    {
+      "name": "invite-history-data",
+      "path": "/?previewData=1&view=contacts",
+      "ready": ".contact-card",
+      "actions": [
+        { "type": "click", "selector": "button:visible:has-text('我的')" },
+        { "type": "waitFor", "selector": ".mobile-account-page" },
+        { "type": "click", "selector": "button:visible:has-text('邀请朋友')" },
+        { "type": "waitFor", "selector": "dialog:has(h2:text-is('邀请朋友'))" },
+        { "type": "click", "selector": "button:visible:has-text('历史记录')" },
+        { "type": "waitFor", "selector": "dialog:has(h2:text-is('邀请朋友')) li" }
+      ]
+    }
+  ]
+}

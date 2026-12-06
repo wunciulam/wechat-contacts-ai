@@ -165,11 +165,19 @@ export default function FollowupCustomerPanel({
     readIgnoredTodos(contact.id),
   );
   const stageScroll = useRef<HTMLDivElement>(null);
+  const dialogBody = useRef<HTMLDivElement>(null);
   const a = contact.followupAnalysis,
     stale = !a || a.revision !== revision(contact),
     history = notes(contact),
     pending = tasks(contact),
     stageIndex = STAGES.findIndex((s) => s === a?.stage),
+    currentStage = stageIndex >= 0 ? STAGES[stageIndex] : a?.stage || "阶段待确认",
+    nextStage =
+      stageIndex >= 0 && stageIndex < STAGES.length - 1
+        ? STAGES[stageIndex + 1]
+        : stageIndex === STAGES.length - 1
+          ? "已完成"
+          : "待确认",
     existingAction = pending.find(
       (t) =>
         t.content === a?.nextAction ||
@@ -209,6 +217,11 @@ export default function FollowupCustomerPanel({
         (host.clientWidth - current.offsetWidth) / 2;
     }
   }, [stageIndex, activeTab]);
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      dialogBody.current?.scrollTo({ top: 0 });
+    }
+  }, [activeTab]);
   return (
     <WorkspaceDialog
       title={contact.remarkName || contact.nickname}
@@ -267,6 +280,10 @@ export default function FollowupCustomerPanel({
       size="followup"
       className="followup-detail-dialog"
       bodyClassName="min-h-0 overflow-y-auto p-0"
+      bodyRef={dialogBody}
+      mobileFullscreen
+      mobileBack
+      manageMobileHistory={!onTabChange}
       onClose={onClose}
       closeDisabled={closeDisabled}
     >
@@ -327,6 +344,16 @@ export default function FollowupCustomerPanel({
               </div>
             </div>
           )}
+          <div className="followup-stage-mobile" aria-label="客户跟进阶段">
+            <div>
+              <small>当前阶段</small>
+              <strong>{currentStage}</strong>
+            </div>
+            <div>
+              <small>下一阶段</small>
+              <strong>{nextStage}</strong>
+            </div>
+          </div>
           <div className="followup-stage-track">
             <div
               ref={stageScroll}

@@ -6,18 +6,21 @@ import PasswordInput from "./ui/PasswordInput";
 import type { AuthState } from "../services/authService";
 import { authErrorText } from "../services/authErrorText";
 import {
-  claimWithInviteLink,
+  claimWithInviteCode,
   finishPasswordReset,
   sendPasswordReset,
   signIn,
   signOut,
   signUp,
-  validateInviteLink,
+  validateInviteCode,
 } from "../services/authService";
-import { getPendingInviteToken } from "../services/inviteLinks";
+import {
+  getPendingInviteCode,
+  normalizeInviteCode,
+} from "../services/inviteLinks";
 
 interface AuthGateProps {
-  /** invite: older unbound accounts can complete registration through a shared link. */
+  /** invite: older unbound accounts can complete registration with a code. */
   mode: "auth" | "invite" | "recovery";
   email?: string;
   onAuthenticated: (state: AuthState) => void;
@@ -39,9 +42,21 @@ const AuthGate: React.FC<AuthGateProps> = ({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  const [inviteToken] = useState(getPendingInviteToken);
-  const [tab, setTab] = useState<"login" | "register">(inviteToken ? "register" : "login");
-  const [inviteStatus, setInviteStatus] = useState<"checking" | "valid" | "invalid" | "error">(inviteToken ? "checking" : "invalid");
+  const [pendingCode] = useState(getPendingInviteCode);
+  const [tab, setTab] = useState<"login" | "register">(pendingCode ? "register" : "login");
+  const [inviteCode, setInviteCode] = useState(
+    pendingCode === "invalid" ? "" : pendingCode,
+  );
+  const [codeStatus, setCodeStatus] = useState<
+    "idle" | "checking" | "available" | "used" | "invalid" | "error"
+  >(
+    pendingCode === "invalid"
+      ? "invalid"
+      : pendingCode
+        ? "checking"
+        : "idle",
+  );
+  const [codeTouched, setCodeTouched] = useState(pendingCode === "invalid");
   const [inviteAttempt, setInviteAttempt] = useState(0);
   const [loginEmail, setLoginEmail] = useState(email);
   const [loginPassword, setLoginPassword] = useState("");
@@ -55,20 +70,43 @@ const AuthGate: React.FC<AuthGateProps> = ({
   const [resetSent, setResetSent] = useState(false);
 
   useEffect(() => {
-    if (!inviteToken || mode === "recovery") return;
+    if (!pendingCode || pendingCode === "invalid" || mode === "recovery") return;
     let active = true;
-    setInviteStatus("checking");
-    validateInviteLink(inviteToken)
-      .then(valid => { if (active) setInviteStatus(valid ? "valid" : "invalid"); })
-      .catch(() => { if (active) setInviteStatus("error"); });
+    setCodeStatus("checking");
+    validateInviteCode(pendingCode)
+      .then(status => { if (active) setCodeStatus(status); })
+      .catch(() => { if (active) setCodeStatus("error"); });
     return () => { active = false; };
-  }, [inviteToken, inviteAttempt, mode]);
+  }, [pendingCode, inviteAttempt, mode]);
 
-  const invitationNotice = inviteStatus === "checking"
-    ? "正在检查邀请链接…"
-    : inviteStatus === "error" ? "邀请链接暂时无法验证，请重试。"
-    : inviteToken ? "邀请链接已失效，请向好友获取新链接。"
-    : "请通过好友分享的邀请链接注册。";
+  const inspectCode = async (value: string) => {
+    const normalized = normalizeInviteCode(value);
+    setCodeTouched(true);
+    if (!normalized) {
+      setCodeStatus("invalid");
+      return "invalid" as const;
+    }
+    setCodeStatus("checking");
+    try {
+      const status = await validateInviteCode(normalized);
+      setInviteCode(normalized);
+      setCodeStatus(status);
+      return status;
+    } catch {
+      setCodeStatus("error");
+      return "error" as const;
+    }
+  };
+
+  const codeNotice = codeStatus === "checking"
+    ? "正在检查邀请码…"
+    : codeStatus === "error"
+      ? "邀请码暂时无法验证，请重试。"
+      : codeStatus === "used"
+        ? "该邀请码已被使用，请填写新的邀请码。"
+        : codeStatus === "invalid" && codeTouched
+          ? (normalizeInviteCode(inviteCode) ? "邀请码无效，请检查后重试。" : "请输入邀请码。")
+          : "";
 
   const run = async (action: () => Promise<void>) => {
     if (busy) return;
@@ -78,7 +116,11 @@ const AuthGate: React.FC<AuthGateProps> = ({
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : authErrorText(e));
+      const message = e instanceof Error ? e.message : authErrorText(e);
+      if (message.includes("已被使用")) setCodeStatus("used");
+      else if (message.includes("邀请码无效") || message.includes("有效的邀请码"))
+        setCodeStatus("invalid");
+      else setError(message);
     } finally {
       setBusy(false);
     }
@@ -91,9 +133,12 @@ const AuthGate: React.FC<AuthGateProps> = ({
 
   const handleRegister = () =>
     run(async () => {
+      const status = await inspectCode(inviteCode);
+      if (status !== "available") return;
       const state = await signUp(
         registerEmail,
         registerPassword,
+        inviteCode,
       );
       if (state.status === "signedOut") {
         setNotice("确认邮件已发送，请到邮箱点击链接后登录。");
@@ -122,7 +167,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
 
   const handleClaim = () =>
     run(async () => {
-      onAuthenticated(await claimWithInviteLink());
+      const status = await inspectCode(inviteCode);
+      if (status !== "available") return;
+      onAuthenticated(await claimWithInviteCode(inviteCode));
     });
 
   const panelIntro = (
@@ -148,16 +195,11 @@ const AuthGate: React.FC<AuthGateProps> = ({
     </div>
   );
 
-  const heading = mode === "auth" && inviteToken && tab === "register" ? (
-    <div className="buddy-auth-heading">
-      <h2 className="buddy-auth-greeting">使用邮箱注册</h2>
-      <p className="buddy-auth-lead">注册后即可开始使用保宝。</p>
-    </div>
-  ) : mode === "auth" ? (
+  const heading = mode === "auth" ? (
     <div className="buddy-auth-heading">
       <h2 className="buddy-auth-greeting">{tab === "login" ? "欢迎回来" : "创建账号"}</h2>
       <p className="buddy-auth-lead">
-        {tab === "login" ? "登录保宝，继续今天的跟进。" : "填写邮箱和密码即可开始使用。"}
+        {tab === "login" ? "登录保宝，继续今天的跟进。" : "填写邮箱、密码和邀请码。"}
       </p>
     </div>
   ) : mode === "recovery" ? (
@@ -165,6 +207,50 @@ const AuthGate: React.FC<AuthGateProps> = ({
       <h2 className="buddy-auth-greeting">设置新密码</h2>
     </div>
   ) : null;
+
+  const inviteCodeField = (
+    <>
+      <Field label="邀请码">
+        <Input
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          required
+          value={inviteCode}
+          aria-invalid={codeStatus === "invalid" || codeStatus === "used"}
+          aria-describedby={codeNotice ? "invite-code-status" : undefined}
+          onChange={(e) => {
+            setInviteCode(e.target.value.toUpperCase());
+            setCodeStatus("idle");
+            setCodeTouched(false);
+            setError("");
+          }}
+          onBlur={() => void inspectCode(inviteCode)}
+          placeholder="MC-ABCDEF123456"
+        />
+      </Field>
+      {codeNotice && (
+        <p
+          id="invite-code-status"
+          role={codeStatus === "checking" ? "status" : "alert"}
+          className={codeStatus === "used" || codeStatus === "invalid" || codeStatus === "error"
+            ? "buddy-auth-error"
+            : "buddy-auth-notice"}
+        >
+          {codeNotice}
+        </p>
+      )}
+      {codeStatus === "error" && (
+        <Button
+          variant="text"
+          className="buddy-auth-text-action"
+          onClick={() => void inspectCode(inviteCode)}
+        >
+          重试验证
+        </Button>
+      )}
+    </>
+  );
 
   return (
     <main className="buddy-auth">
@@ -218,7 +304,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
           </form>
         ) : mode === "auth" ? (
           <div className="buddy-auth-account">
-            {!inviteToken && <div className="buddy-auth-tabs" role="tablist" aria-label="登录或注册">
+            <div className="buddy-auth-tabs" role="tablist" aria-label="登录或注册">
               <Button
                 variant="plain"
                 role="tab"
@@ -243,7 +329,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
               >
                 注册
               </Button>
-            </div>}
+            </div>
 
             {notice && <p role="status" className="buddy-auth-notice">{notice}</p>}
 
@@ -298,17 +384,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 >
                   忘记密码？发送重置邮件
                 </Button>
-                {inviteToken && (
-                  <Button variant="text" className="buddy-auth-text-action" onClick={() => { setTab("register"); setError(""); }}>
-                    返回邀请注册
-                  </Button>
-                )}
               </form>
-            ) : inviteStatus !== "valid" ? (
-              <div className="buddy-auth-fields">
-                <p role={inviteStatus === "checking" ? "status" : "alert"} className="text-sm text-gray-600">{invitationNotice}</p>
-                {inviteStatus === "error" && <Button onClick={() => setInviteAttempt(n => n + 1)}>重试</Button>}
-              </div>
             ) : (
               <form
                 className="buddy-auth-fields"
@@ -336,6 +412,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     onChange={(e) => setRegisterPassword(e.target.value)}
                   />
                 </Field>
+                {inviteCodeField}
                 {error && <p role="alert" className="buddy-auth-error">{error}</p>}
                 <Button
                   variant="primary"
@@ -345,11 +422,6 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 >
                   {busy ? "注册中…" : "注册"}
                 </Button>
-                {inviteToken && (
-                  <Button variant="text" className="buddy-auth-text-action" onClick={() => { setTab("login"); setError(""); }}>
-                    已有账号？登录
-                  </Button>
-                )}
               </form>
             )}
           </div>
@@ -362,15 +434,15 @@ const AuthGate: React.FC<AuthGateProps> = ({
             }}
           >
             <p className="buddy-auth-notice">
-              {email} 尚未完成注册。{inviteToken && inviteStatus === "valid" ? "" : invitationNotice}
+              {email} 尚未完成注册，请填写邀请码完成激活。
             </p>
-            {inviteStatus === "error" && <Button onClick={() => setInviteAttempt(n => n + 1)}>重试</Button>}
+            {inviteCodeField}
             {error && <p role="alert" className="buddy-auth-error">{error}</p>}
             <Button
               variant="primary"
               type="submit"
               className="w-full"
-              disabled={busy || (Boolean(inviteToken) && inviteStatus !== "valid")}
+              disabled={busy}
             >
               {busy ? "处理中…" : "完成注册"}
             </Button>

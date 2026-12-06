@@ -34,6 +34,55 @@ async (page) => {
   const b = await modal.boundingBox();
   if (b.x < 0 || b.x + b.width > 390 || b.y < 0 || b.y + b.height > 844)
     throw Error("sample mobile modal clipped");
+  const footer = modal.locator(".workspace-dialog-footer > div");
+  const footerLayout = await footer.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const buttons = Array.from(element.children)
+      .filter((child) => child.tagName === "BUTTON")
+      .map((button) => {
+      const rect = button.getBoundingClientRect();
+      return {
+        left: rect.left,
+        right: rect.right,
+        width: rect.width,
+        height: rect.height,
+      };
+    });
+    return {
+      left: element.getBoundingClientRect().left,
+      right: element.getBoundingClientRect().right,
+      clientWidth: element.clientWidth,
+      paddingLeft: Number.parseFloat(style.paddingLeft),
+      paddingRight: Number.parseFloat(style.paddingRight),
+      gap: Number.parseFloat(style.gap),
+      buttons,
+    };
+  });
+  if (footerLayout.buttons.length !== 2)
+    throw Error(
+      "mobile footer button count changed: " + JSON.stringify(footerLayout),
+    );
+  const footerContentWidth =
+    footerLayout.clientWidth -
+    footerLayout.paddingLeft -
+    footerLayout.paddingRight;
+  const expectedWidth =
+    (footerContentWidth - footerLayout.gap) / footerLayout.buttons.length;
+  if (
+    footerLayout.buttons.some(
+      (button) =>
+        Math.abs(button.width - expectedWidth) > 1 || button.height < 44,
+    ) ||
+    Math.abs(
+      footerLayout.buttons[0].left -
+        (footerLayout.left + footerLayout.paddingLeft),
+    ) > 1 ||
+    Math.abs(
+      footerLayout.buttons[1].right -
+        (footerLayout.right - footerLayout.paddingRight),
+    ) > 1
+  )
+    throw Error("mobile footer buttons do not fill one row: " + JSON.stringify(footerLayout));
   await page.screenshot({timeout:30000,
     animations: "disabled",
     path: "output/ui-regression/sample-modal-mobile.png",
@@ -45,5 +94,6 @@ async (page) => {
     sharedKeyboardSelect: true,
     sharedCalendar: true,
     desktopAndMobileDialog: true,
+    mobileFooterButtonsFillRow: footerLayout,
   };
 };

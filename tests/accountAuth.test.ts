@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import { authErrorText } from "../services/authErrorText.ts";
 
 test("数据库错误码映射为可执行的中文提示", () => {
-  assert.equal(authErrorText({ code: "PT403" }), "请通过好友分享的邀请链接注册。");
+  assert.equal(authErrorText({ code: "PT403" }), "请输入有效的邀请码。");
   assert.equal(
-    authErrorText({ code: "PT409", message: "邀请码无效或已被使用" }),
-    "邀请链接已失效，请向好友获取新链接。",
+    authErrorText({ code: "PT409", message: "邀请码已被使用，请填写新的邀请码。" }),
+    "该邀请码已被使用，请填写新的邀请码。",
+  );
+  assert.equal(
+    authErrorText({ code: "PT409", message: "邀请码无效，请检查后重试。" }),
+    "邀请码无效，请检查后重试。",
   );
 });
 
@@ -37,13 +41,13 @@ test("未知错误保留原始提示，空错误给出兜底文案", () => {
   assert.equal(authErrorText(null), "操作未完成，请检查网络后重试。");
 });
 
-test("邀请链接管理员错误提示", () => {
+test("邀请码管理员错误提示", () => {
   assert.equal(
-    authErrorText({ code: "PT403", message: "仅管理员可分享邀请链接" }),
-    "只有管理员可以分享邀请链接。",
+    authErrorText({ code: "PT403", message: "仅管理员可生成邀请码" }),
+    "只有管理员可以生成邀请码。",
   );
   assert.equal(
     authErrorText({ message: "Database error saving new user" }),
-    "注册未完成，请检查邀请链接后重试。",
+    "注册未完成，请检查邀请码后重试。",
   );
 });

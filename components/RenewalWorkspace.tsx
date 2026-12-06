@@ -1,4 +1,4 @@
-import Button from "./ui/Button";
+import Button, { IconButton } from "./ui/Button";
 import Input, { SearchInput } from "./ui/Input";
 import Select from "./ui/Select";
 import { excludedPolicyImport } from "../services/policyImportRules";
@@ -455,6 +455,8 @@ export default function RenewalWorkspace({
     return (
       <WorkspaceDialog
         title="保单详情"
+        mobileFullscreen
+        mobileBack
         onClose={() => {
           if (busy) return;
           if (detailDirty && !window.confirm("资料尚未保存，确认放弃修改？"))
@@ -628,7 +630,28 @@ export default function RenewalWorkspace({
       ) : (
         <>
           <div className="border-b border-gray-100">
+            {!customerId && (
+              <div className="renewal-mobile-page-header md:hidden">
+                <IconButton
+                  aria-label="返回保单管理"
+                  onClick={() => setRemindersOpen(false)}
+                >
+                  <ArrowLeft size={20} aria-hidden="true" />
+                </IconButton>
+                <h2>续期提醒</h2>
+                <IconButton
+                  aria-label="通知设置"
+                  onClick={() => {
+                    setSettings(data.settings);
+                    setModal("settings");
+                  }}
+                >
+                  <Settings size={20} aria-hidden="true" />
+                </IconButton>
+              </div>
+            )}
             <PageHeader
+              className="renewal-desktop-header hidden md:flex"
               title={customerId ? "关联保单" : "续期提醒"}
               actionButton={
                 <div className="flex gap-2 flex-wrap">
@@ -657,7 +680,7 @@ export default function RenewalWorkspace({
               }
             />
           </div>
-          <div className="p-6 space-y-4">
+          <div className="renewal-page-content p-6 space-y-4">
             {error && !modal && (
               <div role="alert" className="p-3 bg-red-50 text-red-700">
                 {error}
@@ -978,6 +1001,18 @@ export default function RenewalWorkspace({
             modal === "settings" ||
             modal.startsWith("paid:") ||
             modal === "renewed"
+          }
+          mobileFullscreen={
+            modal === "detail" ||
+            modal === "import" ||
+            modal === "settings" ||
+            modal === "email"
+          }
+          mobileBack={
+            modal === "detail" ||
+            modal === "import" ||
+            modal === "settings" ||
+            modal === "email"
           }
           onClose={() => {
             if (busy) return;
