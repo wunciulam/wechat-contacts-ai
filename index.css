@@ -1721,15 +1721,17 @@ select.input { padding-right: 32px; }
  .followup-ai-card{animation-duration:10s;}
  .followup-ai-glow>span{animation-duration:10s;}
  .followup-task-row{grid-template-columns:16px 96px minmax(0,1fr) max-content;}
- .followup-task-actions{position:relative;}
+ .followup-task-actions{position:relative;width:96px;}
+ .followup-task-actions .followup-task-edit{position:absolute;right:64px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-width:32px;min-height:32px;z-index:2;background:#fff;}
  .followup-task-actions .followup-date-icon{position:absolute;right:32px;top:50%;transform:translateY(-50%);z-index:2;}
  .followup-task-delete{position:absolute;right:0;top:50%;transform:translateY(-50%);width:32px;height:32px;min-width:32px;min-height:32px;z-index:2;}
  .followup-task-actions .followup-date-icon .ui-date-control,.followup-task-actions .followup-date-icon .icon-btn{width:32px;height:32px;min-width:32px;min-height:32px;}
- .followup-task-actions .followup-date-icon .icon-btn,.followup-task-delete{background:#fff;}
- .followup-task-actions .followup-date-icon .icon-btn:hover,.followup-task-delete:hover{background:#f5f5f5;}
+ .followup-task-actions .followup-date-icon .icon-btn,.followup-task-edit,.followup-task-delete{background:#fff;}
+ .followup-task-actions .followup-date-icon .icon-btn:hover,.followup-task-edit:hover,.followup-task-delete:hover{background:#f5f5f5;}
  .followup-task-row:focus-within .followup-task-delete,.followup-customer-task:focus-within .followup-task-delete{opacity:1;}
  @media(max-width:767px){.followup-task-row{grid-template-columns:16px minmax(0,1fr) max-content;}}
- @media(hover:none){.followup-task-actions{padding-bottom:44px;}.followup-task-actions .followup-date-icon,.followup-task-delete{top:auto;bottom:0;transform:none;width:44px;height:44px;}.followup-task-actions .followup-date-icon{right:44px;}.followup-task-actions .followup-date-icon .ui-date-control,.followup-task-actions .followup-date-icon .icon-btn{width:44px;height:44px;min-width:44px;min-height:44px;}}
+ @media(hover:none){.followup-task-actions{width:132px;padding-bottom:44px;}.followup-task-actions .followup-task-edit,.followup-task-actions .followup-date-icon,.followup-task-delete{top:auto;bottom:0;transform:none;width:44px;height:44px;}.followup-task-actions .followup-task-edit{right:88px;}.followup-task-actions .followup-date-icon{right:44px;}.followup-task-actions .followup-date-icon .ui-date-control,.followup-task-actions .followup-date-icon .icon-btn{width:44px;height:44px;min-width:44px;min-height:44px;}}
+ @media(max-width:767px){.followup-task-actions{width:132px;padding-bottom:44px;}.followup-task-actions .followup-task-edit,.followup-task-actions .followup-date-icon,.followup-task-delete{top:auto;bottom:0;transform:none;width:44px;height:44px;}.followup-task-actions .followup-task-edit{right:88px;}.followup-task-actions .followup-date-icon{right:44px;}.followup-task-actions .followup-date-icon .ui-date-control,.followup-task-actions .followup-date-icon .icon-btn{width:44px;height:44px;min-width:44px;min-height:44px;}}
 }
 
 @layer components {

@@ -15,6 +15,7 @@ import {
   Menu,
   MoreHorizontal,
   MessageSquare,
+  Pencil,
   RotateCcw,
   Settings2,
   Sparkles,
@@ -106,7 +107,8 @@ export default function FollowupWorkspace({
     [taskMenuDate, setTaskMenuDate] = useState(""),
     [taskMenuBusy, setTaskMenuBusy] = useState(false),
     [taskMenuError, setTaskMenuError] = useState(""),
-    [taskDelete, setTaskDelete] = useState<TaskEntry | null>(null);
+    [taskDelete, setTaskDelete] = useState<TaskEntry | null>(null),
+    [taskEdit, setTaskEdit] = useState<TaskEntry | null>(null);
   const [analyzing, setAnalyzing] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -378,7 +380,14 @@ export default function FollowupWorkspace({
             writes: [{ record: { ...task, date }, expected: task }],
           }).then(() => {})
         }
-      /><FollowupTaskDelete contactId={contact.id} task={task} onDelete={onDeleteTask}/></div>
+      /><IconButton
+        className="followup-task-edit"
+        aria-label={`编辑待办：${task.content}`}
+        title="编辑待办"
+        onClick={() => setTaskEdit({ contact, task })}
+      >
+        <Pencil size={18} />
+      </IconButton><FollowupTaskDelete contactId={contact.id} task={task} onDelete={onDeleteTask}/></div>
       <IconButton
         className="followup-task-more"
         aria-label={`${task.content}的更多操作`}
@@ -776,6 +785,15 @@ export default function FollowupWorkspace({
             </Button>
             <Button
               variant="secondary"
+              onClick={() => {
+                setTaskEdit(taskMenu);
+                setTaskMenu(null);
+              }}
+            >
+              编辑待办
+            </Button>
+            <Button
+              variant="secondary"
               className="text-danger-600"
               onClick={() => {
                 setTaskDelete(taskMenu);
@@ -794,6 +812,15 @@ export default function FollowupWorkspace({
           onClose={() => setTaskDelete(null)}
           onSaved={() => setTaskDelete(null)}
           onMutate={() => onDeleteTask(taskDelete.contact.id, taskDelete.task)}
+        />
+      )}
+      {taskEdit && (
+        <FollowupScheduleDialog
+          contact={taskEdit.contact}
+          text={taskEdit.task.content}
+          task={taskEdit.task}
+          onSave={onSave}
+          onClose={() => setTaskEdit(null)}
         />
       )}
       {result && contacts.find((c) => c.id === result.contactId) && (

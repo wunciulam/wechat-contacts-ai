@@ -26,6 +26,7 @@ import Input from "./ui/Input";
 import Tag from "./ui/Tag";
 import {isTaskOverdue,groupHistoryYears,channelLabel} from "../services/followupPresentation";
 import type { BundleSave } from "./FollowupDialogs";
+import { FollowupScheduleDialog } from "./FollowupDialogs";
 import {
   readIgnoredTodos,
   ignoreTodo as ignoreTodoFor,
@@ -157,6 +158,7 @@ export default function FollowupCustomerPanel({
   feedback?: React.ReactNode;
 }) {
   const [original,setOriginal]=useState<ProgressRecord|null>(null);
+  const [editingTask,setEditingTask]=useState<ProgressRecord|null>(null);
   const [info, setInfo] = useState(false),
     [basis, setBasis] = useState(false),
     [all, setAll] = useState(Boolean(evidenceRecordId)),
@@ -439,7 +441,9 @@ export default function FollowupCustomerPanel({
                 <div className="followup-ai-judgment">
                   <small>当前判断</small>
                   <h3>{a?.blocker || "记录沟通后分析当前卡点"}</h3>
-                  {a?.explanation && <p>{a.explanation}</p>}
+                  {a?.explanation && (
+                    <ExpandableText text={a.explanation} lines={4} />
+                  )}
                 </div>
                 <div className="followup-ai-action">
                   <small>建议行动</small>
@@ -447,7 +451,7 @@ export default function FollowupCustomerPanel({
                   {a?.script && (
                     <div className="followup-script">
                       <small>参考话术</small>
-                      <p>{a.script}</p>
+                      <ExpandableText text={a.script} lines={5} />
                     </div>
                   )}
                   {a?.nextAction && (
@@ -581,6 +585,14 @@ export default function FollowupCustomerPanel({
                           }).then(() => {})
                         }
                       />
+                      <IconButton
+                        className="followup-task-edit"
+                        aria-label={"编辑待办：" + task.content}
+                        title="编辑待办"
+                        onClick={() => setEditingTask(task)}
+                      >
+                        <Pencil size={16} />
+                      </IconButton>
                       {onDeleteTask&&<FollowupTaskDelete contactId={contact.id} task={task} onDelete={onDeleteTask}/>}</div>
                     </div>
                   ))}
@@ -634,6 +646,7 @@ export default function FollowupCustomerPanel({
         </>
       )}
       {original&&<FollowupOriginalDialog record={original} onClose={()=>setOriginal(null)}/>}
+      {editingTask&&<FollowupScheduleDialog contact={contact} text={editingTask.content} task={editingTask} onSave={onSave} onClose={()=>setEditingTask(null)}/>}
     </WorkspaceDialog>
   );
 }

@@ -171,18 +171,22 @@ export function FollowupResultDialog({
 export function FollowupScheduleDialog({
   contact,
   text,
+  task,
   sourceRecordId,
   onSave,
   onClose,
 }: {
   contact: Contact;
   text: string;
+  task?: ProgressRecord;
   sourceRecordId?: string;
   onSave: BundleSave;
   onClose: () => void;
 }) {
-  const [action, setAction] = useState(text),
-    [date, setDate] = useState(chinaDate),
+  const initialAction = task?.content ?? text,
+    initialDate = task?.date || chinaDate;
+  const [action, setAction] = useState(initialAction),
+    [date, setDate] = useState(initialDate),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const id = useRef(crypto.randomUUID()),
@@ -193,7 +197,12 @@ export function FollowupScheduleDialog({
       setError("请填写跟进动作和计划日期。");
       return;
     }
-    if (tasks(contact).some((t) => t.content.trim() === action.trim())) {
+    if (
+      tasks(contact).some(
+        (t) =>
+          t.id !== task?.id && t.content.trim() === action.trim(),
+      )
+    ) {
       setError("已有相同待办，可在客户面板调整计划。");
       return;
     }
@@ -203,15 +212,17 @@ export function FollowupScheduleDialog({
       await onSave(contact.id, {
         writes: [
           {
-            record: {
-              id: id.current,
-              kind: "task",
-              date,
-              content: action.trim(),
-              completed: false,
-              ...(sourceRecordId && { sourceRecordId }),
-            },
-            expected: null,
+            record: task
+              ? { ...task, date, content: action.trim() }
+              : {
+                  id: id.current,
+                  kind: "task",
+                  date,
+                  content: action.trim(),
+                  completed: false,
+                  ...(sourceRecordId && { sourceRecordId }),
+                },
+            expected: task ?? null,
           },
         ],
       });
@@ -226,8 +237,8 @@ export function FollowupScheduleDialog({
   return (
     <WorkspaceDialog
       title={contact.remarkName || contact.nickname}
-      subtitle="安排跟进"
-      accessibleTitle="安排跟进"
+      subtitle={task ? "编辑待办" : "安排跟进"}
+      accessibleTitle={task ? "编辑待办" : "安排跟进"}
       compact
       mobileFullscreen
       mobileBack
@@ -235,7 +246,7 @@ export function FollowupScheduleDialog({
         if (
           !busy &&
           (!action.trim() ||
-            action === text ||
+            (action === initialAction && date === initialDate) ||
             window.confirm("要放弃当前安排吗？"))
         )
           onClose();
@@ -273,7 +284,7 @@ export function FollowupScheduleDialog({
           disabled={busy || !action.trim()}
           onClick={save}
         >
-          {busy ? "正在保存…" : "保存待办"}
+          {busy ? "正在保存…" : task ? "保存修改" : "保存待办"}
         </Button>
       </WorkspaceDialogFooter>
     </WorkspaceDialog>

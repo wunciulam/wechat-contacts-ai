@@ -12,7 +12,8 @@ async (page) => {
   if(data.mode==='daily')return route.fulfill({json:{summaries:{}}});
   return route.fulfill({json:{
    stage:'需求确认',blocker:'家庭保障表待答复',explanation:'客户已发来保障表并要求答复。',
-   nextAction:'回复家庭保障表',script:'方便发我现有保障表吗？',
+   nextAction:'回复家庭保障表',
+   script:'客户最看重保本，其次才是收益。先用现有保障表确认缺口，再约周五当面解释方案，避免一次发太多内容。'.repeat(8),
    evidence:[{recordId:'rec-1',quote:'周五要答复'}],
    todos:[
     {content:'回复家庭保障表',dueDate:'2026-11-27',evidence:[{recordId:'rec-1',quote:'周五要答复'}]},
@@ -40,6 +41,15 @@ async (page) => {
  if(!(await action.innerText()).includes('建议行动'))throw Error('suggestion label missing');
  if(!(await action.innerText()).includes('回复家庭保障表'))throw Error('suggestion next action missing');
  if(!(await panel.locator('.followup-ai-judgment').innerText()).includes('当前判断'))throw Error('judgement label missing');
+ const script=panel.locator('.followup-script .expandable-text');
+ await script.waitFor();
+ if(await script.evaluate(el=>getComputedStyle(el).webkitLineClamp)!=='5')throw Error('long script is not clamped to 5 lines');
+ const scriptToggle=panel.locator('.followup-script .expandable-text-block>.ui-text-button');
+ if((await scriptToggle.innerText()).trim()!=='展开全文')throw Error('long script is missing expand control');
+ await scriptToggle.click();
+ if(await script.getAttribute('data-expanded')!=='true')throw Error('long script did not expand');
+ await scriptToggle.click();
+ if(await script.getAttribute('data-expanded')!=='false')throw Error('long script did not collapse again');
  await page.screenshot({timeout:30000,path:'output/ui-regression/ai-todos-desktop.png'});
  // 忽略第二条待办
  const second=items.nth(1);
@@ -65,10 +75,27 @@ async (page) => {
  await schedule.getByRole('button',{name:'保存待办'}).click();
  await schedule.waitFor({state:'hidden'});
  if(!state.contacts[0].progressHistory.some(r=>r.kind==='task'&&r.content==='回复家庭保障表'))throw Error('todo not created');
+ const editTodo=panel.getByRole('button',{name:'编辑待办：回复家庭保障表',exact:true});
+ await editTodo.waitFor();
+ await editTodo.click();
+ const edit=page.getByRole('dialog',{name:'编辑待办',exact:true});
+ await edit.waitFor();
+ const editText=edit.getByLabel('跟进动作',{exact:true});
+ if((await editText.inputValue())!=='回复家庭保障表')throw Error('edit dialog did not load todo text');
+ await editText.fill('回复家庭保障表并约周五确认');
+ await edit.getByRole('button',{name:'保存修改',exact:true}).click();
+ await edit.waitFor({state:'hidden'});
+ if(!state.contacts[0].progressHistory.some(r=>r.kind==='task'&&r.content==='回复家庭保障表并约周五确认'))throw Error('edited todo not saved');
+ if(await panel.getByRole('button',{name:'编辑待办：回复家庭保障表',exact:true}).count())throw Error('old todo text still shown');
  await page.setViewportSize({width:390,height:844});
  await panel.locator('.followup-ai-todos').scrollIntoViewIfNeeded();
  await page.screenshot({timeout:30000,path:'output/ui-regression/ai-todos-mobile.png'});
  const box=await panel.locator('.followup-ai-todos').boundingBox();
  if(box.x<0||box.x+box.width>390)throw Error('todo list overflow on mobile');
- return {passed:true,todoCount:2,ignored:true,suggestionKept:true,created:true};
+ await panel.locator('.followup-customer-tasks').scrollIntoViewIfNeeded();
+ const mobileEdit=panel.getByRole('button',{name:'编辑待办：回复家庭保障表并约周五确认',exact:true});
+ const mobileEditBox=await mobileEdit.boundingBox();
+ if(!mobileEditBox||mobileEditBox.width<44||mobileEditBox.height<44||mobileEditBox.x<0||mobileEditBox.x+mobileEditBox.width>390)throw Error('mobile todo edit target is not reachable: '+JSON.stringify(mobileEditBox));
+ await page.screenshot({timeout:30000,path:'output/ui-regression/ai-todos-tasks-mobile.png'});
+ return {passed:true,todoCount:2,ignored:true,suggestionKept:true,created:true,edited:true,scriptCollapsed:true};
 };
