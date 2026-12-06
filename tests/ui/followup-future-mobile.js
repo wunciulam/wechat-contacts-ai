@@ -1,4 +1,6 @@
 async (page) => {
+  if (!/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::|\/)/.test("__BASE_URL__"))
+    return { skipped: "preview data is only enabled on localhost" };
   const assert = (value, message) => {
     if (!value) throw Error(message);
   };
