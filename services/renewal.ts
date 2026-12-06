@@ -105,6 +105,8 @@ export function parseWorkbook(
         document: text(get("投保人证件号码", "投保人证件号")),
         paymentYears: text(get("缴费期间", "缴费年限")),
         paymentFrequency: text(get("缴费方式")),
+        paymentBank: text(get("缴费银行", "交费银行")),
+        paymentAccount: text(get("缴费账号", "交费账号")),
         coveragePeriod: text(get("保障期间", "保险期间", "保障期限")),
         expiryDate: date(get("保障到期日", "保险止期")),
         payments: due

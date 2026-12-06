@@ -54,6 +54,7 @@ export interface MingyaPerson {
 }
 export interface MingyaPolicyData extends Partial<MingyaFinancial> {
   coveragePeriod?: string; expiryDate?: string; insuranceType?: string;
+  paymentBank?: string; paymentAccount?: string;
   key: string; captureId?: string; capturedAt: string; policyId: string; policyIndexId: string; companyId: string;
   currency: string; rawStatus: string; endDate: string; nextPayDate: string; nextPremium: string;
   applicant: MingyaPerson; insureds: MingyaPerson[]; beneficiaries: MingyaPerson[];
@@ -77,6 +78,8 @@ export interface Policy {
   coveragePeriod?: string;
   expiryDate?: string;
   insuranceType?: string;
+  paymentBank?: string;
+  paymentAccount?: string;
   coverage?: string;
   mingya?: MingyaPolicyData;
 }

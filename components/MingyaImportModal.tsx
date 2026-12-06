@@ -8,12 +8,12 @@ import type {ContactImportSnapshot} from '../services/supabaseService';
 import {parseMingyaPayload, planMingyaImport, type MingyaPayload, type Resolutions, type MergeMode, type ImportPlan} from '../services/mingyaImport';
 import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
 interface Props {
-  open:boolean; initialPayload:unknown; onClose:()=>void;
+  open:boolean; initialPayload:unknown; autoCaptured?:boolean; onClose:()=>void;
   onLoad:()=>Promise<ContactImportSnapshot>;
   onApply:(snapshot:ContactImportSnapshot,plan:ImportPlan,payload:MingyaPayload)=>Promise<void>;
 }
-const labels:Record<string,string>={policyNumber:'保单号',productName:'产品名称',company:'保险公司',premium:'保费',effectiveDate:'生效日期',status:'状态',applicant:'投保人',insured:'被保人',paymentYears:'缴费期间',insuranceType:'险种',coverage:'保额',coveragePeriod:'保障期间',expiryDate:'保障到期日'};
-export default function MingyaImportModal({open,initialPayload,onClose,onLoad,onApply}:Props){
+const labels:Record<string,string>={policyNumber:'保单号',productName:'产品名称',company:'保险公司',premium:'保费',effectiveDate:'生效日期',status:'状态',applicant:'投保人',insured:'被保人',paymentYears:'缴费期间',paymentBank:'缴费银行',paymentAccount:'缴费账号',insuranceType:'险种',coverage:'保额',coveragePeriod:'保障期间',expiryDate:'保障到期日'};
+export default function MingyaImportModal({open,initialPayload,autoCaptured=false,onClose,onLoad,onApply}:Props){
   const [payload,setPayload]=useState<MingyaPayload|null>(null),[snapshot,setSnapshot]=useState<ContactImportSnapshot|null>(null);
   const [resolutions,setResolutions]=useState<Resolutions>({}),[mode,setMode]=useState<MergeMode>('fill');
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState(false),[query,setQuery]=useState('');
@@ -82,7 +82,7 @@ export default function MingyaImportModal({open,initialPayload,onClose,onLoad,on
     <WorkspaceDialogFooter>
       {done ? <Button className="" onClick={onClose} variant="primary">查看客户保单</Button> : <>
         <Button className="" disabled={busy} onClick={onClose} variant="secondary">取消</Button>
-        {payload&&<><Button className="" disabled={busy} onClick={()=>input.current?.click()} variant="secondary">更换文件</Button><Button className="" disabled={busy||!plan||plan.issues.length>0||!plan.addedPolicies&&!plan.updatedPolicies&&!plan.updatedContacts} onClick={apply} variant="primary" validate>{busy?'正在保存…':'确认合并导入'}</Button></>}
+        {payload&&<>{!autoCaptured&&<Button className="" disabled={busy} onClick={()=>input.current?.click()} variant="secondary">更换文件</Button>}<Button className="" disabled={busy||!plan||plan.issues.length>0||!plan.addedPolicies&&!plan.updatedPolicies&&!plan.updatedContacts} onClick={apply} variant="primary" validate>{busy?'正在保存…':'确认合并导入'}</Button></>}
       </>}
     </WorkspaceDialogFooter>
   </WorkspaceDialog>;

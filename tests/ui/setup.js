@@ -24,6 +24,8 @@ async (page) => {
     insured: "示例客户、其他被保人",
     paymentFrequency: "期交-年",
     paymentYears: "30年",
+    paymentBank: "示例银行",
+    paymentAccount: "6222 0000 0000 0000",
     payments: [],
     applicantId: "c1",
     insuredId: "c1",

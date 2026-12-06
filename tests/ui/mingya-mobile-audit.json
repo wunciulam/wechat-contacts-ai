@@ -1,0 +1,17 @@
+{
+  "modules": [
+    {
+      "name": "mingya-install-guide",
+      "path": "/",
+      "ready": "body",
+      "actions": [
+        { "type": "click", "text": "更多", "exact": true },
+        { "type": "click", "text": "添加 / 导入", "exact": false },
+        { "type": "click", "text": "明亚采集", "exact": true },
+        { "type": "click", "text": "打开明亚并采集", "exact": true },
+        { "type": "waitFor", "selector": "dialog[open]" },
+        { "type": "wait", "ms": 1500 }
+      ]
+    }
+  ]
+}

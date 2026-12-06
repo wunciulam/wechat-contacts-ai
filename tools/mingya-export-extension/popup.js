@@ -57,7 +57,7 @@ $('import').onclick=async()=>{
   try {
     const payload=await invoke('export');
     if(!payload.records.length)throw new Error('请先采集保单。');
-    $('message').textContent='正在连接跟单仔…';
+    $('message').textContent='正在连接保宝…';
     const url='https://baobao-46d.pages.dev/';
     const candidates=await chrome.tabs.query({url:url+'*'});
     const target=candidates[0]||await chrome.tabs.create({url,active:false});
@@ -69,7 +69,7 @@ $('import').onclick=async()=>{
       }catch{ /* Wait for the app to finish navigation and load customer data. */ }
       await new Promise(resolve=>setTimeout(resolve,300));
     }
-    if(!ready)throw new Error('跟单仔尚未就绪，请打开已更新的跟单仔页面后重试。');
+    if(!ready)throw new Error('保宝页面尚未就绪：请登录保宝并等待页面加载完成后再试。');
     await chrome.scripting.executeScript({target:{tabId:target.id},world:'MAIN',func:payload=>{
       window.postMessage({type:'MINGYA_IMPORT_PREVIEW',payload},window.location.origin);
     },args:[payload]});

@@ -66,6 +66,16 @@ test('trusteeship coverage comes from main risk, not payment period, and fills e
  assert.equal(refreshed.coveragePeriod,'至80周岁');assert.equal(refreshed.expiryDate,'2073-05-18');assert.equal(refreshed.insuranceType,'两全');
  p.coveragePeriod='人工核对期间';assert.equal(planMingyaImport(first.contacts,source).contacts[0].policies[0].coveragePeriod,'人工核对期间');
 });
+test('payment bank and account are captured with coverage and do not overwrite later manual edits',()=>{
+ const source=payload([record({renewalBankName:'招商银行',renewalBankCode:'6225 1234 5678 9012',guaranteeEndDate:'2073-05-18',riskList:[{mainRiskFlag:'01',insurancePeriod:80,insurancePeriodUnit:'A',risk:{riskFlag:'终身寿险'}}]})]);
+ const first=planMingyaImport([],source);const p=first.contacts[0].policies[0];
+ assert.equal(p.paymentBank,'招商银行');assert.equal(p.paymentAccount,'6225 1234 5678 9012');assert.equal(p.coveragePeriod,'至80周岁');assert.equal(p.expiryDate,'2073-05-18');
+ p.paymentBank='人工核对银行';p.paymentAccount='人工核对账号';const refreshed=planMingyaImport(first.contacts,source).contacts[0].policies[0];
+ assert.equal(refreshed.paymentBank,'人工核对银行');assert.equal(refreshed.paymentAccount,'人工核对账号');
+ const blanks=structuredClone(first.contacts);delete blanks[0].policies[0].paymentBank;delete blanks[0].policies[0].paymentAccount;
+ const refilled=planMingyaImport(blanks,source).contacts[0].policies[0];
+ assert.equal(refilled.paymentBank,'招商银行');assert.equal(refilled.paymentAccount,'6225 1234 5678 9012');
+});
 test('coverage does not infer expiry from payment end or unknown risk codes',()=>{
  const p=planMingyaImport([],payload([record({payEndDate:'2023-05-19',riskList:[{mainRiskFlag:'01',payPeriod:15,payPeriodUnit:'Y',insurancePeriod:108,insurancePeriodUnit:'UNKNOWN',risk:{riskType:'01'}}]})])).contacts[0].policies[0];
  assert.equal(p.coveragePeriod,'');assert.equal(p.expiryDate,'');assert.equal(p.insuranceType,'');

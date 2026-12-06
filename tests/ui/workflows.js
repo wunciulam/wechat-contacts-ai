@@ -24,7 +24,9 @@ async (page) => {
   const count = await detail
     .locator(".input:visible,.ui-date-control:visible")
     .count();
-  if (count !== 16) throw Error("detail fields count " + count);
+  if (count !== 18) throw Error("detail fields count " + count);
+  await detail.getByLabel("缴费银行", { exact: true }).waitFor();
+  await detail.getByLabel("缴费账号", { exact: true }).waitFor();
   await detail.getByLabel("缴费方式", { exact: true }).click();
   await page.getByRole("option", { name: "期交-年", exact: true }).click();
   await page.screenshot({timeout:30000,
@@ -106,15 +108,18 @@ async (page) => {
   if (await add.getByText("选择表格", { exact: true }).count())
     throw Error("legacy import entry returned");
   await add.getByRole("button", { name: "明亚采集", exact: true }).click();
-  await add.getByRole("button", { name: "导入采集文件", exact: true }).click();
+  await add.getByRole("button", { name: "打开明亚并采集", exact: true }).click();
   const mingya = page.getByRole("dialog", {
-    name: "明亚保单导入",
+    name: "明亚保单采集",
     exact: true,
   });
   await mingya.waitFor();
+  await mingya.getByText("需要安装一次采集助手", { exact: true }).waitFor();
+  if (await mingya.getByText("打开并采集", { exact: true }).count())
+    throw Error("missing extension was reported as ready");
   await page.screenshot({timeout:30000,
     animations: "disabled",
-    path: "output/ui-regression/mingya-import-desktop.png",
+    path: "output/ui-regression/mingya-capture-guide-desktop.png",
   });
   await page.keyboard.press("Escape");
   if (errors.length) throw Error(errors.join("\n"));

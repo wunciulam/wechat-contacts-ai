@@ -2,7 +2,12 @@
 (() => {
   'use strict';
   if (window.__mingyaExport) return;
-  const BASE = 'https://policy.mingya.com.cn/pms-1.0/api/policyCenter/';
+  const override = window.__mingyaTestScope || null;
+  const location = override?.location || window.location || { href: 'about:blank', hostname: '', origin: '' };
+  // Reads use the origin of the policy page the user is already signed in to.
+  const API = '/api/policyCenter/';
+  const WINDOW = Math.min(1000, Math.max(1, Number(window.__mingyaExportWindow) || 500));
+  let base = '';
   const originalFetch = window.fetch;
   let recipe = null, running = false, cancelled = false, controller = null;
   let records = [], failures = [], total = null, readPages = 0, detailDone = 0;
@@ -10,23 +15,27 @@
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   const keyOf = p => String(p.policyIndexId || `${p.dataSource || ''}:${p.policyId || p.policyCode || ''}`);
   const endpoint = url => {
-    try { const u = new URL(url, location.href); return u.origin + u.pathname; } catch { return ''; }
+    try { return new URL(url, location.href).pathname; } catch { return ''; }
   };
-  const allowed = url => endpoint(url) === BASE + 'pageList' || endpoint(url) === BASE + 'policyInfo';
+  const allowed = url => endpoint(url) === API + 'pageList' || endpoint(url) === API + 'policyInfo';
+  // Authorization carries the page's erpToken. Browser-managed headers are omitted.
   const headersOf = source => {
     const result = {};
     new Headers(source || {}).forEach((v, k) => {
-      if (!/^sec-|^(cookie|host|origin|referer|user-agent|content-length|connection)$/i.test(k)) result[k] = v;
+      if (!/^sec-|^(cookie|host|origin|referer|user-agent|content-length|connection|content-type)$/i.test(k)) result[k] = v;
     });
     return result;
   };
+  const unauthorized = data => ['98', '99', '401', '403'].includes(String(data && data.code));
   function observe(url, method, headers, body) {
-    if (endpoint(url) !== BASE + 'pageList' || String(method).toUpperCase() !== 'POST') return;
+    if (endpoint(url) !== API + 'pageList' || String(method).toUpperCase() !== 'POST') return;
+    try { base = new URL(url, location.href).origin; } catch { /* keep previous base */ }
     try {
       const parsed = JSON.parse(body);
       // Only the confirmed normal policy list, never proposal/todo endpoints.
       if (+parsed.policyBigType !== 2 || parsed.isTodo !== false) return;
       recipe = { headers: headersOf(headers), body: parsed };
+      try { document.documentElement.dataset.mingyaCollectorReady = '1'; } catch { /* test harness */ }
       if (!running && !records.length) message = '已连接保单列表，可以开始采集。';
     } catch { /* Ignore non-JSON requests. */ }
   }
@@ -58,13 +67,23 @@
     } catch { /* Observation must not break the application. */ }
     return originalFetch.apply(this, arguments);
   };
+  function currentBase() {
+    if (!base) {
+      try {
+        const host = location.hostname;
+        if (!/\.mingya\.com\.cn$/.test(host) || /(^|\.)policy\.mingya\.com\.cn$/.test(host)) return '';
+        base = location.origin || '';
+      } catch { /* empty */ }
+    }
+    return base;
+  }
   async function request(path, body, headers) {
     for (let attempt = 0; attempt < 3; attempt++) {
       if (cancelled) throw new Error('已停止');
       controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 45000);
       try {
-        const response = await originalFetch.call(window, BASE + path, {
+        const response = await originalFetch.call(window, currentBase() + API + path, {
           method: 'POST', credentials: 'include', headers: { ...headers, 'content-type': 'application/json' },
           body: JSON.stringify(body), signal: controller.signal
         });
@@ -72,7 +91,8 @@
         if ((response.status === 429 || response.status >= 500) && attempt < 2) { await pause(1000 * (attempt + 1)); continue; }
         if (!response.ok) throw new Error(`读取失败（${response.status}）`);
         const json = await response.json();
-        if (!['00', '0', '200'].includes(String(json.code))) throw new Error('网站未返回成功结果，请检查登录状态');
+        if (unauthorized(json)) throw new Error('登录已失效，请重新登录后采集');
+        if (!['00', '0', '200'].includes(String(json.code))) throw new Error(`网站未返回成功结果（${json.code || '无代码'}），请检查登录状态`);
         if (!json.data || typeof json.data !== 'object') throw new Error('网站返回的数据结构已变化');
         return json.data;
       } catch (error) {
@@ -86,7 +106,7 @@
   function allBody() {
     // Verified pageList parameters. Null/empty filters mean all policies accessible to this account.
     return { agentCode: null, orderBy: 'sortDate-desc', policyBigType: 2, isTodo: false,
-      pageNum: 1, pageSize: 50, hideTg: false, hideSx: false, policySourceList: [],
+      pageNum: 1, pageSize: WINDOW, hideTg: false, hideSx: false, policySourceList: [],
       policyStateList: [], productTypeList: [], userRoleList: [], productTypeTreeList: [] };
   }
   async function collect(selectedScope) {
@@ -97,7 +117,8 @@
     const seen = new Map();
     try {
       let ended = false;
-      for (let page = 1; page <= 1000; page++) {
+      const maxPages = Math.min(1000, Math.ceil(100000 / WINDOW));
+      for (let page = 1; page <= maxPages; page++) {
         message = `正在读取列表，第 ${page} 页…`;
         const data = await request('pageList', { ...body, pageNum: page }, source.headers);
         if (!Array.isArray(data.list) || !Number.isFinite(+data.total)) throw new Error('分页格式已变化，已保留已采集数据');
@@ -111,10 +132,10 @@
           if (!seen.has(key)) { const entry = { key, list: policy, detail: null }; seen.set(key, entry); records.push(entry); added++; }
         }
         if (records.length === total) { ended = true; break; }
-        if (!added || data.hasNextPage === false) throw new Error(`列表不完整：已采集 ${records.length} / ${total} 份`);
+        if (!added || (data.hasNextPage === false && records.length < total)) throw new Error(`列表不完整：已采集 ${records.length} / ${total} 份`);
         await pause(350);
       }
-      if (!ended) throw new Error('达到 1000 页上限，列表尚未完整');
+      if (!ended) throw new Error(`达到分页上限（${maxPages} 页），列表尚未完整`);
       for (const entry of records) {
         if (cancelled) throw new Error('已停止');
         message = `正在读取保单详情…`;
@@ -139,6 +160,13 @@
     } catch (error) { message = cancelled ? '已停止，可导出已采集的信息。' : error.message; }
     finally { running = false; controller = null; finishedAt = new Date().toISOString(); }
   }
+  function diagnose() {
+    let host = '';
+    try { host = location.hostname; } catch { /* empty */ }
+    if (!/\.mingya\.com\.cn$/.test(host)) return '请在明亚工作台的「保单」页面打开采集助手；其他网站无法采集。';
+    if (/(^|\.)policy\.mingya\.com\.cn$/.test(host)) return '这是保单接口域名，不是工作台页面；请回到明亚「保单」列表后再采集。';
+    return '尚未读取到保单列表请求：已登录并进入「保单」页面后，请刷新页面再采集。';
+  }
   function status() {
     return { ready: !!recipe, running, count: records.length, total, readPages, detailDone,
       failed: failures.length, message, scope, startedAt, finishedAt,
@@ -153,9 +181,10 @@
   }
   Object.defineProperty(window, '__mingyaExport', { value: Object.freeze({
     status,
+    base: () => currentBase() + API,
     start: selectedScope => {
       if (running) return status();
-      if (!recipe) throw new Error('请先进入「保单」列表；若已打开，请刷新页面后重新进入。');
+      if (!recipe) throw new Error(diagnose());
       if (!['all', 'current'].includes(selectedScope)) throw new Error('请选择采集范围');
       void collect(selectedScope); return status();
     },

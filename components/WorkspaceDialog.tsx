@@ -18,6 +18,7 @@ type Props = {
   bodyClassName?: string;
   closeDisabled?: boolean;
   presentation?: "modal" | "drawer";
+  mobileFullscreen?: boolean;
   hideHeader?: boolean;
   closeOnBackdrop?: boolean;
   onPaste?: React.ClipboardEventHandler<HTMLDialogElement>;
@@ -35,6 +36,7 @@ export default function WorkspaceDialog({
   bodyClassName,
   closeDisabled = false,
   presentation = "modal",
+  mobileFullscreen = false,
   hideHeader = false,
   closeOnBackdrop = false,
   onPaste,
@@ -73,7 +75,7 @@ export default function WorkspaceDialog({
       ref={ref}
       aria-labelledby={hideHeader || accessibleTitle ? undefined : titleId}
       aria-label={accessibleTitle || (hideHeader ? title : undefined)}
-      className={`workspace-dialog bg-white p-0 text-gray-900 ${drawer ? "ui-navigation-drawer" : `m-auto w-[calc(100%-2rem)] ${width} rounded-2xl border border-gray-200 shadow-2xl`} ${className}`}
+      className={`workspace-dialog bg-white p-0 text-gray-900 ${drawer ? "ui-navigation-drawer" : `m-auto w-[calc(100%-2rem)] ${width} rounded-2xl border border-gray-200 shadow-2xl`} ${mobileFullscreen ? "max-sm:fixed max-sm:inset-0 max-sm:m-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-[100vw] max-sm:max-w-none max-sm:rounded-none max-sm:border-0" : ""} ${className}`}
       onCancel={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -95,7 +97,9 @@ export default function WorkspaceDialog({
     >
       <div
         className={
-          drawer ? "flex h-full flex-col" : "flex max-h-[90dvh] flex-col"
+          drawer
+            ? "flex h-full flex-col"
+            : `flex max-h-[90dvh] flex-col ${mobileFullscreen ? "max-sm:h-[100dvh] max-sm:max-h-[100dvh]" : ""}`
         }
       >
         {!hideHeader && (
@@ -135,13 +139,17 @@ export default function WorkspaceDialog({
 }
 export function WorkspaceDialogFooter({
   children,
+  className = "",
 }: {
   children: React.ReactNode;
+  className?: string;
 }) {
   const host = useContext(DialogFooterContext);
   return host
     ? createPortal(
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 px-5 py-4">
+        <div
+          className={`flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 px-5 py-4 ${className}`}
+        >
           {children}
         </div>,
         host,

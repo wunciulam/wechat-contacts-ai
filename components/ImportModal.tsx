@@ -372,6 +372,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
               phoneNumber: getRowValue(row, "手机号", "手机号") || "",
               idCard: getRowValue(row, "证件号", "证件号") || "",
               paymentYears: getRowValue(row, "缴费年限", "缴费年限") || "",
+              paymentBank: getRowValue(row, "缴费银行", "交费银行") || "",
+              paymentAccount: getRowValue(row, "缴费账号", "交费账号") || "",
               insuranceType: getRowValue(row, "险种类型", "险种类型") || "",
               coverage: getRowValue(row, "保额", "保额") || "",
             }))
@@ -779,15 +781,16 @@ const ImportModal: React.FC<ImportModalProps> = ({
           )}
 
           {activeTab === "policies" && onMingyaImport && (
-            <section>
+            <section className="space-y-4">
+              <p className="max-w-xl text-sm leading-relaxed text-gray-600">打开明亚并登录，进入保单页后自动读取当前账号的保单资料，完成后回到保宝预览。</p>
               <Button
                 type="button"
                 className=""
                 onClick={onMingyaImport}
                 variant="primary"
               >
-                <Upload size={16} />
-                导入采集文件
+                <Shield size={16} />
+                打开明亚并采集
               </Button>
             </section>
           )}

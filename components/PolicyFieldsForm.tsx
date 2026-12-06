@@ -10,11 +10,12 @@ export const policyFields: [keyof ManagedPolicy, string, string?][] = [
   ['company','保险公司'], ['policyNumber','保单号'], ['applicationNumber','投保单号'],
   ['status','保单状态'], ['premium','单期保费'], ['effectiveDate','生效日期','date'],
   ['paymentFrequency','缴费方式'], ['paymentYears','缴费期间'], ['paymentEndDate','缴费结束日期（不含当天）','date'],
+  ['paymentBank','缴费银行'], ['paymentAccount','缴费账号'],
   ['coveragePeriod','保障期间'], ['expiryDate','保障到期日','date'], ['coverage','保额'], ['insuranceType','险种类型'],
 ];
 const groups = [
   {label:'保单信息', keys:['productName','policyNumber','applicationNumber','company','applicant','insured','status','effectiveDate']},
-  {label:'缴费信息',keys:['premium','paymentFrequency','paymentYears','paymentEndDate']},
+  {label:'缴费信息',keys:['premium','paymentFrequency','paymentYears','paymentEndDate','paymentBank','paymentAccount']},
   {label:'保障信息',keys:['coveragePeriod','expiryDate','coverage','insuranceType']},
 ];
 export default function PolicyFieldsForm({value,onChange,contacts,identityReadonly=false,disabled=false,requireApplicant=false}:{

@@ -143,6 +143,7 @@ function command(args) {
   await run("share-link invitation and registration", "invite-links.js");
   await run("fixture reset", "setup.js");
   await run("business entry regression", "workflows.js");
+  await run("Mingya automatic capture and install guide", "mingya-capture.js");
   await run("fixture reset", "setup.js");
   await run("mobile compact page headers", "mobile-header.js");
   await run("fixture reset", "setup.js");

@@ -16,6 +16,7 @@ export function repairCapturedPolicies(contacts:Contact[],renewal:RenewalData,pa
     if(incoming.mingya.periodicPremium!==''&&(!p.premium||sameOldTotal))p.premium=incoming.mingya.periodicPremium!;
     if(money(p.premium)!==money(oldPremium))premiums++;
     p.paymentFrequency ||= incoming.paymentFrequency;p.paymentEndDate ||= incoming.paymentEndDate;
+    p.paymentBank ||= incoming.paymentBank;p.paymentAccount ||= incoming.paymentAccount;
     p.mingya={...incoming.mingya,captureId};
     const previous=(p as any).payments||[];const updated=reconcileMingyaPayments(previous,p);
     if(canonicalContactData(previous)!==canonicalContactData(updated))paidUpdates++;
