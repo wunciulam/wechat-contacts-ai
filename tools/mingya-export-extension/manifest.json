@@ -1,24 +1,60 @@
 {
   "manifest_version": 3,
-  "name": "明亚保单导出",
-  "version": "1.2.0",
+  "name": "明亚保单采集助手",
+  "version": "1.5.0",
   "minimum_chrome_version": "111",
-  "description": "在已登录的明亚页面批量读取保单与详情，导出本地 Excel 或 JSON，不调用 AI。",
+  "description": "从保宝打开明亚，登录后自动读取保单与详情并回到预览；也可导出本地文件。",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "host_permissions": [
     "https://d.mingya.com.cn/*",
+    "https://m.mingya.com.cn/*",
     "https://wps.mingya.com.cn/*",
-    "https://app.mingya.com.cn/salespolicy/*",
-    "https://baobao-46d.pages.dev/*"
+    "https://app.mingya.com.cn/*",
+    "https://policy.mingya.com.cn/*",
+    "https://baobao-46d.pages.dev/*",
+    "https://*.baobao-46d.pages.dev/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "明亚保单导出"
+    "default_title": "明亚保单采集助手"
   },
   "content_scripts": [
+    {
+      "matches": [
+        "https://baobao-46d.pages.dev/*",
+        "https://*.baobao-46d.pages.dev/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "app-bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false,
+      "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "https://d.mingya.com.cn/workbench-web/*",
+        "https://m.mingya.com.cn/*",
+        "https://app.mingya.com.cn/*"
+      ],
+      "js": [
+        "auto.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false,
+      "world": "ISOLATED"
+    },
     {
       "matches": [
         "https://app.mingya.com.cn/salespolicy/*"

@@ -19,9 +19,9 @@ type Props = {
   bodyRef?: React.Ref<HTMLDivElement>;
   closeDisabled?: boolean;
   presentation?: "modal" | "drawer";
+  mobileFullscreen?: boolean;
   hideHeader?: boolean;
   closeOnBackdrop?: boolean;
-  mobileFullscreen?: boolean;
   mobileBack?: boolean;
   manageMobileHistory?: boolean;
   onPaste?: React.ClipboardEventHandler<HTMLDialogElement>;
@@ -132,9 +132,9 @@ export default function WorkspaceDialog({
   bodyRef,
   closeDisabled = false,
   presentation = "modal",
+  mobileFullscreen = false,
   hideHeader = false,
   closeOnBackdrop = false,
-  mobileFullscreen = false,
   mobileBack = false,
   manageMobileHistory = true,
   onPaste,
@@ -208,7 +208,9 @@ export default function WorkspaceDialog({
     >
       <div
         className={
-          drawer ? "flex h-full flex-col" : "flex max-h-[90dvh] flex-col"
+          drawer
+            ? "flex h-full flex-col"
+            : `flex max-h-[90dvh] flex-col ${mobileFullscreen ? "max-sm:h-[100dvh] max-sm:max-h-[100dvh]" : ""}`
         }
       >
         {!hideHeader && (
@@ -262,13 +264,17 @@ export default function WorkspaceDialog({
 }
 export function WorkspaceDialogFooter({
   children,
+  className = "",
 }: {
   children: React.ReactNode;
+  className?: string;
 }) {
   const host = useContext(DialogFooterContext);
   return host
     ? createPortal(
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 px-5 py-4">
+        <div
+          className={`flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 px-5 py-4 ${className}`}
+        >
           {children}
         </div>,
         host,

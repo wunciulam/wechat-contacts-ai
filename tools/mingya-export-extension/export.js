@@ -7,6 +7,7 @@
     policyState: '保单状态代码', dataSource: '数据来源代码', policySource: '保单来源代码',
     endDate: '结束日期', guaranteeEndDate: '保障结束日期', receiveDate: '交单日期',
     nextPayDate: '下次缴费日期', nextPrem: '下期金额', nextContent: '下期金额说明', insurancePeriod: '保险期间',
+    renewalBankName: '缴费银行', renewalBankCode: '缴费账号',
     insurancePeriodUnit: '保险期间单位代码', salerName: '销售人员', salerServiceName: '服务人员',
     benefName: '受益人', remark: '备注', policyId: '保单ID', policyIndexId: '保单索引ID'
   };

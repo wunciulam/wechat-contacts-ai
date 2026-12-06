@@ -32,6 +32,8 @@ output/playwright/
 .playwright-cli/
 
 output/ui-regression/
+output/mobile-audit/
+output/mingya-extension-pack.*
 output/ui-contract-report.json
 output/preview-invite-domain/
 output/preview-invite-only/

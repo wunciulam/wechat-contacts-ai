@@ -45,7 +45,7 @@ export function coverageFromDetail(source: Json) {
   };
 }
 function compact(source: Json, capturedAt: string, key: string): MingyaPolicyData {
-  return { ...financialFromDetail(source),...coverageFromDetail(source),key,capturedAt,policyId:text(source.policyId),policyIndexId:text(source.policyIndexId),companyId:text(source.insComId),
+  return { ...financialFromDetail(source),...coverageFromDetail(source),paymentBank:text(source.renewalBankName),paymentAccount:readable(source.renewalBankCode),key,capturedAt,policyId:text(source.policyId),policyIndexId:text(source.policyIndexId),companyId:text(source.insComId),
     currency:text(source.currency),rawStatus:text(source.policyState),endDate:text(source.guaranteeEndDate||source.endDate).slice(0,10),
     applicant:person(source.appnt),
     insureds:(source.insureds||[]).map(person),beneficiaries:(source.beneficiaries||[]).map(person),
@@ -54,7 +54,7 @@ function compact(source: Json, capturedAt: string, key: string): MingyaPolicyDat
       effectiveDate:text(r.validDate).slice(0,10),endDate:text(r.endDate).slice(0,10),state:text(r.state),insureds:(r.insureds||[]).map((p:Json)=>text(p.name)).filter(Boolean)})) };
 }
 export function parseMingyaPayload(input: unknown): MingyaPayload {
-  if(!input || typeof input!=='object')throw new Error('请选择明亚插件导出的原始 JSON 文件。');
+  if(!input || typeof input!=='object')throw new Error('没有收到可用的明亚采集数据，请重新采集。');
   const p=input as MingyaPayload;
   if(p.version!==1||!Array.isArray(p.records)||!p.status||p.records.length>50000)throw new Error('文件格式不符合明亚采集格式。');
   if(!p.records.length)throw new Error('文件中没有保单。');
@@ -76,7 +76,7 @@ export function normalizeMingya(payload: MingyaPayload): {items: IncomingPolicy[
       premium:source.periodicPremium||'',effectiveDate:dateKey(p.validDate||p.effectDate),
       status:mingyaStatusLabel(p.policyState),
       applicant:applicant.name,insured:text(p.insuredName)||source.insureds.map(x=>x.name).join('、'),
-      coverage:+p.amount===-1?'详见条款':text(p.amount),paymentYears:[...new Set(source.risks.map(x=>x.paymentPeriod).filter(Boolean))].join('、'),paymentFrequency:source.paymentFrequency||'',paymentEndDate:source.paymentEndDate||'',coveragePeriod:source.coveragePeriod||'',expiryDate:source.expiryDate||'',insuranceType:source.insuranceType||'',mingya:source};
+      coverage:+p.amount===-1?'详见条款':text(p.amount),paymentYears:[...new Set(source.risks.map(x=>x.paymentPeriod).filter(Boolean))].join('、'),paymentFrequency:source.paymentFrequency||'',paymentEndDate:source.paymentEndDate||'',coveragePeriod:source.coveragePeriod||'',expiryDate:source.expiryDate||'',insuranceType:source.insuranceType||'',paymentBank:source.paymentBank||'',paymentAccount:source.paymentAccount||'',mingya:source};
     const personKey=identity(applicant.idCard)?`id:${identity(applicant.idCard)}`:phoneKey(applicant.phone)?`phone:${phoneKey(applicant.phone)}:${nameKey(applicant.name)}`:`name:${nameKey(applicant.name)}`;
     items.push({key,personKey,policy,applicant,hasDetail:!!r.detail});
   }
@@ -152,10 +152,10 @@ export function planMingyaImport(existing: Contact[], payload:MingyaPayload, res
     if(matches.length===1){
       const old=matches[0].policy;const merged={...old};
       if(policyNumberKey(old.policyNumber)===policyNumberKey(p.policyNumber))merged.policyNumber=p.policyNumber;
-      for(const key of ['policyNumber','productName','company','premium','effectiveDate','status','applicant','insured','paymentYears','paymentFrequency','paymentEndDate','coveragePeriod','expiryDate','insuranceType','coverage'] as const){
+      for(const key of ['policyNumber','productName','company','premium','effectiveDate','status','applicant','insured','paymentYears','paymentFrequency','paymentEndDate','coveragePeriod','expiryDate','insuranceType','paymentBank','paymentAccount','coverage'] as const){
         const value=p[key];if(has(old[key])&&has(value)&&text(old[key])!==text(value)){plan.fieldConflicts++;plan.conflicts.push({number:p.policyNumber,field:key,existing:text(old[key]),incoming:text(value)});}
         const fixOldPremium=key==='premium'&&old.mingya&&old.mingya.mappingVersion!==2&&money(old.premium)!==''&&money(old.premium)===p.mingya?.termTotalPremium;
-        const sourceField=({premium:'periodicPremium',paymentFrequency:'paymentFrequency',paymentEndDate:'paymentEndDate',coveragePeriod:'coveragePeriod',expiryDate:'expiryDate',insuranceType:'insuranceType'} as Record<string,string>)[key];
+        const sourceField=({premium:'periodicPremium',paymentFrequency:'paymentFrequency',paymentEndDate:'paymentEndDate',coveragePeriod:'coveragePeriod',expiryDate:'expiryDate',insuranceType:'insuranceType',paymentBank:'paymentBank',paymentAccount:'paymentAccount'} as Record<string,string>)[key];
         const sourceOwned=old.mingya?.mappingVersion===2&&sourceField&&text(old[key])===text((old.mingya as any)[sourceField]);
         if(has(value)&&(mode==='source'||!has(old[key])||fixOldPremium||sourceOwned))merged[key]=value;
       }

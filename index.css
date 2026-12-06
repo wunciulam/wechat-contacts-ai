@@ -1286,6 +1286,16 @@ select.input { padding-right: 32px; }
 }
 
 @layer components {
+ @media(max-width:639px) {
+  .mingya-capture-dialog [data-dialog-body] {padding-bottom:16px;}
+  .mingya-capture-dialog .mingya-capture-footer {padding-bottom:calc(12px + env(safe-area-inset-bottom));}
+  .mingya-capture-dialog .btn {min-height:44px;}
+  .mingya-capture-dialog .icon-btn {width:44px;height:44px;min-width:44px;min-height:44px;padding:0;}
+  .mingya-capture-dialog summary {display:flex;min-height:44px;align-items:center;}
+ }
+}
+
+@layer components {
  .ui-input-embedded {flex:1;min-width:120px;width:auto;height:28px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--color-gray-900);font-size:14px;line-height:20px;outline:none;}
  .ui-input-embedded::placeholder {color:var(--color-gray-400);}
  .ui-input-embedded:focus-visible {outline:none;}

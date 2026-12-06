@@ -62,6 +62,7 @@ import FollowUpDashboard from "./components/FollowUpDashboard";
 import PolicyDashboard from "./components/PolicyDashboard"; // New Component
 import ImportModal from "./components/ImportModal";
 import MingyaImportModal from "./components/MingyaImportModal";
+import MingyaCaptureDialog, {RESUME_KEY as MINGYA_CAPTURE_RESUME_KEY} from "./components/MingyaCaptureDialog";
 import {
   parseMingyaPayload,
   canonicalContactData,
@@ -299,7 +300,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const skipImportSyncRef = useRef<Contact[] | null>(null);
   const importSavingRef = useRef(false);
   const [isMingyaImportOpen, setIsMingyaImportOpen] = useState(false);
+  const [isMingyaCaptureOpen, setIsMingyaCaptureOpen] = useState(false);
   const [mingyaPayload, setMingyaPayload] = useState<unknown>(null);
+  const [mingyaAutoCaptured, setMingyaAutoCaptured] = useState(false);
 
   const [selectedCategories,setSelectedCategories]=useState<Set<string>>(new Set());
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
@@ -514,6 +517,12 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
   useEffect(() => {
     if (!isLoaded) return;
+    try {
+      if (sessionStorage.getItem(MINGYA_CAPTURE_RESUME_KEY) === "1") {
+        sessionStorage.removeItem(MINGYA_CAPTURE_RESUME_KEY);
+        setIsMingyaCaptureOpen(true);
+      }
+    } catch { /* Storage can be unavailable in private browsing. */ }
     document.documentElement.dataset.mingyaImport = "1";
     const receive = (event: MessageEvent) => {
       if (importSavingRef.current) return;
@@ -526,6 +535,8 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       try {
         const payload = parseMingyaPayload(event.data.payload);
         setMingyaPayload(payload);
+        setMingyaAutoCaptured(true);
+        setIsMingyaCaptureOpen(false);
         setIsMingyaImportOpen(true);
       } catch {
         /* Invalid messages cannot change customer data. */
@@ -553,8 +564,8 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     const localVersion = JSON.stringify(contactsRef.current);
     const snapshot = await readContactImportSnapshot();
     if (
-      canonicalContactData(snapshot.contacts) !==
-      canonicalContactData(contactsRef.current)
+      canonicalContactData(snapshot.contacts.map(applyAutoTags)) !==
+      canonicalContactData(contactsRef.current.map(applyAutoTags))
     ) {
       throw new Error(
         "云端与当前页面的客户资料不同，请先完成同步或刷新后再导入。",
@@ -1940,12 +1951,24 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       <MingyaImportModal
         open={isMingyaImportOpen}
         initialPayload={mingyaPayload}
+        autoCaptured={mingyaAutoCaptured}
         onClose={() => {
           setIsMingyaImportOpen(false);
           setMingyaPayload(null);
+          setMingyaAutoCaptured(false);
         }}
         onLoad={loadMingyaSnapshot}
         onApply={applyMingyaImport}
+      />
+      <MingyaCaptureDialog
+        open={isMingyaCaptureOpen}
+        onClose={() => setIsMingyaCaptureOpen(false)}
+        onLegacyImport={() => {
+          setIsMingyaCaptureOpen(false);
+          setMingyaPayload(null);
+          setMingyaAutoCaptured(false);
+          setIsMingyaImportOpen(true);
+        }}
       />
       {aiSettingsOpen&&<AiSettingsDialog onClose={()=>setAiSettingsOpen(false)} onSaved={()=>window.dispatchEvent(new Event("ai-settings-changed"))}/>}
       {accountOpen&&<AccountDialog mode={accountOpen} userEmail={userEmail} onClose={()=>setAccountOpen(null)} onModeChange={setAccountOpen} onSignOut={onSignOut}/>}
@@ -2003,7 +2026,8 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onMingyaImport={() => {
           setIsModalOpen(false);
           setMingyaPayload(null);
-          setIsMingyaImportOpen(true);
+          setMingyaAutoCaptured(false);
+          setIsMingyaCaptureOpen(true);
         }}
         onPolicyImport={(files) => {
           setPolicyImportFiles(files);

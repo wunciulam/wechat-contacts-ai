@@ -1,0 +1,26 @@
+(() => {
+  'use strict';
+  if (window.top !== window) return;
+  let timer = null;
+  const ping = () => {
+    try {
+      const sent = chrome.runtime.sendMessage({type: 'MINGYA_AUTO_TICK'});
+      if (sent?.catch) sent.catch(() => {});
+    } catch {
+      if (timer) clearInterval(timer);
+      timer = null;
+    }
+  };
+  const start = () => {
+    try { document.documentElement.dataset.mingyaAuto = '1'; } catch { /* loading */ }
+    ping();
+    timer = setInterval(ping, 1000);
+    window.addEventListener('focus', ping);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'session' && changes[JOB_KEY]) ping();
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true});
+  else start();
+})();
