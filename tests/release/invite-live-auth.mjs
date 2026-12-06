@@ -41,8 +41,11 @@ for(let i=0;i<2;i++) {
   assert(response.data.user?.id&&response.data.access_token,'Signup must return an authenticated user');
   const account={email,id:response.data.user.id,accessToken:response.data.access_token,refreshToken:response.data.refresh_token};
   state.accounts.push(account);save();
-  account.metadataEchoed = Boolean(response.data.user.user_metadata?.invite_code);save();
-  assert.equal(account.metadataEchoed,false,'Invite code must not remain in user metadata');
+  account.signupResponseEchoed = Boolean(response.data.user.user_metadata?.invite_code);save();
+  response=await request('/auth/v1/user',undefined,account.accessToken);
+  assert.equal(response.status,200,'Updated account metadata could not be read');
+  account.metadataEchoed = Boolean(response.data.user_metadata?.invite_code);save();
+  assert.equal(account.metadataEchoed,false,'Invite code must not remain in persisted user metadata');
   response=await request('/rest/v1/user_spaces?select=app_id',undefined,account.accessToken);
   assert.equal(response.status,200);assert.equal(response.data.length,1);
   account.appId=response.data[0].app_id;save();
