@@ -85,3 +85,34 @@
 - 生产：`https://e9815075.baobao-46d.pages.dev`，上传 `Uploaded 0 files (27 already uploaded)`；正式域名 69 步回归通过。
 - 正式资源：`main-sVEfOKFP.js`、`index-_ejNNICZ.js`、`upload-BALjK7E_.js`、`index-BT7moXEA.css`，与预览逐字一致。
 - 本地检查仍为 134 项业务测试、107 个界面文件 0 违规；新增待办编辑、长文本展开收起和 MP4 导入断言。
+
+## 第三轮：保单手机卡状态标签边距
+
+- 原因：保单手机卡头部沿用了局部压缩样式，右内边距写为 8px，和规范要求的卡片 16px 内边距不一致；桌面表格不受影响。
+- 修正：手机卡头部改为完整 16px 内边距、12px 标题与状态间距，状态标签不再贴住卡片上边缘或右边缘。
+- 防回退：客户详情浏览器场景新增几何断言，要求状态标签上内距和右内距均不少于 16px、标题与标签间距不少于 12px。
+- 验证：`npm run check:release` 通过；134 项业务测试、107 个界面文件合同扫描、构建和完整浏览器回归均通过。
+
+## 第四轮：保单手机卡状态标签边距（已上线）
+
+### 原因
+
+保单手机卡头部沿用了局部压缩样式 `padding:4px 8px 10px 12px`：上边只有 4px、右边只有 8px，低于规范要求的卡片 16px 内边距。第一轮只把右边补到 16px，标签仍然偏上；最终改为完整 16px 内边距。桌面表格样式零改动（改动只在 767px 断点内）。
+
+### 修正
+
+- 手机卡头部改为 `padding:16px`，标题与状态标签间距 12px。
+- 客户详情浏览器场景新增几何断言：状态标签上内距、右内距均不少于 16px，标题与标签间距不少于 12px，并写入回归结果。
+
+### 部署与验证证据
+
+- 预发布：`https://8c43ccf8.baobao-46d.pages.dev`（别名 `codex-policy-tag-spacing`），完整浏览器回归 69 步通过。
+- 生产：`https://3187b34e.baobao-46d.pages.dev` → 正式域名 `https://baobao-46d.pages.dev`。上传结果 “Uploaded 0 files (19 already uploaded)”，即复用预发布同一份构建。
+- 正式域名完整浏览器回归 69 步通过；正式域名实测 `policyStatusSpacing` = 上内距 17px、右内距 17px、标题间距 12px。
+- 正式域名资源与预发布逐字一致：`index-D-mfQM1l.css`、`main-BL89t_3y.js`、`index-If8JzbdQ.js`、`upload-crHqV_bv.js`；正式域名、部署域名、预览别名三处 `index.html` MD5 均为 `b02f2d7659216ca9d9008dbbf7ae7a05`。
+- 正式域名 `/__baobao_connection` 返回 `{"service":"baobao"}`，页面标题为“保宝 - 你的专属保险跟进智能助手”。
+- 本地检查：134 项业务测试、107 个界面文件合同扫描、生产构建通过。
+
+### 文案
+
+纯间距修复，未新增或删除任何可见文字。
