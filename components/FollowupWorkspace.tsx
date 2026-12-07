@@ -85,7 +85,7 @@ export default function FollowupWorkspace({
 }) {
   const [tab, setTab] = useState<"leads" | "categories">("leads"),
     [filter, setFilter] = useState("all"),
-    [future, setFuture] = useState(isMobileLayout),
+    [future, setFuture] = useState(true),
     [later, setLater] = useState(false),
     [rules, setRules] = useState<FollowupRules>(DEFAULT_RULES),
     [showRules, setShowRules] = useState(false);
@@ -367,8 +367,15 @@ export default function FollowupWorkspace({
         <strong>{contact.remarkName || contact.nickname}</strong>
       </Button>
       <div className="followup-task-copy">
-        <h3>{task.content}</h3>
-        <p>{notes(contact)[0]?.content || "尚无沟通记录"}</p>
+        <ExpandableText
+          text={task.content}
+          lines={2}
+          className="followup-task-title"
+        />
+        <ExpandableText
+          text={notes(contact)[0]?.content || "尚无沟通记录"}
+          lines={2}
+        />
       </div>
       <time className="followup-task-mobile-date" dateTime={task.date}>
         {task.date || "待安排日期"}
@@ -415,8 +422,19 @@ export default function FollowupWorkspace({
         <p>{lastEffective(c, today)}后未记录有效沟通，先核对需求与联系约定。</p>
       ) : (
         <>
-          <h3>{c.followupAnalysis?.nextAction}</h3>
-          <p>{c.followupAnalysis?.opportunity?.reason}</p>
+          {c.followupAnalysis?.nextAction && (
+            <ExpandableText
+              text={c.followupAnalysis.nextAction}
+              lines={2}
+              className="followup-lead-title"
+            />
+          )}
+          {c.followupAnalysis?.opportunity?.reason && (
+            <ExpandableText
+              text={c.followupAnalysis.opportunity.reason}
+              lines={2}
+            />
+          )}
           <Button
             variant="text"
             className="mt-1"
@@ -651,7 +669,7 @@ export default function FollowupWorkspace({
                     <p className="followup-empty">未来7天暂无安排</p>
                   )}
                   {futureLater.length > 0 && (
-                    <details>
+                    <details open>
                       <summary className="text-xs text-gray-500 py-3 cursor-pointer">
                         更晚 {futureLater.length} 项
                       </summary>
