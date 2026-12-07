@@ -80,9 +80,32 @@ async (page) => {
     metrics.desktopTable !== "none"
   )
     throw Error("mobile policy did not become cards");
-  const action = await scrolling
-    .locator(".policy-mobile-card")
-    .first()
+  const firstPolicyCard = scrolling.locator(".policy-mobile-card").first();
+  const statusSpacing = await firstPolicyCard.evaluate((card) => {
+    const header = card.querySelector(".policy-mobile-card-header");
+    const badge = header?.querySelector(".ui-status-badge");
+    const title = header?.querySelector(".policy-mobile-card-title");
+    if (!header || !badge || !title) return null;
+    const cardRect = card.getBoundingClientRect();
+    const badgeRect = badge.getBoundingClientRect();
+    const titleRect = title.getBoundingClientRect();
+    return {
+      rightInset: cardRect.right - badgeRect.right,
+      topInset: badgeRect.top - cardRect.top,
+      titleGap: badgeRect.left - titleRect.right,
+    };
+  });
+  if (
+    !statusSpacing ||
+    statusSpacing.rightInset < 15.5 ||
+    statusSpacing.topInset < 15.5 ||
+    statusSpacing.titleGap < 11.5
+  )
+    throw Error(
+      "policy status spacing violates card padding: " +
+        JSON.stringify(statusSpacing),
+    );
+  const action = await firstPolicyCard
     .getByRole("button", { name: "查看详情", exact: true })
     .first()
     .boundingBox();
@@ -166,6 +189,7 @@ async (page) => {
     threeEntryDefaults: true,
     fullPolicyColumns: headers.length,
     mobileHorizontalScroll: metrics,
+    policyStatusSpacing: statusSpacing,
     profileFailureRetained: true,
     returnCategoryTab: true,
     errors,
