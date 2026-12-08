@@ -1,0 +1,49 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');const ts=require('typescript');const crypto=require('node:crypto').webcrypto;
+const moduleCache={};function localRequire(name){name=name.replace(/\.ts$/,'');if(moduleCache[name])return moduleCache[name];if(!['./policyIdentity','./policyImportRules','./fwdImport'].includes(name))throw Error(name);const exp={};moduleCache[name]=exp;vm.runInNewContext(ts.transpileModule(fs.readFileSync('services/'+name.slice(2)+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exp,require:localRequire,structuredClone});return exp;}
+const exportsObject={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('services/fwdImport.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exportsObject,crypto,structuredClone,console,require:localRequire});
+const {planFwdImport,parseFwdPayload,canonicalContactData}=exportsObject;
+const fixture=JSON.parse(fs.readFileSync(__dirname+'/fixtures/fwd_fixture.json','utf8'));
+const rec=fixture.records[0];
+const record=()=>({key:rec.key,customer:rec.customer,coverage:rec.coverage,detail:rec.detail});
+const payload=(records)=>({version:1,status:{complete:true,count:records.length,total:records.length,finishedAt:'2026-12-07'},records});
+const contact=(extra={})=>({id:'c1',wxid:'wechat',nickname:'客户甲',remarkName:'客户甲',remarkInfo:'手动备注',tags:['重点'],addedAt:1,dealProducts:[],intentProducts:['养老'],progressHistory:[{id:'h',date:'2026-01-01',content:'保留跟进'}],policies:[],...extra});
+
+test('adds a FWD in-force policy as a new contact and stays idempotent',()=>{
+  const p=payload([record()]);
+  const first=planFwdImport([],p);
+  assert.equal(first.addedPolicies,1);assert.equal(first.addedContacts,1);
+  const policy=first.contacts[0].policies[0];
+  assert.equal(policy.company,'FWD');assert.equal(policy.policyNumber,rec.coverage.policy_id);assert.equal(policy.status,'正式保单');
+  const again=planFwdImport(first.contacts,p);
+  assert.equal(again.addedPolicies,0);assert.equal(again.unchangedPolicies,1);
+});
+test('repeated import never duplicates or wipes manual info',()=>{
+  const p=payload([record()]);
+  const withIssue=planFwdImport([contact({nickname:'程伟康',remarkName:'程伟康'})],p);
+  assert.equal(withIssue.issues.length,1);
+  const first=planFwdImport([contact({nickname:'程伟康',remarkName:'程伟康'})],p,{[withIssue.issues[0].key]:'c1'});
+  assert.equal(first.addedPolicies,1);assert.equal(first.addedContacts,0);
+  assert.equal(first.contacts[0].wxid,'wechat');assert.equal(first.contacts[0].progressHistory[0].content,'保留跟进');
+});
+test('same applicant name alone needs confirmation',()=>{
+  const p=payload([record()]);
+  const plan=planFwdImport([contact({nickname:'程伟康',remarkName:'程伟康'})],p);
+  assert.equal(plan.issues.length,1);assert.equal(plan.addedPolicies,0);
+});
+test('traditional Chinese applicant is recognized as the same person, not a new duplicate',()=>{
+  const p=payload([record()]);
+  const plan=planFwdImport([contact({nickname:'程偉康',remarkName:'程偉康'})],p);
+  assert.equal(plan.issues.length,1);
+  assert.equal(plan.addedContacts,0); // never silently creates a second 程伟康
+  const accepted=planFwdImport([contact({nickname:'程偉康',remarkName:'程偉康'})],p,{[plan.issues[0].key]:'c1'});
+  assert.equal(accepted.addedContacts,0);assert.equal(accepted.addedPolicies,1);
+});
+test('input duplicates collapse and malformed payload is rejected',()=>{
+  const p=payload([record(),record()]);
+  const plan=planFwdImport([],p);
+  assert.equal(plan.duplicateRows,1);assert.equal(plan.addedPolicies,1);
+  assert.throws(()=>parseFwdPayload({records:[]}));
+});
+test('canonical order does not change data comparison',()=>{
+  assert.equal(canonicalContactData([{id:'1',tags:['a']}]),canonicalContactData([{tags:['a'],id:'1'}]));
+});

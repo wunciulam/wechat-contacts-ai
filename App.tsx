@@ -63,12 +63,19 @@ import PolicyDashboard from "./components/PolicyDashboard"; // New Component
 import ImportModal from "./components/ImportModal";
 import MingyaImportModal from "./components/MingyaImportModal";
 import MingyaCaptureDialog, {RESUME_KEY as MINGYA_CAPTURE_RESUME_KEY} from "./components/MingyaCaptureDialog";
+import FwdImportModal from "./components/FwdImportModal";
+import FwdCaptureDialog from "./components/FwdCaptureDialog";
 import {
   parseMingyaPayload,
   canonicalContactData,
   type ImportPlan,
   type MingyaPayload,
 } from "./services/mingyaImport";
+import {
+  parseFwdPayload,
+  type ImportPlan as FwdImportPlan,
+  type FwdPayload,
+} from "./services/fwdImport";
 import BatchTagModal from "./components/BatchTagModal";
 import ConfirmModal from "./components/ConfirmModal";
 import QuickFollowUpModal from "./components/QuickFollowUpModal";
@@ -96,6 +103,7 @@ import {
   readContactImportSnapshot,
   commitContactImport,
   archiveMingyaCapture,
+  archiveFwdCapture,
   type ContactImportSnapshot,
 } from "./services/supabaseService";
 
@@ -303,6 +311,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const [isMingyaCaptureOpen, setIsMingyaCaptureOpen] = useState(false);
   const [mingyaPayload, setMingyaPayload] = useState<unknown>(null);
   const [mingyaAutoCaptured, setMingyaAutoCaptured] = useState(false);
+  const [isFwdImportOpen, setIsFwdImportOpen] = useState(false);
+  const [isFwdCaptureOpen, setIsFwdCaptureOpen] = useState(false);
+  const [fwdPayload, setFwdPayload] = useState<unknown>(null);
 
   const [selectedCategories,setSelectedCategories]=useState<Set<string>>(new Set());
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
@@ -549,6 +560,33 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     };
   }, [isLoaded]);
 
+  useEffect(() => {
+    if (!isLoaded) return;
+    document.documentElement.dataset.fwdImport = "1";
+    const receiveFwd = (event: MessageEvent) => {
+      if (importSavingRef.current) return;
+      if (
+        event.source !== window ||
+        event.origin !== window.location.origin ||
+        event.data?.type !== "FWD_IMPORT_PREVIEW"
+      )
+        return;
+      try {
+        const payload = parseFwdPayload(event.data.payload);
+        setFwdPayload(payload);
+        setIsFwdCaptureOpen(false);
+        setIsFwdImportOpen(true);
+      } catch {
+        /* Invalid messages cannot change customer data. */
+      }
+    };
+    window.addEventListener("message", receiveFwd);
+    return () => {
+      delete document.documentElement.dataset.fwdImport;
+      window.removeEventListener("message", receiveFwd);
+    };
+  }, [isLoaded]);
+
   const acceptSavedPolicyContacts = (saved: Contact[]) => {
     skipImportSyncRef.current = saved;
     setContacts(saved);
@@ -608,6 +646,76 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             !policy.mingya.captureId
           )
             policy.mingya.captureId = captureId;
+        }
+      if (JSON.stringify(contactsRef.current) !== snapshot.localVersion)
+        throw new Error("客户资料已变化，请重新预览后导入。");
+      const renewalData = {
+        ...snapshot.renewalData,
+        policies: mergePolicies(
+          snapshot.renewalData.policies,
+          migrate(plan.contacts),
+        ),
+      };
+      const contacts = projectContacts(plan.contacts, renewalData.policies);
+      await commitContactImport(snapshot, contacts, renewalData);
+      rememberRenewalSnapshot(renewalData);
+      skipImportSyncRef.current = contacts;
+      setContacts(contacts);
+      setCurrentView("policies");
+    } finally {
+      importSavingRef.current = false;
+    }
+  };
+
+  const loadFwdSnapshot = async (): Promise<ContactImportSnapshot> => {
+    await contactsWriteRef.current;
+    const localVersion = JSON.stringify(contactsRef.current);
+    const snapshot = await readContactImportSnapshot();
+    if (
+      canonicalContactData(snapshot.contacts.map(applyAutoTags)) !==
+      canonicalContactData(contactsRef.current.map(applyAutoTags))
+    ) {
+      throw new Error(
+        "云端与当前页面的客户资料不同，请先完成同步或刷新后再导入。",
+      );
+    }
+    return { ...snapshot, localVersion };
+  };
+
+  const applyFwdImport = async (
+    snapshot: ContactImportSnapshot,
+    plan: FwdImportPlan,
+    payload: FwdPayload,
+  ) => {
+    if (importSavingRef.current) throw new Error("正在保存，请稍候。");
+    if (JSON.stringify(contactsRef.current) !== snapshot.localVersion)
+      throw new Error("客户资料已变化，请关闭后重新预览导入。");
+    importSavingRef.current = true;
+    try {
+      try {
+        localStorage.setItem(
+          "wechat-contacts-before-fwd",
+          JSON.stringify(snapshot.contacts),
+        );
+      } catch {
+        throw new Error("导入前备份未成功，请释放浏览器存储空间后重试。");
+      }
+      const captureId = await archiveFwdCapture(snapshot, payload);
+      const importedKeys = new Set(
+        plan.rows
+          .filter(
+            (row) => row.action === "新增保单" || row.action === "补充 / 更新",
+          )
+          .map((row) => row.key),
+      );
+      for (const contact of plan.contacts)
+        for (const policy of contact.policies || []) {
+          if (
+            policy.fwd &&
+            importedKeys.has(policy.fwd.key) &&
+            !policy.fwd.captureId
+          )
+            policy.fwd.captureId = captureId;
         }
       if (JSON.stringify(contactsRef.current) !== snapshot.localVersion)
         throw new Error("客户资料已变化，请重新预览后导入。");
@@ -1948,6 +2056,25 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           </div>
         </WorkspaceDialog>
       )}
+      <FwdImportModal
+        open={isFwdImportOpen}
+        initialPayload={fwdPayload}
+        onClose={() => {
+          setIsFwdImportOpen(false);
+          setFwdPayload(null);
+        }}
+        onLoad={loadFwdSnapshot}
+        onApply={applyFwdImport}
+      />
+      <FwdCaptureDialog
+        open={isFwdCaptureOpen}
+        onClose={() => setIsFwdCaptureOpen(false)}
+        onImportFile={() => {
+          setIsFwdCaptureOpen(false);
+          setFwdPayload(null);
+          setIsFwdImportOpen(true);
+        }}
+      />
       <MingyaImportModal
         open={isMingyaImportOpen}
         initialPayload={mingyaPayload}
@@ -2028,6 +2155,11 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           setMingyaPayload(null);
           setMingyaAutoCaptured(false);
           setIsMingyaCaptureOpen(true);
+        }}
+        onFwdImport={() => {
+          setIsModalOpen(false);
+          setFwdPayload(null);
+          setIsFwdCaptureOpen(true);
         }}
         onPolicyImport={(files) => {
           setPolicyImportFiles(files);

@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "FWD 保单采集助手",
+  "version": "1.0.1",
+  "minimum_chrome_version": "111",
+  "description": "在已登录的 FWD 營業員查詢系統页面读取正式保单，预览合并到保宝。不调用 AI，不保存登录凭证。",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://irisplus.fwd.com.hk/*",
+    "https://insurance-rose-seven.vercel.app/*",
+    "https://baobao-46d.pages.dev/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "FWD 保单导出"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://irisplus.fwd.com.hk/*"
+      ],
+      "js": [
+        "collector.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    }
+  ]
+}

@@ -358,6 +358,23 @@ export const archiveMingyaCapture = async (snapshot: ContactImportSnapshot, payl
   return hash;
 };
 
+export const archiveFwdCapture = async (snapshot: ContactImportSnapshot, payload: unknown): Promise<string> => {
+  const appId = resolveSpaceId() || getStoredAppId();
+  if (!appId || appId !== snapshot.appId) throw new Error("数据空间已变化，请重新预览导入。");
+  const raw=new TextEncoder().encode(JSON.stringify(payload));
+  const digest=await crypto.subtle.digest("SHA-256",raw);
+  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  const compressed=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+  let binary="";for(let i=0;i<compressed.length;i+=32768)binary+=String.fromCharCode(...compressed.subarray(i,i+32768));
+  const {error}=await supabase.from("app_data").upsert([
+    {app_id:snapshot.appId,data_type:`fwd_capture:${hash}`,data:{encoding:"gzip-base64",content:btoa(binary),sha256:hash},updated_at:new Date().toISOString()},
+    {app_id:snapshot.appId,data_type:`contacts_backup:fwd:${hash}:${snapshot.revision}`,data:snapshot.contacts,updated_at:new Date().toISOString()},
+    {app_id:snapshot.appId,data_type:`renewal_backup:fwd:${hash}:${snapshot.renewalRevision||"new"}`,data:snapshot.renewalData,updated_at:new Date().toISOString()}
+  ],{onConflict:"app_id,data_type"});
+  if(error)throw new Error("原始采集信息和导入前备份未保存成功，本次未修改客户。");
+  return hash;
+};
+
 export const downloadMingyaCapture = async (hash: string): Promise<unknown> => {
   if(!/^[a-f0-9]{64}$/.test(hash))throw new Error('原始信息标识无效。');
   const appId=resolveSpaceId()||getStoredAppId();if(!appId)throw new Error('数据空间未加载。');

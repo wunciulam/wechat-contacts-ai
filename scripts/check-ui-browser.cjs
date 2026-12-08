@@ -147,6 +147,8 @@ function command(args) {
   await run("business entry regression", "workflows.js");
   await run("Mingya automatic capture and install guide", "mingya-capture.js");
   await run("fixture reset", "setup.js");
+  await run("FWD automatic capture and install guide", "fwd-capture.js");
+  await run("fixture reset", "setup.js");
   await run("mobile compact page headers", "mobile-header.js");
   await run("fixture reset", "setup.js");
   await run("mobile AI icon, quick add, filters and sheet footer", "mobile-comments.js");

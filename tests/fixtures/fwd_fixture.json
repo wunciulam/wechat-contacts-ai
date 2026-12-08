@@ -1,0 +1,538 @@
+{
+ "version": 1,
+ "status": {
+  "complete": true,
+  "count": 1,
+  "total": 1,
+  "finishedAt": "2026-12-07T13:51:42"
+ },
+ "records": [
+  {
+   "key": "41714395:86313005",
+   "customer": {
+    "branch_agent_hierarchy": {
+     "agent_code": "55982",
+     "agent_location_code": "FTCH",
+     "agent_name": {
+      "en_US": "VINCENT LIN",
+      "zh_HK": "林煥超"
+     },
+     "branch_code": "TA108002",
+     "branch_id": "1W002",
+     "branch_manager": {
+      "en_US": "JOEY GAO",
+      "zh_HK": "高珊"
+     }
+    },
+    "company_id": "ING",
+    "customer_internal_id": "41714395",
+    "date_of_birth": "1993-08-20",
+    "documents": [
+     {
+      "doc_no": "41714395",
+      "is_donwload_only": false,
+      "report_type": "CLIENTSUMACTPOL"
+     }
+    ],
+    "email": "821391848@qq.com",
+    "enable_direct_marketing": "Y",
+    "gender": "M",
+    "home_phone_number": {
+     "country_code": "CN",
+     "phone_number": "18667639658"
+    },
+    "mobile_phone_number": {
+     "country_code": "CN",
+     "phone_number": "18667639658"
+    },
+    "name": {
+     "en_US": "CHENG WEIKANG",
+     "zh_HK": "程伟康"
+    },
+    "name_prefix": "MR",
+    "office_phone_number": {
+     "country_code": ""
+    },
+    "policies_coverages": [
+     {
+      "automatic_premium_loan": false,
+      "beneficiary": [
+       {
+        "customer_internal_id": "41714395",
+        "mobile_phone_number": {
+         "country_code": "CN",
+         "phone_number": "18667639658"
+        },
+        "name": {
+         "en_US": "CHENG WEIKANG",
+         "zh_HK": "程伟康"
+        },
+        "name_prefix": "MR",
+        "uhnw_customer": "N",
+        "print_label_name": "程伟康先生"
+       }
+      ],
+      "company_id": "ING",
+      "cooling_off_date": "2025-12-04",
+      "coverage_currency": "USD",
+      "coverage_insured": {
+       "customer_internal_id": "41714395",
+       "mobile_phone_number": {
+        "country_code": "CN",
+        "phone_number": "18667639658"
+       },
+       "name": {
+        "en_US": "CHENG WEIKANG",
+        "zh_HK": "程伟康"
+       },
+       "name_prefix": "MR",
+       "uhnw_customer": "N",
+       "print_label_name": "程伟康先生"
+      },
+      "coverage_issue_date": "2025-11-13",
+      "coverage_loading_indicator": false,
+      "coverage_name": {
+       "category": {
+        "id": "WL",
+        "name": {
+         "en_US": "Whole Life",
+         "zh_HK": "終身壽險"
+        }
+       },
+       "name": {
+        "en_US": "MaxFocus Legacy Insurance Plan - 5 Pay",
+        "zh_HK": "盈聚‧天下壽險計劃 – 5年供"
+       }
+      },
+      "coverage_number": 1,
+      "coverage_premium": 10000,
+      "coverage_product_id": "GFD2",
+      "coverage_status": {
+       "id": "1",
+       "name": {
+        "en_US": "Premium Paying",
+        "zh_HK": "生效"
+       }
+      },
+      "coverage_sum_insured": 10000,
+      "coverage_term_date": "2130-11-13",
+      "documents": [
+       {
+        "doc_no": "86313005",
+        "is_donwload_only": false,
+        "report_type": "POLICYDETRPT"
+       },
+       {
+        "doc_no": "SR_ECM_PN_86313005_IX_36426792",
+        "is_donwload_only": false,
+        "report_type": "EPOLICYSCH"
+       }
+      ],
+      "fund_indicator": "N",
+      "inforce_date": "2025-11-13",
+      "issue_date": "2025-11-13",
+      "mat_or_exp_date": "2130-11-13",
+      "next_policy_anniversary_date": "2027-11-13",
+      "paid_to_date": "2027-11-13",
+      "payment_mode": "Annually",
+      "policy_address": "15-2-301\n金茂海州上城\n中国浙江省台州市路桥区\n",
+      "policy_category": "life",
+      "policy_id": "86313005",
+      "policy_insured": [
+       {
+        "customer_internal_id": "41714395",
+        "mobile_phone_number": {
+         "country_code": "CN",
+         "phone_number": "18667639658"
+        },
+        "name": {
+         "en_US": "CHENG WEIKANG",
+         "zh_HK": "程伟康"
+        },
+        "name_prefix": "MR",
+        "uhnw_customer": "N",
+        "print_label_name": "程伟康先生"
+       }
+      ],
+      "policy_owner": [
+       {
+        "customer_internal_id": "41714395",
+        "mobile_phone_number": {
+         "country_code": "CN",
+         "phone_number": "18667639658"
+        },
+        "name": {
+         "en_US": "CHENG WEIKANG",
+         "zh_HK": "程伟康"
+        },
+        "name_prefix": "MR",
+        "uhnw_customer": "N",
+        "print_label_name": "程伟康先生"
+       }
+      ],
+      "policy_plan": {
+       "category": {
+        "id": "WL",
+        "name": {
+         "en_US": "Whole Life",
+         "zh_HK": "終身壽險"
+        }
+       },
+       "has_dbso": "Y",
+       "id": "GFD2",
+       "name": {
+        "en_US": "MaxFocus Legacy Insurance Plan - 5 Pay",
+        "zh_HK": "盈聚‧天下壽險計劃 – 5年供"
+       }
+      },
+      "policy_status": {
+       "id": "1",
+       "name": {
+        "en_US": "Premium Paying",
+        "zh_HK": "生效"
+       }
+      },
+      "premium_holiday_indicator": false,
+      "total_modal_premium_with_levy": 10009
+     },
+     {
+      "automatic_premium_loan": false,
+      "beneficiary": [
+       {
+        "customer_internal_id": "41714395",
+        "mobile_phone_number": {
+         "country_code": "CN",
+         "phone_number": "18667639658"
+        },
+        "name": {
+         "en_US": "CHENG WEIKANG",
+         "zh_HK": "程伟康"
+        },
+        "name_prefix": "MR",
+        "uhnw_customer": "N",
+        "print_label_name": "程伟康先生"
+       }
+      ],
+      "company_id": "ING",
+      "cooling_off_date": "2025-12-04",
+      "coverage_currency": "USD",
+      "coverage_insured": {
+       "customer_internal_id": "41714395",
+       "mobile_phone_number": {
+        "country_code": "CN",
+        "phone_number": "18667639658"
+       },
+       "name": {
+        "en_US": "CHENG WEIKANG",
+        "zh_HK": "程伟康"
+       },
+       "name_prefix": "MR",
+       "uhnw_customer": "N",
+       "print_label_name": "程伟康先生"
+      },
+      "coverage_issue_date": "2025-11-13",
+      "coverage_loading_indicator": false,
+      "coverage_name": {
+       "category": {
+        "id": "OT",
+        "name": {
+         "en_US": "Others",
+         "zh_HK": "其他"
+        }
+       },
+       "name": {
+        "en_US": "Family Accident Death Benefit",
+        "zh_HK": "Family Accident Death Benefit"
+       }
+      },
+      "coverage_number": 2,
+      "coverage_premium": 0,
+      "coverage_product_id": "AD32",
+      "coverage_status": {
+       "id": "1",
+       "name": {
+        "en_US": "Premium Paying",
+        "zh_HK": "生效"
+       }
+      },
+      "coverage_sum_insured": 0,
+      "coverage_term_date": "2035-11-13",
+      "documents": [
+       {
+        "doc_no": "86313005",
+        "is_donwload_only": false,
+        "report_type": "POLICYDETRPT"
+       },
+       {
+        "doc_no": "SR_ECM_PN_86313005_IX_36426792",
+        "is_donwload_only": false,
+        "report_type": "EPOLICYSCH"
+       }
+      ],
+      "fund_indicator": "N",
+      "inforce_date": "2025-11-13",
+      "issue_date": "2025-11-13",
+      "mat_or_exp_date": "2130-11-13",
+      "next_policy_anniversary_date": "2027-11-13",
+      "paid_to_date": "2027-11-13",
+      "payment_mode": "Annually",
+      "policy_address": "15-2-301\n金茂海州上城\n中国浙江省台州市路桥区\n",
+      "policy_category": "life",
+      "policy_id": "86313005",
+      "policy_insured": [
+       {
+        "customer_internal_id": "41714395",
+        "mobile_phone_number": {
+         "country_code": "CN",
+         "phone_number": "18667639658"
+        },
+        "name": {
+         "en_US": "CHENG WEIKANG",
+         "zh_HK": "程伟康"
+        },
+        "name_prefix": "MR",
+        "uhnw_customer": "N",
+        "print_label_name": "程伟康先生"
+       }
+      ],
+      "policy_owner": [
+       {
+        "customer_internal_id": "41714395",
+        "mobile_phone_number": {
+         "country_code": "CN",
+         "phone_number": "18667639658"
+        },
+        "name": {
+         "en_US": "CHENG WEIKANG",
+         "zh_HK": "程伟康"
+        },
+        "name_prefix": "MR",
+        "uhnw_customer": "N",
+        "print_label_name": "程伟康先生"
+       }
+      ],
+      "policy_plan": {
+       "category": {
+        "id": "WL",
+        "name": {
+         "en_US": "Whole Life",
+         "zh_HK": "終身壽險"
+        }
+       },
+       "has_dbso": "Y",
+       "id": "GFD2",
+       "name": {
+        "en_US": "MaxFocus Legacy Insurance Plan - 5 Pay",
+        "zh_HK": "盈聚‧天下壽險計劃 – 5年供"
+       }
+      },
+      "policy_status": {
+       "id": "1",
+       "name": {
+        "en_US": "Premium Paying",
+        "zh_HK": "生效"
+       }
+      },
+      "premium_holiday_indicator": false,
+      "total_modal_premium_with_levy": 10009
+     }
+    ],
+    "print_label_name": "程伟康先生",
+    "relation": "policy_owner",
+    "row_id": 1,
+    "smoker": "N",
+    "uhnw_customer": "N"
+   },
+   "coverage": {
+    "automatic_premium_loan": false,
+    "beneficiary": [
+     {
+      "customer_internal_id": "41714395",
+      "mobile_phone_number": {
+       "country_code": "CN",
+       "phone_number": "18667639658"
+      },
+      "name": {
+       "en_US": "CHENG WEIKANG",
+       "zh_HK": "程伟康"
+      },
+      "name_prefix": "MR",
+      "uhnw_customer": "N",
+      "print_label_name": "程伟康先生"
+     }
+    ],
+    "company_id": "ING",
+    "cooling_off_date": "2025-12-04",
+    "coverage_currency": "USD",
+    "coverage_insured": {
+     "customer_internal_id": "41714395",
+     "mobile_phone_number": {
+      "country_code": "CN",
+      "phone_number": "18667639658"
+     },
+     "name": {
+      "en_US": "CHENG WEIKANG",
+      "zh_HK": "程伟康"
+     },
+     "name_prefix": "MR",
+     "uhnw_customer": "N",
+     "print_label_name": "程伟康先生"
+    },
+    "coverage_issue_date": "2025-11-13",
+    "coverage_loading_indicator": false,
+    "coverage_name": {
+     "category": {
+      "id": "WL",
+      "name": {
+       "en_US": "Whole Life",
+       "zh_HK": "終身壽險"
+      }
+     },
+     "name": {
+      "en_US": "MaxFocus Legacy Insurance Plan - 5 Pay",
+      "zh_HK": "盈聚‧天下壽險計劃 – 5年供"
+     }
+    },
+    "coverage_number": 1,
+    "coverage_premium": 10000,
+    "coverage_product_id": "GFD2",
+    "coverage_status": {
+     "id": "1",
+     "name": {
+      "en_US": "Premium Paying",
+      "zh_HK": "生效"
+     }
+    },
+    "coverage_sum_insured": 10000,
+    "coverage_term_date": "2130-11-13",
+    "documents": [
+     {
+      "doc_no": "86313005",
+      "is_donwload_only": false,
+      "report_type": "POLICYDETRPT"
+     },
+     {
+      "doc_no": "SR_ECM_PN_86313005_IX_36426792",
+      "is_donwload_only": false,
+      "report_type": "EPOLICYSCH"
+     }
+    ],
+    "fund_indicator": "N",
+    "inforce_date": "2025-11-13",
+    "issue_date": "2025-11-13",
+    "mat_or_exp_date": "2130-11-13",
+    "next_policy_anniversary_date": "2027-11-13",
+    "paid_to_date": "2027-11-13",
+    "payment_mode": "Annually",
+    "policy_address": "15-2-301\n金茂海州上城\n中国浙江省台州市路桥区\n",
+    "policy_category": "life",
+    "policy_id": "86313005",
+    "policy_insured": [
+     {
+      "customer_internal_id": "41714395",
+      "mobile_phone_number": {
+       "country_code": "CN",
+       "phone_number": "18667639658"
+      },
+      "name": {
+       "en_US": "CHENG WEIKANG",
+       "zh_HK": "程伟康"
+      },
+      "name_prefix": "MR",
+      "uhnw_customer": "N",
+      "print_label_name": "程伟康先生"
+     }
+    ],
+    "policy_owner": [
+     {
+      "customer_internal_id": "41714395",
+      "mobile_phone_number": {
+       "country_code": "CN",
+       "phone_number": "18667639658"
+      },
+      "name": {
+       "en_US": "CHENG WEIKANG",
+       "zh_HK": "程伟康"
+      },
+      "name_prefix": "MR",
+      "uhnw_customer": "N",
+      "print_label_name": "程伟康先生"
+     }
+    ],
+    "policy_plan": {
+     "category": {
+      "id": "WL",
+      "name": {
+       "en_US": "Whole Life",
+       "zh_HK": "終身壽險"
+      }
+     },
+     "has_dbso": "Y",
+     "id": "GFD2",
+     "name": {
+      "en_US": "MaxFocus Legacy Insurance Plan - 5 Pay",
+      "zh_HK": "盈聚‧天下壽險計劃 – 5年供"
+     }
+    },
+    "policy_status": {
+     "id": "1",
+     "name": {
+      "en_US": "Premium Paying",
+      "zh_HK": "生效"
+     }
+    },
+    "premium_holiday_indicator": false,
+    "total_modal_premium_with_levy": 10009
+   },
+   "detail": {
+    "info": {
+     "id": "86313005",
+     "company_id": "ING",
+     "currency": "USD",
+     "inforce_date": "2025-11-13",
+     "issue_date": "2025-11-13",
+     "mat_or_exp_date": "2130-11-13",
+     "payment_mode": "Annually",
+     "status": {
+      "id": "1",
+      "name": {
+       "en_US": "Premium Paying",
+       "zh_HK": "生效"
+      }
+     },
+     "policy_owner": [
+      {
+       "customer_internal_id": "41714395",
+       "mobile_phone_number": {
+        "country_code": "CN",
+        "phone_number": "18667639658"
+       },
+       "name": {
+        "en_US": "CHENG WEIKANG",
+        "zh_HK": "程伟康"
+       },
+       "name_prefix": "MR",
+       "uhnw_customer": "N",
+       "print_label_name": "程伟康先生"
+      }
+     ],
+     "insured": {
+      "customer_internal_id": "41714395",
+      "mobile_phone_number": {
+       "country_code": "CN",
+       "phone_number": "18667639658"
+      },
+      "name": {
+       "en_US": "CHENG WEIKANG",
+       "zh_HK": "程伟康"
+      },
+      "name_prefix": "MR",
+      "uhnw_customer": "N",
+      "print_label_name": "程伟康先生"
+     }
+    }
+   }
+  }
+ ],
+ "failures": []
+}

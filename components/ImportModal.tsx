@@ -79,6 +79,7 @@ interface ImportModalProps {
   categories?:Category[];
   registerCanLeave?:(handler:(()=>boolean|Promise<boolean>)|null)=>void;
   onMingyaImport?: () => void;
+  onFwdImport?: () => void;
   onPolicyImport?: (files: FileList) => void;
   relatedPolicies?: Policy[];
   onPolicyDetail?: (p: Policy) => void;
@@ -95,7 +96,7 @@ interface ImportModalProps {
   ) => Promise<Contact>;
   onTableSave?: (data: ExtractedTableData) => void;
   initialData?: Contact | null;
-  initialTab?: "manual" | "ai" | "table" | "policies";
+  initialTab?: "manual" | "ai" | "table" | "policies" | "fwd";
   allTags?: string[];
 }
 
@@ -108,6 +109,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
   registerCanLeave,
   isOpen,
   onMingyaImport,
+  onFwdImport,
   onPolicyImport,
   onClose,
   onImportChat,
@@ -139,7 +141,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
     ).filter((p) => !excludedPolicyImport(p.status));
   const profileBaseline = useRef<NewContact | null>(initialData?{...initialData,policies:initialData.policies||[],progressHistory:initialData.progressHistory||[]}:null);
   const [activeTab, setActiveTab] = useState<
-    "manual" | "ai" | "table" | "policies"
+    "manual" | "ai" | "table" | "policies" | "fwd"
   >(initialData?"manual":initialTab||"ai");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -753,7 +755,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
   return (
     <Shell
       title={initialData ? "编辑联系人资料" : "添加 / 导入"}
-      size={!initialData && activeTab === "policies" ? "import" : "contact"}
+      size={!initialData && (activeTab === "policies" || activeTab === "fwd") ? "import" : "contact"}
       onClose={requestClose}
       closeDisabled={profileBusy || historyBusy}
       bodyClassName="min-h-0 flex flex-1 flex-col overflow-hidden"
@@ -766,6 +768,13 @@ const ImportModal: React.FC<ImportModalProps> = ({
             variant="plain"
           >
             明亚采集
+          </Button>
+          <Button
+            onClick={() => setActiveTab("fwd")}
+            className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors whitespace-nowrap ${activeTab === "fwd" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"}`}
+            variant="plain"
+          >
+            FWD 采集
           </Button>
           <Button
             onClick={() => setActiveTab("ai")}
@@ -818,6 +827,12 @@ const ImportModal: React.FC<ImportModalProps> = ({
                 <Shield size={16} />
                 打开明亚并采集
               </Button>
+            </section>
+          )}
+          {activeTab === "fwd" && onFwdImport && (
+            <section className="space-y-4">
+              <p className="max-w-xl text-sm leading-relaxed text-gray-600">登录 FWD「保單及客戶」页面，在采集助手里读取正式保单，完成后点「导入跟单仔」回到这里预览。</p>
+              <Button type="button" className="" onClick={onFwdImport} variant="primary"><Upload size={16} />打开 FWD 并采集</Button>
             </section>
           )}
           {activeTab === "manual" && (

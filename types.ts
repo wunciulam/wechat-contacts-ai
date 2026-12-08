@@ -82,6 +82,36 @@ export interface Policy {
   paymentAccount?: string;
   coverage?: string;
   mingya?: MingyaPolicyData;
+  fwd?: FwdPolicyData;
+}
+
+export interface FwdPerson {
+  customerInternalId: string;
+  name: string;
+  phone: string;
+  birthday: string;
+  sex: string;
+  address: string;
+}
+
+export interface FwdPolicyData {
+  key: string;
+  captureId?: string;
+  capturedAt: string;
+  policyId: string;
+  companyId: string;
+  currency: string;
+  rawStatus: string;
+  effectiveDate: string;
+  expiryDate: string;
+  nextPayDate: string;
+  applicant: FwdPerson;
+  insureds: FwdPerson[];
+  beneficiaries: FwdPerson[];
+  coverages: { name: string; premium: string; coverage: string; paymentPeriod: string; insurancePeriod: string; effectiveDate: string; endDate: string; state: string; insureds: string[] }[];
+  rawCustomer: Record<string, unknown>;
+  rawCoverage: Record<string, unknown>;
+  rawDetail: Record<string, unknown> | null;
 }
 
 export interface Category {

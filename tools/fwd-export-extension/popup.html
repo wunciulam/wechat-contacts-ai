@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FWD 保单采集助手</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+<main>
+  <h1>FWD 保单采集助手</h1>
+  <p id="message" role="status" aria-live="polite">正在连接 FWD 页面…</p>
+  <div class="numbers" aria-label="采集进度"><strong id="count">0</strong><span id="progress">份正式保单</span></div>
+  <button id="start" class="primary" disabled>开始采集</button>
+  <button id="stop" hidden>停止采集</button>
+  <button id="import" disabled>导入保宝</button>
+  <div class="export"><button id="excel" disabled>导出 Excel</button><button id="json" disabled>导出原始 JSON</button></div>
+  <details><summary>使用说明</summary><p>登录 FWD 營業員查詢系統，进入「保單及客戶」页面并保持当前筛选条件。更换账号：用另一账号重新登录，打开该账号的筛选页面后采集。</p><p>只读取当前链接筛选下的正式保单（G1 Inforce）。采集时保持页面打开；可关闭弹窗，刷新页面会清空本次数据。</p><p>保宝中先预览合并结果，确认后才保存。采集和去重不调用 AI，登录凭证不写入导出文件。</p><button id="clear" class="text">清空本次数据</button></details>
+</main>
+<script src="vendor/xlsx.full.min.js"></script><script src="export.js"></script><script src="popup.js"></script>
+</body></html>

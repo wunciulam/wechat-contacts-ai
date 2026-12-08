@@ -1,0 +1,113 @@
+import Button, {IconButton} from './ui/Button';
+import Field from './ui/Field';
+import Input, {SearchInput} from './ui/Input';
+import Select from './ui/Select';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
+import {Upload, Check, AlertCircle, ChevronDown, ChevronRight} from 'lucide-react';
+import type {ContactImportSnapshot} from '../services/supabaseService';
+import {parseFwdPayload, planFwdImport, type FwdPayload, type Resolutions, type MergeMode, type ImportPlan} from '../services/fwdImport';
+import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
+interface Props {
+  open:boolean; initialPayload:unknown; onClose:()=>void;
+  onLoad:()=>Promise<ContactImportSnapshot>;
+  onApply:(snapshot:ContactImportSnapshot,plan:ImportPlan,payload:FwdPayload)=>Promise<void>;
+}
+const labels:Record<string,string>={policyNumber:'保单号',productName:'产品名称',company:'保险公司',premium:'保费',effectiveDate:'生效日期',status:'状态',applicant:'投保人',insured:'被保人',paymentYears:'缴费期间',insuranceType:'险种',coverage:'保额',coveragePeriod:'保障期间',expiryDate:'保障到期日',paymentFrequency:'缴费方式'};
+// Basic fields always visible; the rest are revealed when a row expands.
+const basicFields = ['policyNumber','productName','company','effectiveDate','status','applicant','insured','premium'] as const;
+const fullFields = ['paymentYears','paymentFrequency','paymentEndDate','coveragePeriod','expiryDate','insuranceType','coverage'] as const;
+function FieldValue({policy,field}:{policy:any;field:string}) {
+  const value = policy?.[field];
+  if (value === undefined || value === null || String(value).trim() === '') return <span className="text-gray-300">—</span>;
+  return <span className="break-words">{String(value)}</span>;
+}
+function PolicyDetails({policy}:{policy:any}) {
+  return <>
+    <p className="text-xs font-medium text-gray-500">基础信息</p>
+    <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">{basicFields.map(f=><div key={f}><dt className="text-xs text-gray-400">{labels[f]}</dt><dd className="mt-0.5 text-sm"><FieldValue policy={policy} field={f}/></dd></div>)}</dl>
+    <p className="mt-4 text-xs font-medium text-gray-500">全部字段</p>
+    <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">{fullFields.map(f=><div key={f}><dt className="text-xs text-gray-400">{labels[f]}</dt><dd className="mt-0.5 text-sm"><FieldValue policy={policy} field={f}/></dd></div>)}{policy?.fwd?.currency?<div><dt className="text-xs text-gray-400">币种</dt><dd className="mt-0.5 text-sm">{policy.fwd.currency}</dd></div>:null}{policy?.fwd?.rawStatus?<div><dt className="text-xs text-gray-400">来源状态</dt><dd className="mt-0.5 text-sm">{policy.fwd.rawStatus}</dd></div>:null}{policy?.fwd?.applicant?.customerInternalId?<div><dt className="text-xs text-gray-400">FWD 客户 ID</dt><dd className="mt-0.5 text-sm">{policy.fwd.applicant.customerInternalId}</dd></div>:null}</dl>
+  </>;
+}
+export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApply}:Props){
+  const [payload,setPayload]=useState<FwdPayload|null>(null),[snapshot,setSnapshot]=useState<ContactImportSnapshot|null>(null);
+  const [resolutions,setResolutions]=useState<Resolutions>({}),[mode,setMode]=useState<MergeMode>('fill');
+  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState(false),[query,setQuery]=useState('');
+  const [expanded,setExpanded]=useState<Set<string>>(new Set());
+  const input=useRef<HTMLInputElement>(null),loadRef=useRef(onLoad);loadRef.current=onLoad;
+  useEffect(()=>{
+    if(!open)return;
+    let active=true;
+    setPayload(null);setSnapshot(null);setResolutions({});setError('');setDone(false);setQuery('');setExpanded(new Set());setBusy(true);
+    loadRef.current().then(data=>{if(active)setSnapshot(data);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setBusy(false);});
+    if(initialPayload){try{setPayload(parseFwdPayload(initialPayload));}catch(e){setError((e as Error).message);}}
+    return()=>{active=false;};
+  },[open,initialPayload]);
+  const result=useMemo(()=>{
+    if(!payload||!snapshot)return {plan:null,error:''};
+    try{return {plan:planFwdImport(snapshot.contacts,payload,resolutions,mode),error:''};}catch(e){return {plan:null,error:'文件包含无法识别的字段，请重新采集并导出。'};}
+  },[payload,snapshot,resolutions,mode]);
+  const plan=result.plan;
+  const rows=plan?.rows.filter(r=>!query||`${r.name} ${r.number} ${r.product} ${r.contact}`.toLowerCase().includes(query.toLowerCase()))||[];
+  const toggle=(key:string)=>setExpanded(prev=>{const next=new Set(prev);next.has(key)?next.delete(key):next.add(key);return next;});
+  if(!open)return null;
+  async function choose(file?:File){if(!file)return;setError('');setDone(false);setResolutions({});setExpanded(new Set());try{if(file.size>64*1024*1024)throw new Error('文件超过 64 MB，请分批导出。');setPayload(parseFwdPayload(JSON.parse(await file.text())));}catch(e){setError((e as Error).message);}if(input.current)input.current.value='';}
+  async function apply(){if(!plan||!snapshot||plan.issues.length)return;setBusy(true);setError('');try{await onApply(snapshot,plan,payload!);setDone(true);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+  const policyByRow=(row:any)=>plan?.contacts.find(c=>c.id===row.contact||c.remarkName===row.contact||c.nickname===row.contact)?.policies?.find(p=>p.fwd?.key===row.key);
+  return <WorkspaceDialog title="FWD 保单导入" size="import" closeDisabled={busy} className="fwd-dialog" onClose={()=>{if(!busy)onClose();}}>
+    <div className="space-y-4 text-sm">
+      {(error||result.error)&&<p className="flex items-start gap-2 text-danger-600" role="alert"><AlertCircle size={16} className="mt-0.5 shrink-0"/>{error||result.error}</p>}
+      {done ? <div className="space-y-2" role="status">
+        <h3 className="flex items-center gap-2 font-semibold"><Check size={18}/>已导入保宝</h3>
+        <p className="text-gray-600">新增 {plan?.addedPolicies} 份，补充或更新 {plan?.updatedPolicies} 份保单。</p>
+      </div> : <>
+        {busy&&!plan&&<p role="status" className="text-gray-500">正在读取当前客户…</p>}
+        {!payload ? <div className="space-y-4">
+          <p className="text-gray-600">选择 FWD 插件导出的 JSON 文件，或从插件点「导入保宝」。</p>
+          <Button className="" disabled={busy||!snapshot} onClick={()=>input.current?.click()} variant="primary"><Upload size={16}/>选择文件</Button>
+        </div> : plan&&<>
+          <p className="text-xs text-gray-500">预览，尚未保存。</p>
+          {plan.filteredPolicies>0&&<p className="text-xs text-gray-500">已过滤 {plan.filteredPolicies} 份非正式保单。</p>}
+          {!payload.status.complete&&<p className="text-sm text-gray-600">这是部分采集结果，仅合并已取得的信息。</p>}
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+            {([['新增客户',plan.addedContacts],['补充客户',plan.updatedContacts],['新增保单',plan.addedPolicies],['更新保单',plan.updatedPolicies]] as const).map(([k,v])=><div key={k}><dt className="text-xs text-gray-500">{k}</dt><dd className="text-lg font-semibold">{v}</dd></div>)}
+          </dl>
+          <Field className="w-56 max-w-full sm:max-w-md" label={<>已有保单处理方式</>}>
+            <Select id="fwd-mode" className="" disabled={busy} value={mode} onValueChange={selectedValue => setMode(selectedValue as MergeMode)}>
+              <option value="fill">保留人工修改，更新采集字段</option><option value="source">用 FWD 数据更新保单字段</option>
+            </Select>
+          </Field>
+          <details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer text-gray-600">合并规则</summary><p className="mt-3 text-xs leading-relaxed text-gray-500">客户按投保人归属，姓名繁体与系统简体匹配去重；保留微信备注、标签和跟进记录。同号续保按生效日期区分。新增保单缺少的字段用 FWD 字段补充。</p></details>
+          {plan.issues.length>0&&<section className="space-y-4 border-t border-gray-100 pt-4">
+            <h3 className="font-semibold">需要核对的客户（{plan.issues.length}）</h3>
+            {plan.issues.map(issue=><div key={issue.key} className="grid items-start gap-x-6 gap-y-3 border-b border-gray-100 pb-4 sm:grid-cols-2">
+              <div><h4 className="font-medium">{issue.name||'未提供姓名'}</h4><p className="mt-1.5 text-xs leading-relaxed text-gray-500">{issue.reason}</p></div>
+              <label className="min-w-0"><span className="sr-only">{issue.name}的归属</span><Select className="" disabled={busy} value={resolutions[issue.key]||''} onValueChange={selectedValue => setResolutions({...resolutions,[issue.key]:selectedValue})}>
+                <option value="">请选择处理方式</option>{issue.allowNew&&issue.candidates.map(c=><option key={c.id} value={c.id}>合并到 {c.name}{c.phone?` · ${c.phone}`:''}</option>)}{issue.allowNew&&<option value="new">建立独立客户</option>}<option value="skip">本次跳过</option>
+              </Select></label>
+            </div>)}
+          </section>}
+          <details className="border-t border-gray-100 pt-4" open><summary className="cursor-pointer">保单明细（{plan.rows.length}）{plan.duplicateRows?`，已忽略 ${plan.duplicateRows} 条重复`:''}</summary>
+            <SearchInput className="mt-4" aria-label="搜索导入保单" placeholder="搜索客户、保单号或产品" value={query} onChange={e=>setQuery(e.target.value)}/>
+            <div className="mt-4 hidden rounded-lg border border-gray-200 sm:block">
+              <table className="w-full text-left">
+                <thead className="table-header sticky top-0"><tr>{['','投保人','保单','处理结果','归属客户'].map((h,i)=><th key={i} className="px-4 py-3 font-medium whitespace-nowrap">{h||''}</th>)}</tr></thead>
+                <tbody>{rows.map(r=>{const p=policyByRow(r);const isOpen=expanded.has(r.key);return <React.Fragment key={r.key}><tr className="table-row"><td className="table-cell px-2"><IconButton aria-expanded={isOpen} aria-label={isOpen?'收起':'展开'} className="rounded p-1 text-gray-500 hover:bg-gray-100" onClick={()=>toggle(r.key)}>{isOpen?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</IconButton></td><td className="table-cell whitespace-nowrap">{r.name}</td><td className="table-cell min-w-48"><span>{r.product}</span><small className="mt-1 block text-xs text-gray-500 whitespace-nowrap">{r.number}</small></td><td className="table-cell whitespace-nowrap">{r.action}</td><td className="table-cell whitespace-nowrap">{r.contact||'—'}</td></tr>{isOpen&&<tr className="table-row bg-gray-50"><td colSpan={5} className="table-cell p-4"><PolicyDetails policy={p}/></td></tr>}</React.Fragment>;})}</tbody>
+              </table>
+            </div>
+            <div className="mt-4 space-y-3 sm:hidden">{rows.map(r=>{const p=policyByRow(r),isOpen=expanded.has(r.key);return <article key={r.key} className="rounded-xl border border-gray-200"><Button variant="plain" className="flex min-h-11 w-full items-start gap-3 px-4 py-3 text-left" aria-expanded={isOpen} aria-label={(isOpen?'收起':'展开')+' '+r.number} onClick={()=>toggle(r.key)}>{isOpen?<ChevronDown size={18} className="mt-0.5 shrink-0"/>:<ChevronRight size={18} className="mt-0.5 shrink-0"/>}<span className="min-w-0"><strong className="block break-words">{r.product}</strong><span className="mt-1 block text-xs text-gray-500">{r.name}</span><small className="mt-0.5 block break-words text-xs text-gray-500">{r.number}</small><span className="mt-1 block text-xs text-gray-600">{r.action}{r.contact?' · '+r.contact:''}</span></span></Button>{isOpen&&<div className="border-t border-gray-100 p-4"><PolicyDetails policy={p}/></div>}</article>;})}</div>
+          </details>
+          {plan.fieldConflicts>0&&<details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer">已有字段差异（{plan.fieldConflicts}）</summary><div className="mt-4 hidden max-h-80 overflow-auto rounded-lg border border-gray-200 sm:block"><table className="w-full text-left"><thead className="table-header sticky top-0"><tr>{['保单号','字段','当前值','FWD 本次值'].map(h=><th key={h} className="px-4 py-3 font-medium whitespace-nowrap">{h}</th>)}</tr></thead><tbody>{plan.conflicts.map((c,i)=><tr key={i} className="table-row"><td className="table-cell whitespace-nowrap">{c.number}</td><td className="table-cell whitespace-nowrap">{labels[c.field]||c.field}</td><td className="table-cell min-w-32">{c.existing}</td><td className="table-cell min-w-32">{c.incoming}</td></tr>)}</tbody></table></div><div className="mt-4 space-y-3 sm:hidden">{plan.conflicts.map((c,i)=><article key={i} className="rounded-xl border border-gray-200 p-4"><strong className="block">{c.number}</strong><dl className="mt-3 grid grid-cols-2 gap-3"><div><dt className="text-xs text-gray-500">{labels[c.field]||c.field} · 当前值</dt><dd className="mt-1 break-words">{c.existing}</dd></div><div><dt className="text-xs text-gray-500">FWD 本次值</dt><dd className="mt-1 break-words">{c.incoming}</dd></div></dl></article>)}</div></details>}
+          {(plan.unchangedPolicies>0||!plan.issues.length&&plan.skippedPolicies>0)&&<p className="text-xs text-gray-500">{[plan.unchangedPolicies>0?`${plan.unchangedPolicies} 份无变化`:null,!plan.issues.length&&plan.skippedPolicies>0?`${plan.skippedPolicies} 份本次跳过`:null].filter(Boolean).join('，')}。</p>}
+        </>}
+      </>}
+      <input hidden ref={input} type="file" accept=".json,application/json" onChange={e=>choose(e.target.files?.[0])}/>
+    </div>
+    <WorkspaceDialogFooter>
+      {done ? <Button className="" onClick={onClose} variant="primary">查看客户保单</Button> : <>
+        <Button className="" disabled={busy} onClick={onClose} variant="secondary">取消</Button>
+        {payload&&<><Button className="" disabled={busy} onClick={()=>input.current?.click()} variant="secondary">更换文件</Button><Button className="" disabled={busy||!plan||plan.issues.length>0||!plan.addedPolicies&&!plan.updatedPolicies&&!plan.updatedContacts} onClick={apply} variant="primary" validate>{busy?'正在保存…':'确认合并导入'}</Button></>}
+      </>}
+    </WorkspaceDialogFooter>
+  </WorkspaceDialog>;
+}

@@ -1,0 +1,92 @@
+async (page) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const payload = {
+    version: 1,
+    status: { complete: true, count: 1, total: 1, finishedAt: "2026-12-08T03:00:00.000Z" },
+    records: [{
+      key: "fwd-test:FWDTEST001",
+      customer: {
+        company_id: "FWD",
+        customer_internal_id: "FWDID001",
+        name: { zh_HK: "測試客戶" },
+        mobile_phone_number: { phone_number: "13800000002" },
+        date_of_birth: "1990-01-01",
+        gender: "M"
+      },
+      coverage: {
+        policy_id: "FWDTEST001",
+        company_id: "FWD",
+        coverage_currency: "USD",
+        inforce_date: "2026-01-01",
+        mat_or_exp_date: "2046-01-01",
+        coverage_status: { id: "1" },
+        policy_owner: [{ customer_internal_id: "FWDID001", name: { zh_HK: "測試客戶" }, mobile_phone_number: { phone_number: "13800000002" } }],
+        coverage_insured: { customer_internal_id: "FWDID001", name: { zh_HK: "測試客戶" }, mobile_phone_number: { phone_number: "13800000002" } },
+        coverage_name: { name: { zh_HK: "自動采集測試保單" }, category: { name: { zh_HK: "壽險" } } },
+        coverage_premium: 1000,
+        coverage_sum_insured: 50000,
+        payment_mode: "Annually"
+      },
+      detail: null
+    }],
+    failures: []
+  };
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
+  const add = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
+  await add.getByRole("button", { name: "FWD 采集", exact: true }).click();
+  await add.getByRole("button", { name: "打开 FWD 并采集", exact: true }).click();
+  const guide = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
+  await guide.getByText("需要安装一次采集助手", { exact: true }).waitFor();
+  const downloadLinks = guide.getByRole("link", { name: /下载.*采集助手/, exact: false });
+  if (await downloadLinks.count() < 2) throw Error("FWD guide must offer direct and fixed download actions");
+  for (let i = 0; i < await downloadLinks.count(); i++) {
+    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.0.1.zip")) throw Error("FWD download must use v1.0.1");
+  }
+  if (await guide.getByRole("listitem").count() !== 3) throw Error("FWD guide must show three installation steps");
+  await page.keyboard.press("Escape");
+
+  await page.evaluate(data => window.postMessage({ type: "FWD_IMPORT_PREVIEW", payload: data }, window.location.origin), payload);
+  const preview = page.getByRole("dialog", { name: "FWD 保单导入", exact: true });
+  await preview.waitFor();
+  await preview.getByText(/新增保单/).first().waitFor();
+  await preview.locator("table").getByText("FWDTEST001", { exact: true }).waitFor();
+  await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/fwd-capture-preview-desktop.png" });
+  await page.keyboard.press("Escape");
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole("button", { name: "筛选与添加", exact: true }).click();
+  await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
+  const mobileAdd = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
+  await mobileAdd.getByRole("button", { name: "FWD 采集", exact: true }).click();
+  await mobileAdd.getByRole("button", { name: "打开 FWD 并采集", exact: true }).click();
+  const mobileGuide = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
+  await mobileGuide.getByText("需要安装一次采集助手", { exact: true }).waitFor();
+  const box = await mobileGuide.boundingBox();
+  if (!box || Math.abs(box.x) > 1 || Math.abs(box.y) > 1 || Math.abs(box.width - 375) > 1 || Math.abs(box.height - 812) > 1)
+    throw Error("mobile FWD guide is not a fullscreen sheet");
+  const actions = await mobileGuide.locator('button:visible,a[href]:visible,summary:visible').evaluateAll(nodes => nodes.map(node => {
+    const box = node.getBoundingClientRect();
+    return { text: (node.textContent || node.getAttribute("aria-label") || "").trim(), width: box.width, height: box.height };
+  }));
+  const small = actions.filter(item => item.width < 44 || item.height < 44);
+  if (small.length) throw Error("mobile FWD touch targets below 44px: " + JSON.stringify(small));
+  const fixedDownload = mobileGuide.locator('.fwd-capture-footer a[download]').last();
+  const downloadBox = await fixedDownload.boundingBox();
+  if (!downloadBox || downloadBox.y + downloadBox.height > 812) throw Error("mobile FWD download action is outside viewport");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (overflow > 1) throw Error("mobile FWD guide overflows horizontally by " + overflow + "px");
+  await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/fwd-capture-guide-mobile.png" });
+  await page.keyboard.press("Escape");
+  await page.evaluate(data => window.postMessage({ type: "FWD_IMPORT_PREVIEW", payload: data }, window.location.origin), payload);
+  const mobilePreview = page.getByRole("dialog", { name: "FWD 保单导入", exact: true });
+  await mobilePreview.locator("article").getByText("FWDTEST001", { exact: true }).waitFor();
+  const visibleTables = await mobilePreview.locator("table").evaluateAll(nodes => nodes.filter(node => node.offsetParent !== null).length);
+  if (visibleTables) throw Error("mobile FWD preview must use cards instead of a visible table");
+  const previewOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (previewOverflow > 1) throw Error("mobile FWD preview overflows horizontally by " + previewOverflow + "px");
+  await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/fwd-capture-preview-mobile.png" });
+  if (errors.length) throw Error(errors.join("\n"));
+  return { passed: true, installGuide: true, directDownload: true, importPreview: true, mobilePreviewCards: true, mobileOverflow: overflow };
+};
