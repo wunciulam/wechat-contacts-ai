@@ -35,7 +35,7 @@ test("DeepSeek and MiniMax keys switch independently, survive reload and never e
       return ok();
     });
     assert.equal(settings.status().configured, false);
-    assert.equal(settings.status().provider, "deepseek");
+    assert.equal(settings.status().provider, "minimax");
 
     await assert.rejects(
       settings.update({
@@ -145,7 +145,8 @@ test("legacy DeepSeek settings still load and bad keys do not count as a success
     );
     const settings = createAiSettings({}, file, async () => ok());
     assert.equal(settings.effective().DEEPSEEK_API_KEY, "legacy-fixture-not-real");
-    assert.equal(settings.effective().AI_PROVIDER, "deepseek");
+    assert.equal(settings.effective().AI_PROVIDER, "minimax");
+    assert.equal(settings.status().provider, "deepseek");
     await assert.rejects(
       createAiSettings({}, file, async () => ok()).update({
         action: "test",

@@ -31,7 +31,7 @@ export type AiRequestConfig = {
   region?: MiniMaxRegion;
 };
 
-const PROVIDER_ORDER: AiProviderId[] = ["deepseek", "minimax"];
+const PROVIDER_ORDER: AiProviderId[] = ["minimax", "deepseek"];
 
 export function isAiProvider(value: unknown): value is AiProviderId {
   return value === "deepseek" || value === "minimax";

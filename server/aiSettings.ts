@@ -77,7 +77,7 @@ function initialSettings(
     ? legacy.provider
     : isAiProvider(env.AI_PROVIDER)
       ? env.AI_PROVIDER
-      : "deepseek";
+      : "minimax";
   return { provider, deepseek, minimax: { ...minimax, region } };
 }
 
