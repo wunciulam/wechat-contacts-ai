@@ -12,9 +12,13 @@ async (page) => {
   await add.getByRole("button", { name: "打开明亚并采集", exact: true }).click();
   const capture = page.getByRole("dialog", { name: "明亚保单采集", exact: true });
   await capture.getByText("需要安装一次采集助手", { exact: true }).waitFor();
-  const download = capture.getByRole("link", { name: "下载采集助手", exact: true });
-  await download.waitFor();
-  if (!(await download.getAttribute("href"))?.includes("mingya-capture-extension-v1.5.0.zip"))
+  const downloadLinks = capture.getByRole("link", { name: "下载采集助手", exact: true });
+  if (await downloadLinks.count() < 2) throw Error("install guide must offer direct download and fixed download action");
+  const directDownload = downloadLinks.first();
+  await directDownload.waitFor();
+  const fixedDownload = downloadLinks.last();
+  await fixedDownload.waitFor();
+  if (!(await directDownload.getAttribute("href"))?.includes("mingya-capture-extension-v1.5.0.zip"))
     throw Error("install guide must download the v1.5.0 package");
   if (await capture.getByRole("listitem").count() !== 3) throw Error("install guide must show three visible steps");
   await page.keyboard.press("Escape");
@@ -104,9 +108,11 @@ async (page) => {
   const smallActions = actionBoxes.filter(item => item.width < 44 || item.height < 44);
   if (smallActions.length) throw Error("mobile touch targets below 44px: " + JSON.stringify(smallActions));
   const refreshBox = await mobileGuide.getByRole("button", { name: "安装好了，刷新并检测", exact: true }).boundingBox();
-  const downloadBox = mobileGuide.getByRole("link", { name: "下载采集助手", exact: true });
-  const downloadAction = await downloadBox.boundingBox();
-  if (!refreshBox || !downloadAction || downloadAction.y + downloadAction.height > 812)
+  const mobileDownloadLinks = mobileGuide.getByRole("link", { name: "下载采集助手", exact: true });
+  if (await mobileDownloadLinks.count() < 2) throw Error("mobile install guide must keep direct and fixed download actions");
+  const directDownloadBox = await mobileDownloadLinks.first().boundingBox();
+  const downloadAction = await mobileDownloadLinks.last().boundingBox();
+  if (!refreshBox || !directDownloadBox || !downloadAction || downloadAction.y + downloadAction.height > 812)
     throw Error("mobile install actions are not fixed inside the viewport");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (overflow > 1) throw Error("mobile Mingya guide overflows horizontally by " + overflow + "px");
