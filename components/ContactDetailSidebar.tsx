@@ -439,7 +439,7 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
                     <ShoppingBag size={12} className="inline mr-1" />
                     成交产品
                   </span>
-                  <div className="flex-1 bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
+                  <div className="surface-flat flex-1 overflow-hidden">
                     <table className="w-full text-sm">
                       <thead className="bg-gray-100 text-gray-500 text-xs font-medium">
                         <tr>
@@ -533,7 +533,7 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
                 )}
               </div>
               
-              <div className="bg-gray-50 rounded-lg border border-gray-200 overflow-x-auto">
+              <div className="surface-flat overflow-x-auto">
                 <table className="w-full text-sm min-w-[600px]">
                   <thead className="bg-gray-100 text-gray-500 text-xs font-medium">
                     <tr>

@@ -232,7 +232,7 @@ export default function InviteFriendsDialog({ onClose }: { onClose: () => void }
             <p className="text-sm text-gray-500">还没有邀请码记录。</p>
           )}
           {history && history.length > 0 && (
-            <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+            <ul className="surface-flat divide-y divide-gray-100">
               {history.map((row) => (
                 <li key={row.code} className="space-y-2 px-3 py-3">
                   <div className="flex items-center justify-between gap-3">

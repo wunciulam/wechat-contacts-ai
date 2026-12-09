@@ -1025,7 +1025,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                       </div>
 
                       {showPolicyAdd && (
-                        <div className="p-4 bg-gray-50 rounded-lg space-y-3 border border-gray-200">
+                        <div className="surface-inset p-4 space-y-3">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                             <Field className="" label={<>产品名称*</>}>
                               <Input
@@ -1180,7 +1180,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
 
                       {/* 保单列表 */}
                       {displayedPolicies().length > 0 ? (
-                        <div className="max-w-full border border-gray-200 rounded-lg overflow-x-auto">
+                        <div className="surface-flat max-w-full overflow-x-auto">
                           <table
                             data-contact-policy-table
                             className="w-full table-fixed text-sm"
@@ -1591,7 +1591,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                         .map((record) => (
                           <div
                             key={record.id}
-                            className="p-4 bg-white border border-gray-200 rounded-lg group relative hover:border-gray-300 transition-colors"
+                            className="surface-flat p-4 group relative hover:border-gray-300 transition-colors"
                           >
                             {editingHistoryId === record.id ? (
                               <div className="space-y-3 py-1">
@@ -1782,7 +1782,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                 {extractedList.map((c, i) => (
                   <div
                     key={i}
-                    className="p-4 bg-gray-50 rounded-lg flex gap-3 items-center border border-gray-100"
+                    className="surface-flat p-4 flex gap-3 items-center"
                   >
                     <div className="w-10 h-10 bg-primary-50 rounded-lg flex items-center justify-center font-medium text-primary-700 text-lg">
                       {c.remarkName?.[0]}
@@ -1857,7 +1857,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                 {extractedTableData.items.map((item, idx) => (
                   <div
                     key={idx}
-                    className="p-3 bg-gray-50 rounded-lg text-sm border border-gray-100"
+                    className="surface-flat p-3 text-sm"
                   >
                     <div className="font-medium text-gray-800">
                       {extractedTableData.type === "policy"

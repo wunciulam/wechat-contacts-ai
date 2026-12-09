@@ -726,7 +726,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                         </article>
                       ))}
                     </div>
-                    <div className="policy-mobile-table-wrap hidden md:block max-w-full bg-white rounded-lg border border-gray-200 overflow-x-auto">
+                    <div className="surface-card policy-mobile-table-wrap hidden md:block max-w-full overflow-x-auto">
                       <table
                         className="policy-mobile-table w-full table-fixed text-left text-sm"
                         style={{

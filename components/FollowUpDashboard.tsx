@@ -133,7 +133,7 @@ const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
               const initials = contact.remarkName?.[0] || contact.nickname?.[0] || '?';
 
               return (
-                <div key={contact.id} className="bg-white rounded-lg border border-gray-100 overflow-hidden hover:border-gray-200 transition-colors group/card">
+                <div key={contact.id} className="surface-card surface-card-interactive overflow-hidden transition-colors group/card">
                   <div className="p-3 md:p-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/30 cursor-pointer hover:bg-gray-50" onClick={() => onEditContact(contact)}>
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-600 font-bold text-base">

@@ -44,7 +44,7 @@ export default function PolicyDetail({
       </div>
       {policy.mingya && <Button className="mb-4" onClick={() => setSourceOpen(true)} variant="secondary">明亚采集详情</Button>}
       <MingyaPolicyDetailModal policy={sourceOpen ? policy : null} onClose={() => setSourceOpen(false)} />
-      <section className="mb-5 rounded-lg border border-gray-200 bg-gray-50 p-4">
+      <section className="surface-inset mb-5 p-4">
         <h4 className="mb-2 text-xs font-medium text-gray-500">下一次缴费</h4>
         <PolicyPaymentSummary policy={policy}/>
       </section>

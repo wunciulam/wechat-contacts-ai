@@ -708,7 +708,7 @@ export default function RenewalWorkspace({
               onChange={(e) => setSearch(e.target.value)}
             />
             {preview && rows.length > 0 && (
-              <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="surface-inset px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                 <span>
                   本地表格预览：已读取 {rows.length}{" "}
                   条，尚未保存到线上。可在“全部保单”核对缴费字段。
@@ -727,7 +727,7 @@ export default function RenewalWorkspace({
             )}
             {filter === "history" ? (
               data.imports.map((h, i) => (
-                <div key={i} className="rounded-lg border border-gray-200 p-4">
+                <div key={i} className="surface-card p-4">
                   <p>
                     {new Date(h.at).toLocaleString()} · {h.count} 条原始记录
                   </p>
@@ -746,7 +746,7 @@ export default function RenewalWorkspace({
                     <Button
                       key={p.id}
                       onClick={() => open(p)}
-                      className="w-full rounded-lg border border-gray-200 p-4 text-left text-sm hover:bg-gray-50"
+                      className="surface-card surface-card-interactive w-full p-4 text-left text-sm hover:bg-gray-50"
                       variant="plain"
                     >
                       <div className="flex flex-wrap items-center gap-4">
@@ -806,7 +806,7 @@ export default function RenewalWorkspace({
                   {tasks.map((t) => (
                     <article
                       key={t.policy.id + t.type}
-                      className="rounded-lg border border-gray-200 p-4"
+                      className="surface-card p-4"
                     >
                       <Button
                         className="mb-3 text-left"
@@ -881,7 +881,7 @@ export default function RenewalWorkspace({
                     </p>
                   )}
                 </div>
-                <div className="hidden sm:block overflow-auto rounded-lg border border-gray-200">
+                <div className="surface-card hidden sm:block overflow-auto">
                   <table className="w-full min-w-[720px] text-sm">
                     <thead className="table-header">
                       <tr>
@@ -1044,7 +1044,7 @@ export default function RenewalWorkspace({
               {pending.map(({ p, role, id }) => (
                 <div
                   key={id}
-                  className="my-3 rounded-lg border border-gray-200 p-3"
+                  className="surface-inset my-3 p-3"
                 >
                   <b>{p[role]}</b>（{role === "applicant" ? "投保人" : "被保人"}
                   ）

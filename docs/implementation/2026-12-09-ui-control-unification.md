@@ -1,0 +1,90 @@
+# 2026-12-09 控件与表面层级统一（候选规则）
+
+分支：`codex/style-level1`。本文把本轮实际落地的东西整理成可并入 `design.md` / `设计偏好.md` 的规则候选；
+改动只有在用户确认本文件后才写进那两份正式规范。
+
+## 1. 本轮用户取舍
+
+| 项 | 保留 | 去掉 |
+|---|---|---|
+| 标签 | `ui-tag`（T1 中性 + T2 六色 tone） | 旧 .tag 系列、手写 rounded-full 胶囊 |
+| Tab / 分段 | SEG4：灰槽 + 白底选中 + 1px 投影 | 工作台 Tab 灰底选中、验收页 shadow 版、续期按钮式筛选、客户详情自绘 Tab |
+| 按钮 | `btn-primary / secondary / ghost`（BT1–BT3） | 暂未删 `.btn-sm` / `.btn-danger`（依赖多，待定） |
+| 勾选 | 公共 `Checkbox`（CB1，16px 原生 + accent 黑） | 5 组自绘勾选、图标式勾选（Button + Square/CheckSquare） |
+| 表面 | 见第 2 节 | 有边无影 / 有影无边混用 |
+
+## 2. 表面层级规则（本轮新增，待确认）
+
+原则：**只有直接铺在画布上的独立卡片才有投影；卡片和弹窗内部的块一律无投影或直接变灰底**。
+层级靠「画布 → 卡片 → 嵌入块」三级表达，不靠给每一层都加边框和阴影。
+
+| 层级 | 类 | 规格 | 用在哪 |
+|---|---|---|---|
+| 画布 | `--color-canvas #f5f5f5` | 浅灰 | 页面内容区 |
+| 卡片 | `.surface-card` | 白底 + 1px gray-200 + 12px 圆角 + `--shadow-card` | 列表项、KPI、面板、表格外层容器 |
+| 可点卡片 | `.surface-card-interactive` | 悬停：边框 gray-300 + `--shadow-card-hover` | 可进入详情的卡片 |
+| 嵌入块 | `.surface-inset` | gray-50 底 + 1px gray-200 + 8px 圆角 + 无投影 | 弹窗内分组、步骤块、空状态、勾选容器 |
+| 嵌入数据区 | `.surface-flat` | 白底 + 1px gray-200 + 8px 圆角 + 无投影 | 弹窗内的表格外层、数据卡、邀请码列表 |
+| 浮层 | 既有浮层阴影 | 弹窗 12px 圆角 + shadow-2xl；popover 8px + 浮层阴影 | 弹窗、抽屉、下拉、批量操作浮条 |
+
+阴影 token：
+
+```css
+--shadow-card: 0 1px 2px rgb(23 23 23 / .04), 0 4px 12px rgb(23 23 23 / .04);
+--shadow-card-hover: 0 4px 14px rgb(23 23 23 / .07);
+```
+
+禁止：
+- 卡片上再写 `shadow-sm/lg/xl` 或手写 box-shadow；
+- 弹窗内部的块加卡片投影（会出现「框里套框」）；
+- 同一页面同时出现「有边框无阴影」和「有边框有阴影」两种卡片；
+- 用阴影表达层级：层级只靠白卡/灰底/边框三件套，阴影只属于「画布上的卡片」和「浮层」。
+
+## 3. 控件统一规则
+
+### 标签
+- 唯一实现：`components/ui/Tag.tsx`，视觉 20px 高 / 4px 圆角 / 8px 内距 / 12px 字号 / 500 字重。
+- 颜色只用六个业务 tone：neutral / blue / green / amber / violet / rose（另有 inverse 表示强调）。
+- 同一个业务标签在列表、详情、侧栏必须同色：客户标签与意向产品统一走 `services/tagAppearance.ts` 的 `customerTagTone`。
+- 禁止：手写 `rounded-full` 胶囊、旧 `.tag*` 类、为规避语义色而新造色。
+
+### Tab 与分段
+- 唯一实现：`components/ui/Segmented.tsx`。
+- 视觉：灰槽 `gray-100` + 白底选中 + 1px 投影；槽内距 4、圆角 6。
+- 尺寸：`size="sm"`（28px，列表筛选）、`size="md"`（32px，页面级切换）。
+- 语义：内容切换用 `kind="tab"`（role=tab + aria-selected + 方向键），筛选用 `kind="toggle"`（aria-pressed）。
+- 手机命中区由容器撑到 44px，不靠放大字号。
+- 禁止：用 Button 手拼 tab、用按钮式筛选、同页混用两种选中样式。
+
+### 勾选
+- 唯一实现：`components/ui/Checkbox.tsx`（16px、原生 appearance、accent-color #171717）。
+- 所有「可勾选」语义都必须用它：行选择、全选、待办完成、批量选择。
+- 44px 命中区用容器/label 实现，勾选框视觉恒为 16px。
+- 禁止：自绘 `appearance:none` + `::before/::after`、用图标按钮冒充勾选框、用头像充当选中框（待定，见未决项）。
+
+### 选中态
+- 同一页面只允许一种选中表达：分段=白底+投影；卡片选中=1px 黑边（`aria-pressed=true`）；勾选=原生勾。
+- 禁止同一控件同时用底色 + 边框 + 投影三种方式表达选中。
+
+## 4. 验收项（每次界面改动）
+
+1. 桌面 1304×880、手机 390×844 各截一次，看画布/卡片/嵌入块三层是否成立；
+2. 卡片是否还有手写 shadow 或「有边无影」混用；
+3. 标签是否全部来自 `Tag`，同一业务标签两处是否同色；
+4. Tab/分段是否全部来自 `Segmented`，选中样式是否一致；
+5. 勾选是否全部来自 `Checkbox`，手机命中区 ≥44px；
+6. `npm run check:types` + `npm run check:ui` 通过；发布前跑 `check:release`。
+
+## 5. 未决项
+
+- 按钮 `size="sm"`（46 处）与 `.btn-danger`（1 处）是否保留；
+- 登录页「登录/注册」分段是否并入 `Segmented`（当前为已确认稿，实现独立）；
+- 批量打标签弹窗的彩色可勾选 chip 是否改成 Tag + Checkbox；
+- 保单管理手机端「头像即选择框」是否改成头像旁加 Checkbox；
+- 图表/表格内滚动容器、`.btn-sm` 等遗留样式清理。
+
+## 6. 证据
+
+- 控件盘点页：`.oil-ui/control-audit-20261209/index.html`
+- 视觉层级探索：`.oil-ui/style-explore-20261209/style-explorer.html`
+- 截图：`output/style-level1/`（工作台、联系人、保单、客户详情、列表视图、手机）

@@ -106,7 +106,7 @@ function TabsDemo() {
 function PaletteDemo() {
   return <div className="space-y-5">
     <p className="text-xs leading-5 text-gray-500">页面白色 #ffffff。每个色系下方展示 50–900 共十档；实际标签只用 100 作底、700 作文字，表单错误边框用珊瑚红 500。未列出的颜色不进入样板。</p>
-    <div className="grid gap-3 md:grid-cols-2">{(Object.entries(colorScales) as [TagTone, typeof colorScales[TagTone]][]).map(([tone, scale]) => <div key={tone} className="min-w-0 rounded-lg border border-gray-200 p-3">
+    <div className="grid gap-3 md:grid-cols-2">{(Object.entries(colorScales) as [TagTone, typeof colorScales[TagTone]][]).map(([tone, scale]) => <div key={tone} className="surface-card min-w-0 p-3">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><div className="text-sm font-medium text-gray-900">{scale.name}</div><div className="text-xs text-gray-500">{scale.use}</div></div>{tone !== 'neutral' && <AcceptanceTag tone={tone}>标签示例</AcceptanceTag>}</div>
       <div className="grid grid-cols-10 gap-1">{shadeOrder.map(shade => <div key={shade} className="min-w-0" title={`${scale.name} ${shade}: ${scale.shades[shade]}`}><div className="h-8 rounded-sm border border-gray-100" style={{ backgroundColor: `var(--acceptance-${tone}-${shade})` }} /><div className="mt-1 text-center text-xs text-gray-500">{shade}</div></div>)}</div>
       <div className="mt-2 text-xs text-gray-500">100 {scale.shades['100']} · 500 {scale.shades['500']} · 700 {scale.shades['700']}</div>
@@ -121,14 +121,14 @@ function TypographyDemo() {
       { name: '弹窗 / 区块标题', size: '16 / 24 px', className: 'text-base font-semibold', text: '保单详情' },
       { name: '正文 / 按钮', size: '14 / 20 px', className: 'text-sm', text: '下次缴费 2026-11-17' },
       { name: '表头 / 辅助文字', size: '12 / 16 px', className: 'text-xs', text: '待补充资料' },
-    ].map(item => <div key={item.name} className="rounded-lg border border-gray-200 p-4"><div className="mb-3 text-xs text-gray-500">{item.name} · {item.size}</div><div className={`${item.className} text-gray-900`}>{item.text}</div></div>)}
+    ].map(item => <div key={item.name} className="surface-card p-4"><div className="mb-3 text-xs text-gray-500">{item.name} · {item.size}</div><div className={`${item.className} text-gray-900`}>{item.text}</div></div>)}
   </div></div>;
 }
 
 function SpacingDemo() {
   return <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
-    <div className="rounded-lg border border-gray-200 p-4"><StateLabel>间距：以 4px 为基础，按内容层级选用</StateLabel><div className="space-y-2">{[4,8,12,16,20,24].map(size => <div className="flex items-center gap-3" key={size}><span className="w-12 text-right text-xs text-gray-500">{size}px</span><div className="h-2 rounded bg-gray-300" style={{ width: size * 5 }} /></div>)}</div></div>
-    <div className="rounded-lg border border-gray-200 p-4"><StateLabel>尺寸与圆角：取自现有 btn / input / card / 弹窗</StateLabel><div className="space-y-3 text-xs text-gray-600"><div className="flex items-center gap-3"><Button className="" variant="secondary">按钮</Button><span>高 36px · 圆角 6px</span></div><div className="flex items-center gap-3"><Input className="max-w-32" readOnly value="输入框" /><span>高 38px · 圆角 6px</span></div><div className="flex items-center gap-3"><Tag>标签</Tag><span>视觉高 20px · 移动命中区 44px</span></div><div>卡片圆角 8px · 弹窗圆角 12px · 卡片内边距 16px</div></div></div>
+    <div className="surface-card p-4"><StateLabel>间距：以 4px 为基础，按内容层级选用</StateLabel><div className="space-y-2">{[4,8,12,16,20,24].map(size => <div className="flex items-center gap-3" key={size}><span className="w-12 text-right text-xs text-gray-500">{size}px</span><div className="h-2 rounded bg-gray-300" style={{ width: size * 5 }} /></div>)}</div></div>
+    <div className="surface-card p-4"><StateLabel>尺寸与圆角：取自现有 btn / input / card / 弹窗</StateLabel><div className="space-y-3 text-xs text-gray-600"><div className="flex items-center gap-3"><Button className="" variant="secondary">按钮</Button><span>高 36px · 圆角 6px</span></div><div className="flex items-center gap-3"><Input className="max-w-32" readOnly value="输入框" /><span>高 38px · 圆角 6px</span></div><div className="flex items-center gap-3"><Tag>标签</Tag><span>视觉高 20px · 移动命中区 44px</span></div><div>卡片圆角 12px · 弹窗圆角 12px · 卡片内边距 16px</div></div></div>
   </div>;
 }
 
@@ -141,7 +141,7 @@ function NumberDemo() {
       { title: '已有小数', value: formatAmount(12000.5), note: '12000.5 → 补齐两位' },
       { title: '零值', value: formatAmount(0), note: '零不是空值' },
       { title: '缺失值', value: formatAmount(null), note: '缺失不写 0.00' },
-    ].map(item => <div key={item.title} className="rounded-lg border border-gray-200 p-4"><StateLabel>{item.title}</StateLabel><div className="text-sm font-medium tabular-nums">{item.value}</div><div className="mt-1 text-xs text-gray-500">{item.note}</div></div>)}
+    ].map(item => <div key={item.title} className="surface-card p-4"><StateLabel>{item.title}</StateLabel><div className="text-sm font-medium tabular-nums">{item.value}</div><div className="mt-1 text-xs text-gray-500">{item.note}</div></div>)}
   </div>;
 }
 
@@ -193,7 +193,7 @@ function PolicyTable({ onDetail }: { onDetail: (policy: DemoPolicy) => void }) {
       <p className="text-xs text-gray-500">包含正常、长内容和资料缺失行；金额与期数保持独立列。<span className="ml-1 sm:hidden">表格可左右滑动。</span></p>
       <Button className="" onClick={() => setShowEmpty(value => !value)} variant="secondary" size="sm">{showEmpty ? '显示示例保单' : '查看空状态'}</Button>
     </div>
-    <div className="overflow-x-auto rounded-lg border border-gray-200">
+    <div className="surface-card overflow-x-auto">
       <table className="w-full min-w-[910px] table-fixed text-left">
         <colgroup><col className="w-[150px]" /><col className="w-[150px]" /><col className="w-[270px]" /><col className="w-[140px]" /><col className="w-[120px]" /><col className="w-[90px]" /><col className="w-[100px]" /></colgroup>
         <thead className="table-header"><tr>
@@ -236,7 +236,7 @@ function SampleModal({ policy, onClose }: { policy: DemoPolicy | null; onClose: 
         </div>
         <label className="block text-xs font-medium text-gray-700">本地备注<Textarea className="mt-1.5 min-h-24 resize-y" value={memo} onChange={event => { setMemo(event.target.value); setSaved(false); }} placeholder="空值状态：尚未填写备注" /></label>
         <Button type="button" className="" onClick={() => setLongContent(value => !value)} variant="secondary" size="sm">{longContent ? '收起长内容' : '展开长内容以检查滚动'}</Button>
-        {longContent && <div className="space-y-3 rounded-lg border border-gray-200 p-4 text-sm leading-6 text-gray-600">{Array.from({ length: 12 }, (_, index) => <p key={index}>示例记录 {index + 1}：保单资料与缴费记录较多时，只有弹窗正文滚动；标题、关闭和操作栏保持可见。这里不展示真实客户数据。</p>)}</div>}
+        {longContent && <div className="space-y-3 surface-inset p-4 text-sm leading-6 text-gray-600">{Array.from({ length: 12 }, (_, index) => <p key={index}>示例记录 {index + 1}：保单资料与缴费记录较多时，只有弹窗正文滚动；标题、关闭和操作栏保持可见。这里不展示真实客户数据。</p>)}</div>}
         {error && <p role="alert" className="acceptance-error-text flex items-center gap-1 text-xs"><AlertCircle size={14} />{error}</p>}
         {saved && <p role="status" className="text-xs text-gray-700">已保存到当前验收页；关闭弹窗后不会保留。</p>}
       </div>
@@ -254,7 +254,7 @@ export function ComponentAcceptancePage() {
     <header className="border-b border-gray-100 bg-white"><div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6"><div><div className="text-sm font-semibold">保宝</div><div className="text-xs text-gray-500">组件验收样板 · 本地示例数据</div></div><div className="flex gap-4"><a className="text-xs text-gray-500 hover:underline" href="/module-acceptance.html">其他模块验收</a><a className="text-xs text-gray-500 hover:underline" href="/">返回当前网站</a></div></div></header>
     <main className="mx-auto max-w-[1240px] px-4 pb-16 sm:px-6">
       <div className="-mx-4 border-b border-gray-100 sm:-mx-6"><PageHeader title="组件验收样板" subtitle="与业务页面共用基础组件" actionButton={<Button className="" onClick={() => openModal()} variant="primary"><Plus size={16} />打开弹窗</Button>} searchBox={<div className="relative w-full sm:w-56"><SearchInput value={query} onChange={event => setQuery(event.target.value)} placeholder="演示搜索输入框" aria-label="演示搜索输入框" /></div>} /></div>
-      <div className="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-4 text-xs leading-5 text-gray-600"><strong className="font-semibold text-gray-900">怎么反馈：</strong>直接选中不满意的组件并留言，像这次一样说明你想要的效果即可；不用逐项回复验收说明。等你明确说“样板确认”后，才会定稿 design.md 并修改业务页面。本页只用示例数据，不写入线上数据库。</div>
+      <div className="surface-inset mt-5 p-4 text-xs leading-5 text-gray-600"><strong className="font-semibold text-gray-900">怎么反馈：</strong>直接选中不满意的组件并留言，像这次一样说明你想要的效果即可；不用逐项回复验收说明。等你明确说“样板确认”后，才会定稿 design.md 并修改业务页面。本页只用示例数据，不写入线上数据库。</div>
       <nav className="mt-5 flex flex-wrap gap-2 text-xs" aria-label="组件分区">{[['palette','辅助色'],['typography','字号'],['spacing','间距'],['numbers','数字'],['title','页面标题'],['buttons','按钮'],['inputs','输入框'],['tabs','Tab'],['tags','标签'],['cards','客户卡片'],['table','保单表格'],['modal','弹窗']].map(([id,label]) => <a className="btn btn-secondary btn-sm" key={id} href={`#${id}`}>{label}</a>)}</nav>
 
       <Section id="palette" title="完整色板 · 六个色系" source="原站黑白灰底色与联系人状态标签" suggestion="中性灰沿用原站；五个辅助色各有 50–900 十档。状态文字、边框和标签都从同一色系取值，不混用额外的鲜红色。"><PaletteDemo /></Section>
@@ -262,7 +262,7 @@ export function ComponentAcceptancePage() {
       <Section id="spacing" title="间距与尺寸" source="现有 btn、input、card 与弹窗" suggestion="以 4px 网格组织间距；展示实际控件高、圆角和卡片留白，确认后再决定是否统一公共组件。"><SpacingDemo /></Section>
       <Section id="numbers" title="数字显示规则" source="保单管理的金额列、期数与日期" suggestion="金额等可带小数的数值统一显示两位小数；期数、剩余天数、日期及保单号保持原格式，缺失值不写成零。"><NumberDemo /></Section>
 
-      <Section id="title" title="页面标题" source="全部联系人 / 保单管理的 PageHeader" suggestion="保留标题、计数和右侧动作的排列；手机宽度时动作换行，不缩小字体。"><div className="space-y-3"><div><StateLabel>正常</StateLabel><div className="rounded-lg border border-gray-200"><PageHeader title="客户保单" count={3} subtitle="示例标题与说明" actionButton={<Button className="" variant="secondary">次要操作</Button>} /></div></div><div className="grid gap-3 sm:grid-cols-2"><div className="min-w-0"><StateLabel>长标题</StateLabel><div className="rounded-lg border border-gray-200"><PageHeader title="需要核对投保人与被保人关系的长期保障保单" subtitle="长标题允许换行" /></div></div><div className="min-w-0"><StateLabel>无计数 / 禁用动作</StateLabel><div className="rounded-lg border border-gray-200"><PageHeader title="暂无待处理记录" actionButton={<Button className="" disabled variant="secondary">暂无可用操作</Button>} /></div></div></div></div></Section>
+      <Section id="title" title="页面标题" source="全部联系人 / 保单管理的 PageHeader" suggestion="保留标题、计数和右侧动作的排列；手机宽度时动作换行，不缩小字体。"><div className="space-y-3"><div><StateLabel>正常</StateLabel><div className="surface-card"><PageHeader title="客户保单" count={3} subtitle="示例标题与说明" actionButton={<Button className="" variant="secondary">次要操作</Button>} /></div></div><div className="grid gap-3 sm:grid-cols-2"><div className="min-w-0"><StateLabel>长标题</StateLabel><div className="surface-card"><PageHeader title="需要核对投保人与被保人关系的长期保障保单" subtitle="长标题允许换行" /></div></div><div className="min-w-0"><StateLabel>无计数 / 禁用动作</StateLabel><div className="surface-card"><PageHeader title="暂无待处理记录" actionButton={<Button className="" disabled variant="secondary">暂无可用操作</Button>} /></div></div></div></div></Section>
       <Section id="buttons" title="按钮" source="保单管理顶部主次动作 + 新增联系人弹窗" suggestion="主次按钮采用同高；长文案换行或截断，不撑破布局。危险操作只在确有删除意义时用红色。"><div className="grid gap-4 sm:grid-cols-4">{[['正常',<div className="flex flex-wrap gap-2"><Button className="" variant="primary" validate>保存</Button><Button className="" variant="secondary">取消</Button></div>],['长内容',<Button className="max-w-full" variant="secondary"><span className="truncate">导入并检查这份名称非常长的保单明细文件</span></Button>],['空 / 弱动作',<Button className="" variant="ghost">暂无选择</Button>],['禁用',<Button className="" disabled variant="primary">资料未填完整</Button>]].map(([label,content]) => <div className="min-w-0" key={String(label)}><StateLabel>{label}</StateLabel>{content}</div>)}</div></Section>
       <Section id="inputs" title="输入框" source="新增联系人手动录入表单" suggestion="统一普通输入、下拉和日期的高度；下拉选项采用站内样式并留足箭头边距，错误提示使用色板中的珊瑚红。"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><label className="text-xs font-medium text-gray-700"><StateLabel>正常</StateLabel><Input className="" value={query} onChange={event => setQuery(event.target.value)} placeholder="请输入客户姓名" /></label><label className="min-w-0 text-xs font-medium text-gray-700"><StateLabel>长内容</StateLabel><Input className="" defaultValue="家庭医疗与长期保障组合计划（示例长内容）" /></label><label className="text-xs font-medium text-gray-700"><StateLabel>空值</StateLabel><Input className="" placeholder="待补充，不自动填写" /></label><label className="text-xs font-medium text-gray-700"><StateLabel>错误</StateLabel><Input className="" value={errorValue} onChange={event => setErrorValue(event.target.value)} aria-invalid="true" /><span className="acceptance-error-text mt-1 block text-xs">请核对输入内容</span></label><label className="text-xs font-medium text-gray-700"><StateLabel>禁用</StateLabel><Input className="" disabled value="暂不可编辑" readOnly /></label><label className="text-xs font-medium text-gray-700"><StateLabel>下拉</StateLabel><SelectDemo /></label><label className="text-xs font-medium text-gray-700"><StateLabel>日期</StateLabel><Input type="date" aria-label="示例日期" /></label></div></Section>
       <Section id="tabs" title="Tab 与列表筛选" source="新增联系人三选项、联系人状态筛选、续期提醒筛选" suggestion="内容切换用一套 Tab；同页列表筛选用分段按钮。长标签可在手机 Tab 区域内滚动，禁用项不可点击。"><TabsDemo /></Section>

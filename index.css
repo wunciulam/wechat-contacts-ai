@@ -2196,6 +2196,38 @@ select.input { padding-right: 32px; }
     box-shadow: var(--shadow-card-hover);
   }
 
+  /* 统一表面层级：画布上的卡片 vs 卡片/弹窗内的嵌入块 */
+  .surface-card {
+    background: #ffffff;
+    border: 1px solid var(--color-gray-200);
+    border-radius: 12px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .surface-card-interactive {
+    transition: box-shadow 150ms ease, border-color 150ms ease;
+  }
+
+  .surface-card-interactive:hover {
+    border-color: var(--color-gray-300);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .surface-inset {
+    background: var(--color-gray-50);
+    border: 1px solid var(--color-gray-200);
+    border-radius: 8px;
+    box-shadow: none;
+  }
+
+  /* 弹窗内的数据区（表格外层、数据卡）：白底无投影，避免整块变灰 */
+  .surface-flat {
+    background: #ffffff;
+    border: 1px solid var(--color-gray-200);
+    border-radius: 8px;
+    box-shadow: none;
+  }
+
   .followup-stat > div > svg {
     width: 18px;
     height: 18px;

@@ -22,7 +22,7 @@ export function AccountMenu({
   return (
     <>
       <p className="truncate text-sm text-gray-500">{userEmail}</p>
-      <div className="mt-5 overflow-hidden rounded-xl border border-gray-200">
+      <div className="surface-inset mt-5 overflow-hidden">
         {[
           {
             label: "修改个人信息",
