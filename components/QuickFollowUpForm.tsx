@@ -1,5 +1,6 @@
 import ClientPicker from './ui/ClientPicker';
 import Button, {IconButton} from './ui/Button';
+import Checkbox from './ui/Checkbox';
 import Input, {SearchInput} from './ui/Input';
 import type {FollowUpSave} from '../types';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -103,13 +104,13 @@ export const QuickFollowUpForm: React.FC<QuickFollowUpFormProps> = ({
     <div className="space-y-1.5 max-h-[220px] overflow-y-auto custom-scrollbar pr-1">
       {todoItems.map((item, idx) => (
         <div key={item.id} className="flex items-center gap-3 group/todo">
-          <IconButton
-            type="button"
-            onClick={() => handleToggleTodo(item.id)}
-            className="shrink-0" aria-label={item.completed?'标记未完成':'标记已完成'} aria-pressed={item.completed}
-          >
-            {item.completed ? <CheckSquare size={18} strokeWidth={2.5} /> : <Square size={18} strokeWidth={2.5} />}
-          </IconButton>
+          <label className="shrink-0 inline-flex items-center justify-center w-9 h-9 cursor-pointer">
+            <Checkbox
+              aria-label={item.completed ? '标记未完成' : '标记已完成'}
+              checked={item.completed}
+              onChange={() => handleToggleTodo(item.id)}
+            />
+          </label>
           <Input
             type="text"
             value={item.text}

@@ -1,4 +1,5 @@
 import Button, {IconButton} from './ui/Button';
+import Checkbox from './ui/Checkbox';
 import type {FollowUpSave} from '../types';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Contact, ProgressRecord } from '../types';
@@ -182,12 +183,13 @@ const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
                               <div key={record.id} className="relative group/item">
                                 <div className="flex justify-between items-start gap-3 pl-1">
                                   <div className="flex gap-3 flex-1 min-w-0">
-                                    <Button
-                                      onClick={(e) => { e.stopPropagation(); onToggleProgress(contact.id, record.id); }}
-                                      className={`mt-0.5 transition-colors shrink-0 ${record.completed ? 'text-gray-900' : 'text-gray-300 hover:text-gray-400'}`} variant="plain"
-                                    >
-                                       {record.completed ? <CheckSquare size={18} strokeWidth={2} /> : <Square size={18} strokeWidth={2} />}
-                                    </Button>
+                                    <span className="mt-0.5 shrink-0 inline-flex items-center" onClick={(e) => e.stopPropagation()}>
+                                      <Checkbox
+                                        aria-label={record.completed ? '标记为未完成' : '标记为已完成'}
+                                        checked={record.completed}
+                                        onChange={() => onToggleProgress(contact.id, record.id)}
+                                      />
+                                    </span>
                                     <div className="flex flex-col min-w-0 flex-1">
                                       <p className={`text-sm leading-relaxed transition-colors break-words ${record.completed ? 'text-gray-400 line-through' : 'text-gray-700 font-medium'}`}>
                                           {record.content}
@@ -240,12 +242,13 @@ const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
                                         <div key={record.id} className="relative group/item">
                                           <div className="flex justify-between items-start gap-3 pl-1">
                                             <div className="flex gap-3 flex-1 min-w-0">
-                                              <Button
-                                                onClick={(e) => { e.stopPropagation(); onToggleProgress(contact.id, record.id); }}
-                                                className={`mt-0.5 transition-colors shrink-0 ${record.completed ? 'text-gray-900' : 'text-gray-300 hover:text-gray-400'}`} variant="plain"
-                                              >
-                                                 {record.completed ? <CheckSquare size={16} strokeWidth={2} /> : <Square size={16} strokeWidth={2} />}
-                                              </Button>
+                                              <span className="mt-0.5 shrink-0 inline-flex items-center" onClick={(e) => e.stopPropagation()}>
+                                                <Checkbox
+                                                  aria-label={record.completed ? '标记为未完成' : '标记为已完成'}
+                                                  checked={record.completed}
+                                                  onChange={() => onToggleProgress(contact.id, record.id)}
+                                                />
+                                              </span>
                                               <div className="flex flex-col min-w-0 flex-1">
                                                 <p className={`text-sm leading-relaxed transition-colors break-words ${record.completed ? 'text-gray-400 line-through' : 'text-gray-600'}`}>
                                                     {record.content}

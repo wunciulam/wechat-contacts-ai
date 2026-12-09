@@ -3,6 +3,7 @@ import { Square } from 'lucide-react';
 import type { Contact, ProgressRecord } from '../types';
 import { chinaDate } from '../services/chatAnalysis';
 import Button, { IconButton } from './ui/Button';
+import Checkbox from './ui/Checkbox';
 
 export default function ChatFollowUpTasks({ contacts, onContactClick, onComplete }: {
   contacts: Contact[];
@@ -31,9 +32,14 @@ export default function ChatFollowUpTasks({ contacts, onContactClick, onComplete
     {error && <p role="alert" className="mt-2 text-sm text-danger-600">{error}</p>}
     <ul className="mt-2 max-h-44 space-y-2 overflow-auto">
       {items.map(({contact, record, task}) => <li key={contact.id + ':' + record.id} className="flex items-start gap-2 text-sm">
-        <IconButton disabled={Boolean(pending)} aria-label={'完成待办：' + task.text} onClick={() => complete(contact.id, record)}>
-          <Square size={16} aria-hidden="true" />
-        </IconButton>
+        <label className="shrink-0 inline-flex items-center justify-center w-11 h-11 -my-2 cursor-pointer">
+          <Checkbox
+            aria-label={'完成待办：' + task.text}
+            checked={false}
+            disabled={Boolean(pending)}
+            onChange={() => complete(contact.id, record)}
+          />
+        </label>
         <div className="min-w-0 flex-1 py-1">
           <Button variant="plain" className="mr-2 inline text-left text-gray-600" onClick={() => onContactClick(contact)}>
             {contact.remarkName || contact.nickname}

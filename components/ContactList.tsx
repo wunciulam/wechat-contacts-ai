@@ -508,12 +508,13 @@ export const ContactList: React.FC<ContactListProps> = ({
                           onClick={() => onEdit(contact)}
                         >
                           <td className="px-4 py-3 text-center" onClick={(e) => e.stopPropagation()}>
-                            <Button
-                              onClick={() => onToggleSelect(contact.id)}
-                              className={`p-1.5 rounded-md transition-colors ${isSelected ? 'bg-gray-900 text-white' : 'bg-white border border-gray-200 text-gray-300 hover:text-gray-900 hover:border-gray-400'}`} variant="plain"
-                            >
-                              {isSelected ? <CheckSquare size={17} /> : <Square size={17} />}
-                            </Button>
+                            <label className="inline-flex items-center justify-center p-1 cursor-pointer">
+                              <Checkbox
+                                aria-label={`选择${contact.remarkName || contact.nickname}`}
+                                checked={isSelected}
+                                onChange={() => onToggleSelect(contact.id)}
+                              />
+                            </label>
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-3">
