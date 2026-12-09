@@ -33,6 +33,7 @@ import {
   createPreviewContacts,
   isPreviewDataMode,
 } from "./services/previewData";
+import { normalizeCategoryColors, nextCategoryColor } from "./services/tagAppearance";
 import RenewalWorkspace from "./components/RenewalWorkspace";
 import React, { useState, useEffect, useRef } from "react";
 import Sidebar from "./components/Sidebar";
@@ -386,11 +387,13 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
   // 类目状态
   const [categories, setCategories] = useState<Category[]>(() =>
-    previewMode ? createPreviewCategories() : [],
+    normalizeCategoryColors(
+      previewMode ? createPreviewCategories() : [],
+    ).categories,
   );
   const categoryLive=useRef(categories);categoryLive.current=categories;
   const categoryWrites=useRef<Promise<unknown>>(Promise.resolve());
-  async function ensureCategory(name:string):Promise<Category>{let result:Category|undefined;const pending=categoryWrites.current.then(async()=>{const existing=categoryLive.current.find(c=>c.name.trim()===name.trim());if(existing){result=existing;return;}const stamp=Date.now();result={id:crypto.randomUUID(),name:name.trim(),color:"#f59e0b",icon:"Tag",order:categoryLive.current.length,createdAt:stamp,updatedAt:stamp};const next=[...categoryLive.current,result];if(!await saveToCloud("categories",next))throw Error("分类未保存，请重试。");categoryLive.current=next;setCategories(next);localStorage.setItem(CATEGORIES_STORAGE_KEY,JSON.stringify(next));});categoryWrites.current=pending.catch(()=>{});await pending;return result!;}
+  async function ensureCategory(name:string):Promise<Category>{let result:Category|undefined;const pending=categoryWrites.current.then(async()=>{const existing=categoryLive.current.find(c=>c.name.trim()===name.trim());if(existing){result=existing;return;}const stamp=Date.now();result={id:crypto.randomUUID(),name:name.trim(),color:nextCategoryColor(categoryLive.current.map(c=>c.color)),icon:"Tag",order:categoryLive.current.length,createdAt:stamp,updatedAt:stamp};const next=[...categoryLive.current,result];if(!await saveToCloud("categories",next))throw Error("分类未保存，请重试。");categoryLive.current=next;setCategories(next);localStorage.setItem(CATEGORIES_STORAGE_KEY,JSON.stringify(next));});categoryWrites.current=pending.catch(()=>{});await pending;return result!;}
   const [categoryDeleteIds,setCategoryDeleteIds]=useState<string[]|null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false);
@@ -939,22 +942,18 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     return () => {};
   }, []);
 
-  // 4. 加载类目数据 - 优先从云端加载
+  // 4. 加载类目数据 - 优先从云端加载，并把颜色写入分类数据
   useEffect(() => {
     const loadCategories = async () => {
       if (previewMode) return;
+      let loaded: Category[] | null = null;
       // 优先从云端加载
       if (isSupabaseConfigured()) {
         try {
           const cloudData = await loadFromCloud("categories");
           if (cloudData && Array.isArray(cloudData) && cloudData.length > 0) {
             console.log("从云端加载类目成功:", cloudData.length);
-            setCategories(cloudData);
-            localStorage.setItem(
-              CATEGORIES_STORAGE_KEY,
-              JSON.stringify(cloudData),
-            );
-            return;
+            loaded = cloudData as Category[];
           }
         } catch (e) {
           console.error("从云端加载类目失败:", e);
@@ -962,19 +961,25 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       }
 
       // 云端没有，从本地存储加载
-      const saved = localStorage.getItem(CATEGORIES_STORAGE_KEY);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            setCategories(parsed);
-            return;
+      if (!loaded) {
+        const saved = localStorage.getItem(CATEGORIES_STORAGE_KEY);
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) loaded = parsed as Category[];
+          } catch (e) {
+            console.error("类目数据解析失败:", e);
           }
-        } catch (e) {
-          console.error("类目数据解析失败:", e);
         }
       }
-      setCategories(DEFAULT_CATEGORIES);
+
+      // 缺失/非法/重复颜色按七色表补齐；保存由下面 categories 的变化监听统一完成，只写一次。
+      const normalized = normalizeCategoryColors(loaded ?? DEFAULT_CATEGORIES);
+      setCategories(normalized.categories);
+      localStorage.setItem(
+        CATEGORIES_STORAGE_KEY,
+        JSON.stringify(normalized.categories),
+      );
     };
     loadCategories();
   }, []);

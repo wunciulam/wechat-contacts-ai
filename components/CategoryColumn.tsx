@@ -2,7 +2,6 @@ import Button, {IconButton} from './ui/Button';
 import Input, {SearchInput} from './ui/Input';
 import Tag from './ui/Tag';
 import {boardCardId,contactKey,contactNameKey} from '../services/contactIdentity';
-import {categoryAccent} from '../services/tagAppearance';
 import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -12,8 +11,6 @@ import * as LucideIcons from 'lucide-react';
 import { GripVertical, Plus, Search, X, UserPlus } from 'lucide-react';
 
 interface CategoryColumnProps {
-  /** 看板中的顺序，用于规范色循环 */
-  accentIndex?: number;
   category: Category | null;
   contacts: Contact[];
   count: number;
@@ -31,7 +28,6 @@ interface CategoryColumnProps {
 }
 
 const CategoryColumn: React.FC<CategoryColumnProps> = ({
-  accentIndex = 0,
   category,
   contacts,
   count,
@@ -47,9 +43,8 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
   isUncategorized,
   dragHandleProps
 }) => {
-  const accent = isUncategorized
-    ? { tone: 'neutral' as const, color: '#737373' }
-    : categoryAccent(accentIndex);
+  // 分类颜色以分类数据为准，排序不再改变取色；未分类固定中性灰。
+  const accentColor = isUncategorized ? '#737373' : (category?.color?.trim() || '#737373');
   const [isAdding, setIsAdding] = useState(false);
   const [saving,setSaving]=useState(false),[error,setError]=useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -83,7 +78,7 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
   return (
     <div
       data-category-id={isUncategorized?'__uncategorized__':category?.id}
-      style={{ '--category-color': accent.color } as React.CSSProperties}
+      style={{ '--category-color': accentColor } as React.CSSProperties}
       className={`w-72 h-full min-h-0 shrink-0 flex flex-col surface-card overflow-hidden transition-colors ${
         isOver || isDropOver ? 'ring-2 ring-gray-900 ring-offset-2' : ''
       }`}

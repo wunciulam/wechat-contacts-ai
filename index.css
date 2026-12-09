@@ -815,6 +815,72 @@ body {
 .page-header-mobile-leading {display:flex;align-items:center;gap:8px;min-width:0;flex:1;}
 .page-header-mobile-search {width:100%;}
 .page-header-search-toggle {width:44px;height:44px;flex:0 0 44px;}
+/* 单行页面头部：左侧标题/计数，右侧固定 36px 操作与保持原宽的搜索框；桌面 60px、手机 56px，不换行不溢出 */
+.page-header-single-row {
+  display:flex;
+  flex-flow:row nowrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  min-height:60px;
+  padding:8px 24px;
+  background:#fff;
+  min-width:0;
+}
+.page-header-single-row .page-header-title {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex:0 1 auto;
+  min-width:0;
+}
+/* 标题与计数共用一行；空间不足时只省略标题文字，不压缩右侧操作 */
+.page-header-single-row .page-header-title>label {flex:none;}
+.page-header-single-row .page-header-title>div {flex:0 1 auto;min-width:0;}
+.page-header-single-row .page-header-title h2 {min-width:0;}
+.page-header-single-row .page-header-title h2>* {flex:none;}
+.page-header-single-row .page-header-title h2>.page-header-single-row-title {
+  flex:0 1 auto;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.page-header-single-row .page-header-tools {
+  display:flex;
+  flex-flow:row nowrap;
+  align-items:center;
+  gap:12px;
+  flex:none;
+  margin-left:auto;
+  min-width:0;
+}
+.page-header-single-row .page-header-main-actions {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:none;
+}
+.page-header-single-row .page-header-main-actions .btn,
+.page-header-single-row .page-header-tools>.btn {
+  flex:none;
+  white-space:nowrap;
+  min-height:36px;
+}
+.page-header-single-row .ui-segmented {flex:none;}
+.page-header-single-row .page-header-search {flex:none;}
+@media (max-width:767px) {
+  .page-header-single-row.page-header-compact-mobile {
+    padding:4px 12px !important;
+    min-height:56px !important;
+    gap:0 !important;
+  }
+  .page-header-single-row .page-header-title {gap:8px;}
+  .page-header-single-row .page-header-mobile-select,
+  .page-header-single-row .page-header-search-toggle {
+    width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px;
+  }
+}
 .followup-header-row {display:flex;align-items:center;gap:16px;padding:8px 24px;min-height:60px;background:#fff;}
 .followup-header-meta {font-size:12px;line-height:18px;color:var(--color-gray-500);white-space:nowrap;}
 .followup-header-actions {margin-left:auto;display:flex;align-items:center;gap:8px;flex:none;}

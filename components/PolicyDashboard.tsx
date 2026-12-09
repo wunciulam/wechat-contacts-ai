@@ -296,6 +296,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
       {!embedded && (
         <div className={`policy-dashboard-page-header sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100 ${filteredContactsWithPolicies.length === 0 && !searchTerm.trim() && reminderCount === 0 ? "policy-dashboard-page-header-empty" : ""}`}>
           <PageHeader
+            singleRow
             compactMobile
             mobileShowSelect={filteredContactsWithPolicies.length > 0}
             mobileShowSearch={
@@ -311,7 +312,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             allSelected={allSelected}
             onSelectAll={handleSelectAll}
             actionButton={
-              <div className="flex gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
                 {scopeContactId && onClearScope && (
                   <Button
                     className=""

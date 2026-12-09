@@ -32,13 +32,7 @@ interface CategoryManagerProps {
   onClose: () => void;
 }
 
-const PRESET_COLORS = [
-  '#EF4444', '#F97316', '#F59E0B', '#84CC16',
-  '#10B981', '#06B6D4', '#3B82F6', '#8B5CF6',
-  '#EC4899', '#6B7280'
-];
-
-import { categoryAccent } from '../services/tagAppearance';
+import { nextCategoryColor } from '../services/tagAppearance';
 
 const PRESET_ICONS = [
   'UserPlus', 'Star', 'CheckCircle', 'Clock',
@@ -48,13 +42,9 @@ const PRESET_ICONS = [
 
 interface CategoryRowProps {
   category: Category;
-  /** 按分类顺序派生的规范色，与看板分栏一致 */
-  accentColor: string;
   isEditing: boolean;
   editName: string;
-  editColor: string;
   onEditNameChange: (value: string) => void;
-  onEditColorChange: (value: string) => void;
   onStartEdit: () => void;
   onSaveEdit: () => void;
   onCancelEdit: () => void;
@@ -63,12 +53,9 @@ interface CategoryRowProps {
 
 const CategoryRow: React.FC<CategoryRowProps> = ({
   category,
-  accentColor,
   isEditing,
   editName,
-  editColor,
   onEditNameChange,
-  onEditColorChange,
   onStartEdit,
   onSaveEdit,
   onCancelEdit,
@@ -106,7 +93,7 @@ const CategoryRow: React.FC<CategoryRowProps> = ({
       </IconButton>
       <div
         className="w-8 h-8 rounded-md flex items-center justify-center text-white text-sm font-bold shrink-0"
-        style={{ backgroundColor: accentColor }}
+        style={{ backgroundColor: category.color }}
       >
         {(isEditing ? editName : category.name).trim()[0] || category.name[0]}
       </div>
@@ -125,8 +112,8 @@ const CategoryRow: React.FC<CategoryRowProps> = ({
               autoFocus
             />
             <span className="inline-flex items-center gap-2 text-xs text-gray-500">
-              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: accentColor }} aria-hidden="true" />
-              颜色按分类顺序自动分配
+              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: category.color }} aria-hidden="true" />
+              颜色随分类保存，不随排序变化
             </span>
           </div>
         ) : (
@@ -185,7 +172,6 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
-  const [editColor, setEditColor] = useState(PRESET_COLORS[0]);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryIcon, setNewCategoryIcon] = useState(PRESET_ICONS[0]);
   const [isAdding, setIsAdding] = useState(false);
@@ -207,7 +193,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
     if (!newCategoryName.trim()) return;
     onAdd({
       name: newCategoryName.trim(),
-      color: categoryAccent(categories.length).color,
+      color: nextCategoryColor(categories.map(c => c.color)),
       icon: newCategoryIcon,
       order: categories.length
     });
@@ -218,21 +204,16 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
   const startEditing = (category: Category) => {
     setEditingId(category.id);
     setEditName(category.name);
-    setEditColor(category.color);
   };
 
   const cancelEditing = () => {
     setEditingId(null);
     setEditName('');
-    setEditColor(PRESET_COLORS[0]);
   };
 
   const saveEditing = () => {
     if (!editingId || !editName.trim()) return;
-    onUpdate(editingId, {
-      name: editName.trim(),
-      color: editColor
-    });
+    onUpdate(editingId, { name: editName.trim() });
     cancelEditing();
   };
 
@@ -258,16 +239,13 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
               items={categories.map(category => category.id)}
               strategy={verticalListSortingStrategy}
             >
-              {categories.map((category, index) => (
+              {categories.map((category) => (
                 <CategoryRow
                   key={category.id}
                   category={category}
-                  accentColor={categoryAccent(index).color}
                   isEditing={editingId === category.id}
                   editName={editName}
-                  editColor={editColor}
                   onEditNameChange={setEditName}
-                  onEditColorChange={setEditColor}
                   onStartEdit={() => startEditing(category)}
                   onSaveEdit={saveEditing}
                   onCancelEdit={cancelEditing}
@@ -290,8 +268,8 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
                 onKeyDown={e => e.key === 'Enter' && handleAdd()}
               />
               <span className="inline-flex items-center gap-2 text-xs text-gray-500">
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: categoryAccent(categories.length).color }} aria-hidden="true" />
-                颜色按分类顺序自动分配
+                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: nextCategoryColor(categories.map(c => c.color)) }} aria-hidden="true" />
+                新分类自动分配颜色，不随排序变化
               </span>
               <div className="flex gap-2 pt-2">
                 <Button
