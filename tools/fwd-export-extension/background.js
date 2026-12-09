@@ -1,7 +1,6 @@
 'use strict';
 
 importScripts('query-url.js');
-const FWD_PORTAL_URL = 'https://irisplus.fwd.com.hk/';
 const PORTAL_TABS = 'https://irisplus.fwd.com.hk/*';
 const { QUERY_PATH, isQueryUrl, filteredQueryUrl, hasInForceFilters } = FwdQueryUrl;
 const JOB_KEY = 'fwdAutoCaptureJob';
@@ -65,7 +64,7 @@ async function openFwd(job) {
   const current = isQueryUrl(tab?.url) ? tab.url : '';
   const filterUrl = current || remembered;
   if (!tab) {
-    tab = await chrome.tabs.create({url: filterUrl || FWD_PORTAL_URL, active: true});
+    tab = await chrome.tabs.create({url: filterUrl || ('https://irisplus.fwd.com.hk' + QUERY_PATH), active: true});
   } else {
     await focusTab(tab);
     // Jump straight to the remembered filtered list instead of stopping on the portal home.
@@ -129,17 +128,22 @@ async function resolveFwdNavigation(tabId) {
         const response = await fetch('/wp-json/tgo/kong-token?responseType=api', {credentials: 'include'});
         if (response.ok) {
           const json = await response.json();
-          const token = json?.data?.jwtToken;
+          const data = json?.data || {};
+          // The portal's own identity payload already contains the logged-in agent id;
+          // decoding JWT claims was unreliable because this account's claims differ.
+          const identity = data.login_agent_id_selected || data.login_agent_id;
+          if (identity) return {agentId: String(identity), href: ''};
+          const token = data.jwtToken;
           if (token) {
             const encoded = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
             const claims = JSON.parse(decodeURIComponent(Array.from(atob(encoded), character =>
               '%' + character.charCodeAt(0).toString(16).padStart(2, '0')).join('')));
             const found = [];
-            const walk = (node, path = '') => {
+            const walk = (node) => {
               if (!node || found.length || typeof node !== 'object') return;
               for (const [key, item] of Object.entries(node)) {
-                if (/^(agent_id|agentid|agent_code)$/i.test(key) && item != null) found.push(String(item));
-                else walk(item, path + '.' + key);
+                if (/^(agent_id|agentid|agent_code|login_agent_id)$/i.test(key) && item != null) found.push(String(item));
+                else walk(item);
               }
             };
             walk(claims);

@@ -34,16 +34,19 @@
 
 ### 插件自动跳到筛选页
 
-- `tools/fwd-export-extension/background.js`：记住最近一次带 `agent_id` 的筛选列表页（session 级，不写账号凭证到磁盘）；下次采集直接打开该链接，不再停在 FWD 首页。
+- `tools/fwd-export-extension/background.js`：记住最近一次带 `agent_id` 的筛选列表页（session 级，不写账号凭证到磁盘）；默认直接打开保单查询页，登录后用 `login_agent_id` 自动进入筛选列表并开始采集，不需要用户点扩展图标。
 - 打开已存在的 FWD 标签页时，若可跳转也直接进入记忆的筛选页；登录页仍先让用户登录，登录后再进入筛选页。
-- `tools/fwd-export-extension/query-url.js`：筛选参数原样保留（`relation=PI`、状态、location 等），只在缺失时补 `relation=PH`、`policy_status_key=G1`、正式保单状态和分页默认值；清除临时 `searchSubmitTriggerOn`。
-- 扩展版本 1.0.4，下载包 `/downloads/fwd-capture-extension-v1.0.4.zip`，安装后需在 `chrome://extensions` 重新加载。
+- `tools/fwd-export-extension/query-url.js`：始终按业务规则强制 `relation=PH`（只看投保人），保留页面上的状态、location、排序等其余筛选；补齐 `policy_status_key=G1`、正式保单状态和分页默认值；清除临时 `searchSubmitTriggerOn`。
+- 扩展版本 1.0.5，下载包 `/downloads/fwd-capture-extension-v1.0.5.zip`，安装后需在 `chrome://extensions` 重新加载。
+- 修复停留在 FWD 首页的根因：筛选链接此前只改查询参数、没有把路径改成保单查询页；现在始终落到 `policy-and-customer-v2`。
+- `agent_id` 改为直接读 `kong-token` 返回的 `data.login_agent_id`；解码 JWT 声明只保留为兜底。
+- 默认打开的地址从 FWD 首页改为保单查询页，登录后自动带 agent_id 跳转并开始采集，不需要用户点扩展图标。
 
 ## 验证
 
 - `npm run check:release` 通过：类型检查、150 项业务测试、生产构建、完整浏览器回归。
 - 新增业务测试：币种识别、缴费年限英文/中文合并、详情嵌套与「标签+值」提取、重复导入稳定性。
-- 新增 `tests/fwdQueryUrl.test.mjs`：记忆链接保留 `relation=PI` 等筛选、缺省链接回退 `relation=PH`、非法状态被替换。
+- 新增 `tests/fwdQueryUrl.test.mjs`：记忆链接强制 `relation=PH`、保留其余筛选、非法状态被替换。
 - FWD 浏览器回归新增：展开明细显示 `US$` 保费、`保险征费`、`5年`；同名归属下拉显示「陈女士（手机尾号 8000）」且不再出现完整手机号。
 - 截图：`output/ui-regression/fwd-capture-preview-desktop.png`、`fwd-capture-preview-mobile.png`、`policy-edit-desktop.png`。
 
