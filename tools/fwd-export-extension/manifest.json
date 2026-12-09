@@ -1,30 +1,38 @@
 {
   "manifest_version": 3,
   "name": "FWD 保单采集助手",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minimum_chrome_version": "111",
-  "description": "在已登录的 FWD 營業員查詢系統页面读取正式保单，预览合并到保宝。不调用 AI，不保存登录凭证。",
-  "permissions": [
-    "activeTab",
-    "scripting"
-  ],
+  "description": "从保宝打开 FWD，登录后读取当前账号的正式保单并回到保宝预览；也可导出本地文件。不调用 AI，不保存登录凭证。",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": { "service_worker": "background.js" },
   "host_permissions": [
     "https://irisplus.fwd.com.hk/*",
+    "https://baobao-46d.pages.dev/*",
+    "https://*.baobao-46d.pages.dev/*",
     "https://insurance-rose-seven.vercel.app/*",
-    "https://baobao-46d.pages.dev/*"
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
-  "action": {
-    "default_popup": "popup.html",
-    "default_title": "FWD 保单导出"
-  },
+  "action": { "default_popup": "popup.html", "default_title": "FWD 保单采集助手" },
   "content_scripts": [
     {
-      "matches": [
-        "https://irisplus.fwd.com.hk/*"
-      ],
-      "js": [
-        "collector.js"
-      ],
+      "matches": ["https://baobao-46d.pages.dev/*", "https://*.baobao-46d.pages.dev/*", "http://localhost/*", "http://127.0.0.1/*"],
+      "js": ["app-bridge.js"],
+      "run_at": "document_start",
+      "all_frames": false,
+      "world": "ISOLATED"
+    },
+    {
+      "matches": ["https://irisplus.fwd.com.hk/*"],
+      "js": ["auto.js"],
+      "run_at": "document_start",
+      "all_frames": false,
+      "world": "ISOLATED"
+    },
+    {
+      "matches": ["https://irisplus.fwd.com.hk/*"],
+      "js": ["collector.js"],
       "run_at": "document_start",
       "all_frames": true,
       "world": "MAIN"

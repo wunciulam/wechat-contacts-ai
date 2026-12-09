@@ -42,10 +42,21 @@ async (page) => {
   const downloadLinks = guide.getByRole("link", { name: /下载.*采集助手/, exact: false });
   if (await downloadLinks.count() < 2) throw Error("FWD guide must offer direct and fixed download actions");
   for (let i = 0; i < await downloadLinks.count(); i++) {
-    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.0.1.zip")) throw Error("FWD download must use v1.0.1");
+    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.0.2.zip")) throw Error("FWD download must use v1.0.2");
   }
   if (await guide.getByRole("listitem").count() !== 3) throw Error("FWD guide must show three installation steps");
   await page.keyboard.press("Escape");
+
+  await page.evaluate(() => { document.documentElement.dataset.fwdBridge = "1"; });
+  await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
+  const bridgeAdd = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
+  await bridgeAdd.getByRole("button", { name: "FWD 采集", exact: true }).click();
+  await bridgeAdd.getByRole("button", { name: "打开 FWD 并采集", exact: true }).click();
+  const ready = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
+  await ready.getByText("采集已准备", { exact: true }).waitFor();
+  if (await ready.getByText("需要安装一次采集助手", { exact: true }).count()) throw Error("installed bridge must not show the install guide");
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => { delete document.documentElement.dataset.fwdBridge; });
 
   await page.evaluate(data => window.postMessage({ type: "FWD_IMPORT_PREVIEW", payload: data }, window.location.origin), payload);
   const preview = page.getByRole("dialog", { name: "FWD 保单导入", exact: true });

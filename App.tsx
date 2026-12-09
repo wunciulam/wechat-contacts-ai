@@ -2069,7 +2069,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       <FwdCaptureDialog
         open={isFwdCaptureOpen}
         onClose={() => setIsFwdCaptureOpen(false)}
-        onImportFile={() => {
+        onLegacyImport={() => {
           setIsFwdCaptureOpen(false);
           setFwdPayload(null);
           setIsFwdImportOpen(true);

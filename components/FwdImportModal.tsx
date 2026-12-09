@@ -49,10 +49,11 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
   },[payload,snapshot,resolutions,mode]);
   const plan=result.plan;
   const rows=plan?.rows.filter(r=>!query||`${r.name} ${r.number} ${r.product} ${r.contact}`.toLowerCase().includes(query.toLowerCase()))||[];
+  const unresolved = !!plan && plan.issues.some(i => !resolutions[i.key]);
   const toggle=(key:string)=>setExpanded(prev=>{const next=new Set(prev);next.has(key)?next.delete(key):next.add(key);return next;});
   if(!open)return null;
   async function choose(file?:File){if(!file)return;setError('');setDone(false);setResolutions({});setExpanded(new Set());try{if(file.size>64*1024*1024)throw new Error('文件超过 64 MB，请分批导出。');setPayload(parseFwdPayload(JSON.parse(await file.text())));}catch(e){setError((e as Error).message);}if(input.current)input.current.value='';}
-  async function apply(){if(!plan||!snapshot||plan.issues.length)return;setBusy(true);setError('');try{await onApply(snapshot,plan,payload!);setDone(true);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+  async function apply(){if(!plan||!snapshot||unresolved)return;setBusy(true);setError('');try{await onApply(snapshot,plan,payload!);setDone(true);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
   const policyByRow=(row:any)=>plan?.contacts.find(c=>c.id===row.contact||c.remarkName===row.contact||c.nickname===row.contact)?.policies?.find(p=>p.fwd?.key===row.key);
   return <WorkspaceDialog title="FWD 保单导入" size="import" closeDisabled={busy} className="fwd-dialog" onClose={()=>{if(!busy)onClose();}}>
     <div className="space-y-4 text-sm">
@@ -83,7 +84,7 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
             {plan.issues.map(issue=><div key={issue.key} className="grid items-start gap-x-6 gap-y-3 border-b border-gray-100 pb-4 sm:grid-cols-2">
               <div><h4 className="font-medium">{issue.name||'未提供姓名'}</h4><p className="mt-1.5 text-xs leading-relaxed text-gray-500">{issue.reason}</p></div>
               <label className="min-w-0"><span className="sr-only">{issue.name}的归属</span><Select className="" disabled={busy} value={resolutions[issue.key]||''} onValueChange={selectedValue => setResolutions({...resolutions,[issue.key]:selectedValue})}>
-                <option value="">请选择处理方式</option>{issue.allowNew&&issue.candidates.map(c=><option key={c.id} value={c.id}>合并到 {c.name}{c.phone?` · ${c.phone}`:''}</option>)}{issue.allowNew&&<option value="new">建立独立客户</option>}<option value="skip">本次跳过</option>
+                <option value="">请选择处理方式</option>{issue.candidates.map(c=><option key={c.id} value={c.id}>合并到 {c.name}{c.phone?` · ${c.phone}`:''}</option>)}{issue.allowNew&&<option value="new">建立独立客户</option>}<option value="skip">本次跳过</option>
               </Select></label>
             </div>)}
           </section>}
@@ -106,7 +107,7 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
     <WorkspaceDialogFooter>
       {done ? <Button className="" onClick={onClose} variant="primary">查看客户保单</Button> : <>
         <Button className="" disabled={busy} onClick={onClose} variant="secondary">取消</Button>
-        {payload&&<><Button className="" disabled={busy} onClick={()=>input.current?.click()} variant="secondary">更换文件</Button><Button className="" disabled={busy||!plan||plan.issues.length>0||!plan.addedPolicies&&!plan.updatedPolicies&&!plan.updatedContacts} onClick={apply} variant="primary" validate>{busy?'正在保存…':'确认合并导入'}</Button></>}
+        {payload&&<><Button className="" disabled={busy} onClick={()=>input.current?.click()} variant="secondary">更换文件</Button><Button className="" disabled={busy||!plan||unresolved||!plan.addedPolicies&&!plan.updatedPolicies&&!plan.updatedContacts} onClick={apply} variant="primary" validate>{busy?'正在保存…':'确认合并导入'}</Button></>}
       </>}
     </WorkspaceDialogFooter>
   </WorkspaceDialog>;

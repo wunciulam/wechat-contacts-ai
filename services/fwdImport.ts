@@ -428,7 +428,16 @@ function fillRawDetail(fwd: FwdPolicyData, detail: Json | null): FwdPolicyData {
   const info = detail.info || detail;
   const address = text(detail.address || info.address);
   if (address && !fwd.applicant.address) fwd.applicant.address = address;
-  return { ...fwd, rawDetail: detail, expiryDate: dateKey(info.mat_or_exp_date || info.expiry_date) || fwd.expiryDate };
+  const next = { ...fwd, rawDetail: detail };
+  const currency = text(info.currency || info.coverage_currency);
+  if (currency && !next.currency) next.currency = currency;
+  const effectiveDate = dateKey(info.inforce_date || info.issue_date);
+  if (effectiveDate && !next.effectiveDate) next.effectiveDate = effectiveDate;
+  const expiryDate = dateKey(info.mat_or_exp_date || info.expiry_date || info.coverage_term_date || info.guarantee_end_date);
+  if (expiryDate) next.expiryDate = expiryDate;
+  const rawStatus = text(info.status?.id || info.policy_status?.id);
+  if (rawStatus && !next.rawStatus) next.rawStatus = rawStatus;
+  return next;
 }
 
 export function parseFwdPayload(input: unknown): FwdPayload {
@@ -461,22 +470,27 @@ export function normalizeFwd(payload: FwdPayload): { items: IncomingPolicy[]; du
     const source = fillRawDetail(compactCoverage(customer, coverage, capturedAt, key), r.detail);
     const productName = text(coverage.coverage_name?.name?.zh_HK || coverage.coverage_name?.name?.en_US || coverage.policy_plan?.name?.zh_HK || coverage.policy_plan?.name?.en_US || coverage.plan?.name?.zh_HK || coverage.plan?.name?.en_US || coverage.coverage_name?.name || coverage.productName);
     const coverageAmt = text(coverage.coverage_sum_insured ?? coverage.sum_insured);
+    const detailInfo = (source.rawDetail as Json | null)?.info || (source.rawDetail as Json | null) || {};
+    const premium = text(coverage.coverage_premium ?? coverage.modal_premium ?? coverage.total_modal_premium_with_levy ?? detailInfo.premium ?? detailInfo.modal_premium ?? detailInfo.total_modal_premium_with_levy ?? '');
+    const paymentFrequency = text(coverage.payment_mode || detailInfo.payment_mode || detailInfo.payment_frequency);
+    const paymentYears = [...new Set(source.coverages.map(x => x.paymentPeriod).filter(Boolean))].join('、') || text(detailInfo.payment_period || detailInfo.payment_term || detailInfo.payment_years || '');
+    const coveragePeriod = [...new Set(source.coverages.map(x => x.insurancePeriod).filter(Boolean))].join('、') || text(detailInfo.coverage_period || detailInfo.insurance_period || detailInfo.insurancePeriod || '');
     const policy: Policy = {
       id: `fwd-${encodeURIComponent(key)}`,
       policyNumber: number,
       productName,
       company: 'FWD',
-      premium: text(coverage.coverage_premium ?? coverage.modal_premium ?? coverage.total_modal_premium_with_levy ?? ''),
+      premium,
       effectiveDate: source.effectiveDate,
-      status: fwdStatusLabel(coverage.coverage_status?.id || coverage.policy_status?.id || coverage.status?.id),
+      status: fwdStatusLabel(source.rawStatus || coverage.coverage_status?.id || coverage.policy_status?.id || coverage.status?.id),
       applicant: applicant.name,
       insured: source.insureds.map(x => x.name).join('、') || text(coverage.coverage_insured?.name?.zh_HK || coverage.coverage_insured?.name?.en_US || ''),
-      paymentYears: [...new Set(source.coverages.map(x => x.paymentPeriod).filter(Boolean))].join('、'),
-      insuranceType: text(coverage.coverage_name?.category?.name?.zh_HK || coverage.coverage_name?.category?.name?.en_US || coverage.policy_category),
+      paymentYears,
+      insuranceType: text(coverage.coverage_name?.category?.name?.zh_HK || coverage.coverage_name?.category?.name?.en_US || coverage.policy_category || detailInfo.category?.name?.zh_HK || detailInfo.category?.name?.en_US),
       coverage: coverageAmt ? coverageAmt : '',
-      paymentFrequency: text(coverage.payment_mode),
-      paymentEndDate: '',
-      coveragePeriod: [...new Set(source.coverages.map(x => x.insurancePeriod).filter(Boolean))].join('、'),
+      paymentFrequency,
+      paymentEndDate: text(detailInfo.payment_end_date || coverage.paid_to_date || ''),
+      coveragePeriod,
       expiryDate: source.expiryDate,
       fwd: source,
     };
@@ -540,14 +554,14 @@ export function planFwdImport(existing: Contact[], payload: FwdPayload, resoluti
       const phones = phoneKey(a.phone) ? contacts.filter(c => phoneKey(c.phoneNumber) === phoneKey(a.phone) && sameName(c, a.name) && !conflictingId(c, a)) : [];
       const strong = ids.length ? ids : linked.length ? linked : phones;
       if (strong.length === 1) owner = strong[0];
-      else if (strong.length > 1) { issue = '身份信息匹配到多位客户'; candidates = strong; }
+      else if (strong.length > 1) { issue = '身份信息匹配到多位客户，请选择归属'; candidates = strong; allowNew = true; }
       else if (newOwners.has(incoming.personKey)) owner = contacts.find(c => c.id === newOwners.get(incoming.personKey));
-      else { candidates = contacts.filter(c => sameName(c, a.name)); if (candidates.length) { issue = '同名联系人已存在，请确认合并归属'; allowNew = false; } }
+      else { candidates = contacts.filter(c => sameName(c, a.name)); if (candidates.length) { issue = '同名联系人已存在，请确认归属'; allowNew = true; } }
       const numberMatches = contacts.flatMap(c => (c.policies || []).filter(x => policyNumberKey(x.policyNumber) === policyNumberKey(p.policyNumber) && (companyKey(x.company) !== companyKey(p.company) || ambiguousTerm(x, incoming))).map(() => c));
       if (numberMatches.length) { issue = '相同保单号的保险公司不一致，或旧记录缺少年度'; candidates = numberMatches; owner = undefined; allowNew = false; }
       if (selection && selection !== 'new') {
         const selected = contacts.find(c => c.id === selection);
-        if (selected && !conflictingId(selected, a) && (!numberMatches.length)) { owner = selected; issue = ''; }
+        if (selected && !conflictingId(selected, a) && (candidates.some(c => c.id === selection) || !numberMatches.length)) { owner = selected; issue = ''; }
       } else if (selection === 'new' && allowNew) { owner = undefined; issue = ''; }
     }
     if (issue) {

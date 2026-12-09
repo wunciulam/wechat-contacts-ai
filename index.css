@@ -1291,7 +1291,7 @@ select.input { padding-right: 32px; }
   .mingya-capture-dialog .mingya-capture-footer {padding-bottom:calc(12px + env(safe-area-inset-bottom));}
   .mingya-capture-dialog .btn {min-height:44px;}
   .mingya-capture-dialog .icon-btn {width:44px;height:44px;min-width:44px;min-height:44px;padding:0;}
-  .mingya-capture-dialog summary {display:flex;min-height:44px;align-items:center;}
+  .mingya-capture-dialog summary, .fwd-capture-dialog summary {display:flex;min-height:44px;align-items:center;}
  }
 }
 

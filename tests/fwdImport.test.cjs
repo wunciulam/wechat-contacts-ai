@@ -47,3 +47,27 @@ test('input duplicates collapse and malformed payload is rejected',()=>{
 test('canonical order does not change data comparison',()=>{
   assert.equal(canonicalContactData([{id:'1',tags:['a']}]),canonicalContactData([{tags:['a'],id:'1'}]));
 });
+
+test('same-name applicant offers merge candidate and new-owner options',()=>{
+  const p=payload([record()]);
+  const plan=planFwdImport([contact({nickname:'程伟康',remarkName:'程伟康'})],p);
+  assert.equal(plan.issues.length,1);
+  const issue=plan.issues[0];
+  assert.equal(issue.candidates.length,1);
+  assert.equal(issue.allowNew,true);
+  const merged=planFwdImport([contact({nickname:'程伟康',remarkName:'程伟康'})],p,{[issue.key]:issue.candidates[0].id});
+  assert.equal(merged.addedPolicies,1);assert.equal(merged.addedContacts,0);
+  const created=planFwdImport([contact({nickname:'程伟康',remarkName:'程伟康'})],p,{[issue.key]:'new'});
+  assert.equal(created.addedPolicies,1);assert.equal(created.addedContacts,1);
+});
+test('detail.info fills premium, payment frequency and expiry date',()=>{
+  const rich=record();
+  delete rich.coverage.coverage_premium; delete rich.coverage.modal_premium; delete rich.coverage.total_modal_premium_with_levy; delete rich.coverage.payment_mode;
+  rich.detail={info:{currency:'USD',payment_mode:'Quarterly',premium:1234,mat_or_exp_date:'2050-05-06',coverage_period:'至 80 岁'}};
+  const p=payload([rich]);
+  const plan=planFwdImport([],p);
+  const policy=plan.contacts[0].policies[0];
+  assert.equal(policy.premium,'1234');
+  assert.equal(policy.paymentFrequency,'Quarterly');
+  assert.equal(policy.expiryDate,'2050-05-06');
+});

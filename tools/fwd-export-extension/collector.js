@@ -91,15 +91,25 @@
 
   async function policyDetail(jwt, policyId, companyId) {
     const detailUrl = API + '/policies/' + encodeURIComponent(policyId) + (companyId ? '?company_id=' + encodeURIComponent(companyId) : '');
-    controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45000);
-    try {
-      const response = await fetch(detailUrl, { credentials: 'include', headers: { authorization: 'Bearer ' + jwt }, signal: controller.signal });
-      if (!response.ok) throw new Error('详情读取失败（' + response.status + '）');
-      const json = await response.json();
-      if (!json.data) throw new Error('详情为空');
-      return json.data;
-    } finally { clearTimeout(timer); }
+    for (let attempt = 0; attempt < 3; attempt++) {
+      controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 45000);
+      try {
+        const response = await fetch(detailUrl, { credentials: 'include', headers: { authorization: 'Bearer ' + jwt }, signal: controller.signal });
+        if ([401, 403].includes(response.status)) throw new Error('登录已失效，请重新登录后采集');
+        if ((response.status === 429 || response.status >= 500) && attempt < 2) { await pause(1000 * (attempt + 1)); continue; }
+        if (!response.ok) throw new Error('详情读取失败（' + response.status + '）');
+        const json = await response.json();
+        if (!json.data) throw new Error('详情为空');
+        return json.data;
+      } catch (error) {
+        if (cancelled) throw new Error('已停止');
+        if (error.name === 'AbortError' && attempt < 2) { await pause(1000); continue; }
+        if (error instanceof TypeError && attempt < 2) { await pause(1000); continue; }
+        throw error;
+      } finally { clearTimeout(timer); }
+    }
+    throw new Error('详情读取失败，请重试');
   }
 
   function inForce(cover) {
