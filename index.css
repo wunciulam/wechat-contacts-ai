@@ -28,15 +28,26 @@
   --color-gray-800: #262626;
   --color-gray-900: #171717;
 
-  /* 强调色 - 柔和的minimalism配色 */
-  --color-accent-500: #2563eb;
-  --color-accent-600: #1d4ed8;
+  /* 强调色 - 清透冷调（2026-12-09 选定） */
+  --color-accent-500: #3b82f6;
+  --color-accent-600: #2563eb;
 
   /* 状态色 - 极简 */
-  --color-success-500: #16a34a;
-  --color-success-600: #15803d;
+  --color-success-500: #10b981;
+  --color-success-600: #059669;
   --color-danger-500: #e11d48;
   --color-danger-600: #be123c;
+
+  /* 2026-12-09 配色：清透冷调七色；50–900 色阶统一由 color-mix 混白/混黑派生 */
+  --color-canvas: #fafcff;
+  --color-border-soft: #e8edf5;
+  --color-brand-sky: #38bdf8;
+  --color-brand-blue: #3b82f6;
+  --color-brand-indigo: #6366f1;
+  --color-brand-violet: #a855f7;
+  --color-brand-pink: #ec4899;
+  --color-brand-emerald: #10b981;
+  --color-brand-amber: #f59e0b;
 
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -51,10 +62,9 @@
   --shadow-md: 0 2px 4px 0 rgb(0 0 0 / 0.02);
   --shadow-lg: 0 4px 6px 0 rgb(0 0 0 / 0.02);
 
-  /* 视觉层级 level 1：浅灰画布衬托白卡，仅增加分层与质感，不动色板 */
-  --color-canvas: #f5f5f5;
-  --shadow-card: 0 1px 2px rgb(23 23 23 / 0.04), 0 4px 12px rgb(23 23 23 / 0.04);
-  --shadow-card-hover: 0 4px 14px rgb(23 23 23 / 0.07);
+  /* 视觉层级 level 1：画布衬托白卡，仅增加分层与质感 */
+  --shadow-card: 0 1px 2px rgb(23 23 23 / 0.03), 0 4px 12px rgb(23 23 23 / 0.03);
+  --shadow-card-hover: 0 4px 14px rgb(23 23 23 / 0.05);
 }
 
 .page-header-main-actions {
@@ -2231,7 +2241,7 @@ select.input { padding-right: 32px; }
   /* 统一表面层级：画布上的卡片 vs 卡片/弹窗内的嵌入块 */
   .surface-card {
     background: #ffffff;
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--color-border-soft);
     border-radius: 12px;
     box-shadow: var(--shadow-card);
   }
@@ -2255,7 +2265,7 @@ select.input { padding-right: 32px; }
   /* 弹窗内的数据区（表格外层、数据卡）：白底无投影，避免整块变灰 */
   .surface-flat {
     background: #ffffff;
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--color-border-soft);
     border-radius: 8px;
     box-shadow: none;
   }

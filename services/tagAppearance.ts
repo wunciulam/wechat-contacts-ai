@@ -5,11 +5,13 @@ export function customerTagTone(label:string):TagTone{
  if(named[label])return named[label];let hash=0;for(const char of label)hash=(Math.imul(hash,31)+char.charCodeAt(0))>>>0;return label?palette[hash%palette.length]:'neutral';
 }
 const categoryAccentPalette:{tone:TagTone;color:string}[]=[
- {tone:'amber',color:'#d97706'},
- {tone:'blue',color:'#2563eb'},
- {tone:'green',color:'#16a34a'},
- {tone:'violet',color:'#7c3aed'},
- {tone:'rose',color:'#e11d48'},
+ {tone:'blue',color:'#38bdf8'},
+ {tone:'green',color:'#10b981'},
+ {tone:'amber',color:'#f59e0b'},
+ {tone:'violet',color:'#a855f7'},
+ {tone:'blue',color:'#3b82f6'},
+ {tone:'rose',color:'#ec4899'},
+ {tone:'violet',color:'#6366f1'},
 ];
 /** 分类看板按顺序循环取规范色；分类自带颜色不参与分栏头部配色。 */
 export function categoryAccent(index:number){return categoryAccentPalette[((index%categoryAccentPalette.length)+categoryAccentPalette.length)%categoryAccentPalette.length];}

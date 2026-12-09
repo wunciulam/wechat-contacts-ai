@@ -37,11 +37,11 @@
     text-overflow: ellipsis;
   }
   .ui-tag-neutral { background: #f5f5f5; color: #525252; }
-  .ui-tag-blue { background: #dbeafe; color: #1d4ed8; }
-  .ui-tag-green { background: #d1fae5; color: #047857; }
-  .ui-tag-amber { background: #fef3c7; color: #b45309; }
-  .ui-tag-violet { background: #ede9fe; color: #6d28d9; }
-  .ui-tag-rose { background: #ffe4e6; color: #be123c; }
+  .ui-tag-blue { background: color-mix(in oklab, var(--color-brand-blue) 14%, #fff); color: color-mix(in oklab, var(--color-brand-blue) 72%, #000); }
+  .ui-tag-green { background: color-mix(in oklab, var(--color-brand-emerald) 14%, #fff); color: color-mix(in oklab, var(--color-brand-emerald) 72%, #000); }
+  .ui-tag-amber { background: color-mix(in oklab, var(--color-brand-amber) 16%, #fff); color: color-mix(in oklab, var(--color-brand-amber) 72%, #000); }
+  .ui-tag-violet { background: color-mix(in oklab, var(--color-brand-violet) 13%, #fff); color: color-mix(in oklab, var(--color-brand-violet) 72%, #000); }
+  .ui-tag-rose { background: color-mix(in oklab, var(--color-brand-pink) 13%, #fff); color: color-mix(in oklab, var(--color-brand-pink) 72%, #000); }
   .ui-tag-inverse { background: #171717; color: #ffffff; }
 
   .ui-tag-remove {

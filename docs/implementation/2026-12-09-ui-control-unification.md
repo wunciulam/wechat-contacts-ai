@@ -13,6 +13,27 @@
 | 勾选 | 公共 `Checkbox`（CB1，16px 原生 + accent 黑） | 5 组自绘勾选、图标式勾选（Button + Square/CheckSquare） |
 | 表面 | 见第 2 节 | 有边无影 / 有影无边混用 |
 
+## 1.1 配色（2026-12-09 用户选定「清透冷调」）
+
+画布 `:root` token 已在 `index.css` 落地：
+
+| 用途 | token | 值 |
+|---|---|---|
+| 画布 | `--color-canvas` | `#fafcff` |
+| 细分隔线/卡片描边 | `--color-border-soft` | `#e8edf5` |
+| 强调色 | `--color-accent-500 / 600` | `#3b82f6` / `#2563eb` |
+| 成功 | `--color-success-500 / 600` | `#10b981` / `#059669` |
+| 危险（语义保留） | `--color-danger-500` | `#e11d48` |
+| 七色主色 | `--color-brand-sky/blue/indigo/violet/pink/emerald/amber` | #38bdf8 / #3b82f6 / #6366f1 / #a855f7 / #ec4899 / #10b981 / #f59e0b |
+
+规则：
+
+- 色阶 50–900 不逐个写死，统一用 `color-mix(in oklab, 主色 X%, white/black)` 派生：浅色 5/10/22/36/55%，深色混黑 12/28/44/58%。
+- 标签底色 = 主色 13–16% 混白；文字 = 主色 72% 混黑。
+- 分类看板循环顺序按「相邻不同色系」排列：sky → emerald → amber → violet → blue → pink → indigo。
+- 主操作仍是纯黑，不因换色改成彩色按钮。
+- 阴影随新画布调淡一档（卡片 0.03 / 悬停 0.05）。
+
 ## 2. 表面层级规则（本轮新增，待确认）
 
 原则：**只有直接铺在画布上的独立卡片才有投影；卡片和弹窗内部的块一律无投影或直接变灰底**。
