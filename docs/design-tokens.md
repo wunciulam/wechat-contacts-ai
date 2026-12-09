@@ -115,3 +115,56 @@ KPI 图标淡底：语义色 9–10% 混白。
 - 不新增 slate/zinc 灰阶；不混用自定义灰。
 - 页面级颜色修改只改 token，不在页面写 hex。
 - 新控件先检查 `components/ui` 是否已有唯一实现，没有再新增并登记到 design.md。
+
+## 7. 表面层级（类 = 视觉约定）
+
+| 类 | 规格 | 用途 |
+|---|---|---|
+| `.surface-card` | 白底 + 1px `--color-border-soft` + 12px 圆角 + `--shadow-card` | 画布上的卡片、KPI、面板、表格外层、看板列 |
+| `.surface-card-interactive` | 在卡片基础上：悬停边框 gray-300 + `--shadow-card-hover`，过渡 150ms | 可进入详情的卡片 |
+| `.surface-inset` | gray-50 底 + 1px gray-200 + 8px 圆角，无投影 | 弹窗内分组、步骤块、空状态、勾选容器 |
+| `.surface-flat` | 白底 + 1px `--color-border-soft` + 8px 圆角，无投影 | 弹窗内表格外层、数据卡、看板列内条目 |
+| 浮层 | 弹窗 12px 圆角 + shadow-2xl；popover 8px + 0 4px 16px #17171714 | 弹窗、抽屉、popover、批量条、toast |
+
+规则：卡片与嵌入块内部不得再加卡片投影；不要用 `shadow-sm/lg/xl` 装饰；层级靠「画布 → 卡片 → 嵌入块」三层表达。
+
+## 8. 公共控件尺寸 token
+
+来自 `components/ui/ui-system.css` 的 `:root`：
+
+| Token | 值 | 用途 |
+|---|---|---|
+| `--ui-control-height` | 38px | 桌面输入/下拉/日期 |
+| `--ui-control-height-mobile` | 44px | 手机输入 |
+| `--ui-button-height` | 36px | 桌面按钮 |
+| `--ui-touch-target` | 44px | 手机命中区 |
+| `--ui-tag-height` | 20px | 标签视觉高 |
+| `--ui-tag-radius` | 4px | 标签圆角 |
+| `--ui-tag-font-size` / `line-height` | 12px / 16px | 标签字号 |
+| `--ui-tag-padding-inline` | 8px | 标签左右内距 |
+| `--ui-tag-gap` | 4px | 标签内 gap |
+
+## 9. 一级 Tab 与分段
+
+| 项 | 一级 Tab（`components/ui/Tabs.tsx`） | 分段（`components/ui/Segmented.tsx`） |
+|---|---|---|
+| 用途 | 页面/模块切换 | 同页筛选 |
+| 容器 | 无底色，文字间 gap 28（手机 18） | gray-100 槽，内距 4，圆角 6 |
+| 选项 | 16px / 500，padding 10px 0 12px | `sm` 28px、`md` 32px（手机 md 40px） |
+| 选中 | 黑字 600 + 2px 黑色下划线 | 白底 + 深色字 + 1px 投影 |
+| 交互 | role=tab + aria-selected + 方向键 | toggle 用 aria-pressed |
+| 撑满 | — | `fill` 等分撑满（登录页等） |
+| 手机 | ≥44px 高 | 能放下时等分占满；放不下才滚动，滚动条隐藏 |
+
+## 10. 页面头部
+
+| 项 | 桌面 | 手机 |
+|---|---|---|
+| 高度 | 60px（padding 8/24） | 56px（padding 4/12） |
+| 结构 | 一级 Tab 靠左 → 设置项 → 主操作靠右 | 菜单 + 一级 Tab + 图标操作 |
+| 操作按钮 | 默认 36px，`flex:none`、不换行 | 36px 图标，5 个以内单行 |
+| 禁止 | 页面标题单独占一行、按钮被压缩成竖排 | 横向溢出 |
+
+## 11. 可视化基准
+
+设计规范的可视化基准页：`style-guide.html` + `style-guide.tsx`（dev 地址 `/style-guide.html`，构建入口同名）。它直接引用 `index.css` 与 `components/ui` 组件渲染；token 变化页面同步变化，改了 token 需回看该页。

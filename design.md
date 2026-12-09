@@ -8,6 +8,7 @@
 2. 本文定义新增界面统一标准；实现数值以实际加载的 `index.css` 为准。
 3. 页面标题复用 `components/PageHeader.tsx`；表单弹窗参照 `components/ImportModal.tsx`；确认操作复用 `components/ConfirmModal.tsx`。
 4. `index.tsx` 实际加载 `index.css`。`styles.css` 是另一套旧蓝色样式，不是当前标准，不得引入。
+4.1 可视化基准：`style-guide.html` + `style-guide.tsx`（dev 地址 `/style-guide.html`）用真实 token 与公共组件渲染全部规范；改 token 或控件后必须回看该页，规范文字与该页不一致时以两者对照后修正，不允许只改其中一边。
 5. 续期模块当前实现不是标准来源；其中黑色细框、独立关闭栏、四位小数、随意堆叠字段等问题不能复制到新页面。
 6. 下文标为“标准”的内容是今后必须遵守的约束，不代表现有全部页面已经整改完成。
 
@@ -262,7 +263,7 @@
 
 ## 2026-12-09 颜色、表面与控件统一（已实现）
 
-本轮按用户取舍把重复的控件与卡片写法收敛，实施记录见 `docs/implementation/2026-12-09-ui-control-unification.md`，token 全表见 `docs/design-tokens.md`。
+本轮按用户取舍把重复的控件与卡片写法收敛，实施记录见 `docs/implementation/2026-12-09-ui-control-unification.md`，token 全表见 `docs/design-tokens.md`，可视化基准见 `/style-guide.html`（入口 `style-guide.html` / `style-guide.tsx`，已加入构建与 `check:ui` 扫描）。
 
 ### 表面层级
 
