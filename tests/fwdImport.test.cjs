@@ -1,10 +1,10 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');const ts=require('typescript');const crypto=require('node:crypto').webcrypto;
 const moduleCache={};function localRequire(name){name=name.replace(/\.ts$/,'');if(moduleCache[name])return moduleCache[name];if(!['./policyIdentity','./policyImportRules','./fwdImport'].includes(name))throw Error(name);const exp={};moduleCache[name]=exp;vm.runInNewContext(ts.transpileModule(fs.readFileSync('services/'+name.slice(2)+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exp,require:localRequire,structuredClone});return exp;}
 const exportsObject={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('services/fwdImport.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exportsObject,crypto,structuredClone,console,require:localRequire});
-const {planFwdImport,parseFwdPayload,canonicalContactData}=exportsObject;
+const {planFwdImport,parseFwdPayload,canonicalContactData,currencyCode,paymentTermLabel,paymentFrequencyLabel}=exportsObject;
 const fixture=JSON.parse(fs.readFileSync(__dirname+'/fixtures/fwd_fixture.json','utf8'));
 const rec=fixture.records[0];
-const record=()=>({key:rec.key,customer:rec.customer,coverage:rec.coverage,detail:rec.detail});
+const record=()=>JSON.parse(JSON.stringify({key:rec.key,customer:rec.customer,coverage:rec.coverage,detail:rec.detail}));
 const payload=(records)=>({version:1,status:{complete:true,count:records.length,total:records.length,finishedAt:'2026-12-07'},records});
 const contact=(extra={})=>({id:'c1',wxid:'wechat',nickname:'客户甲',remarkName:'客户甲',remarkInfo:'手动备注',tags:['重点'],addedAt:1,dealProducts:[],intentProducts:['养老'],progressHistory:[{id:'h',date:'2026-01-01',content:'保留跟进'}],policies:[],...extra});
 
@@ -68,6 +68,70 @@ test('detail.info fills premium, payment frequency and expiry date',()=>{
   const plan=planFwdImport([],p);
   const policy=plan.contacts[0].policies[0];
   assert.equal(policy.premium,'1234');
-  assert.equal(policy.paymentFrequency,'Quarterly');
+  assert.equal(policy.paymentFrequency,'期交-季');
   assert.equal(policy.expiryDate,'2050-05-06');
+});
+
+
+test('normalises payment term and frequency so English and Chinese share one field',()=>{
+  const rich=record();
+  rich.coverage.coverage_currency='US$';
+  rich.coverage.payment_mode='Annually';
+  rich.coverage.payment_term='5 Pay';
+  rich.coverage.coverage_name={name:{zh_HK:'盈聚‧天下壽險計劃 – 5年供',en_US:'MaxFocus Legacy Insurance Plan - 5 Pay'},category:{name:{zh_HK:'終身壽險'}}};
+  const policy=planFwdImport([],payload([rich])).contacts[0].policies[0];
+  assert.equal(policy.fwd.currency,'USD');
+  assert.equal(policy.paymentFrequency,'期交-年');
+  assert.equal(policy.paymentYears,'5年');
+  assert.equal(policy.insuranceLevy,'9');
+});
+test('reads levy and payment term from nested detail sections and detail currency',()=>{
+  const rich=record();
+  delete rich.coverage.coverage_currency;
+  delete rich.coverage.total_modal_premium_with_levy;
+  delete rich.coverage.payment_mode;
+  delete rich.coverage.coverage_premium;
+  rich.coverage.coverage_name={name:{zh_HK:'測試計劃'}};
+  rich.detail={info:{currency:'HKD'}, premiumInfo:{insurance_levy:'12.5', modal_premium:'1000'}, policyInfo:{payment_term:'10 years'}};
+  const policy=planFwdImport([],payload([rich])).contacts[0].policies[0];
+  assert.equal(policy.fwd.currency,'HKD');
+  assert.equal(policy.insuranceLevy,'12.5');
+  assert.equal(policy.paymentYears,'10年');
+  assert.equal(policy.paymentFrequency,'');
+  assert.equal(policy.premium,'1000');
+});
+test('payment and currency helpers treat English and Chinese variants as equivalent',()=>{
+  assert.equal(paymentTermLabel('5 Pay'),'5年');
+  assert.equal(paymentTermLabel('5年供'),'5年');
+  assert.equal(paymentTermLabel('10 years'),'10年');
+  assert.equal(paymentTermLabel('五年供'),'5年');
+  assert.equal(paymentFrequencyLabel('Semi-Annually'),'期交-半年');
+  assert.equal(paymentFrequencyLabel('年繳'),'期交-年');
+  assert.equal(paymentFrequencyLabel('趸交'),'趸交');
+  assert.equal(currencyCode('US$'),'USD');
+  assert.equal(currencyCode('港幣'),'HKD');
+});
+test('repeated import keeps extracted levy and payment term',()=>{
+  const p=payload([record()]);
+  const first=planFwdImport([],p);
+  const policy=first.contacts[0].policies[0];
+  assert.equal(policy.insuranceLevy,'9');
+  assert.equal(policy.paymentYears,'5年');
+  const again=planFwdImport(first.contacts,p);
+  assert.equal(again.unchangedPolicies,1);
+});
+
+
+test('reads 當前保費徵費 and payment term from labelled detail rows',()=>{
+  const rich=record();
+  delete rich.coverage.total_modal_premium_with_levy;
+  rich.coverage.coverage_name={name:{zh_HK:'測試計劃'}};
+  rich.detail={info:{currency:'USD'}, premiumDetails:[
+    {label:'當前保費徵費', value:'9.5'},
+    {label:{zh_HK:'繳費年期'}, value:'6年供'}
+  ]};
+  const policy=planFwdImport([],payload([rich])).contacts[0].policies[0];
+  assert.equal(policy.insuranceLevy,'9.5');
+  assert.equal(policy.paymentYears,'6年');
+  assert.equal(policy.fwd.currency,'USD');
 });

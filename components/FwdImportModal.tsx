@@ -7,20 +7,23 @@ import {Upload, Check, AlertCircle, ChevronDown, ChevronRight} from 'lucide-reac
 import type {ContactImportSnapshot} from '../services/supabaseService';
 import {parseFwdPayload, planFwdImport, type FwdPayload, type Resolutions, type MergeMode, type ImportPlan} from '../services/fwdImport';
 import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
+import {formatMoney, policyCurrency} from './PolicyPaymentSummary';
 interface Props {
   open:boolean; initialPayload:unknown; onClose:()=>void;
   onLoad:()=>Promise<ContactImportSnapshot>;
   onApply:(snapshot:ContactImportSnapshot,plan:ImportPlan,payload:FwdPayload)=>Promise<void>;
 }
-const labels:Record<string,string>={policyNumber:'保单号',productName:'产品名称',company:'保险公司',premium:'保费',effectiveDate:'生效日期',status:'状态',applicant:'投保人',insured:'被保人',paymentYears:'缴费期间',insuranceType:'险种',coverage:'保额',coveragePeriod:'保障期间',expiryDate:'保障到期日',paymentFrequency:'缴费方式'};
+const labels:Record<string,string>={policyNumber:'保单号',productName:'产品名称',company:'保险公司',premium:'保费',insuranceLevy:'保险征费',effectiveDate:'生效日期',status:'状态',applicant:'投保人',insured:'被保人',paymentYears:'缴费期间',insuranceType:'险种',coverage:'保额',coveragePeriod:'保障期间',expiryDate:'保障到期日',paymentFrequency:'缴费方式'};
 // Basic fields always visible; the rest are revealed when a row expands.
 const basicFields = ['policyNumber','productName','company','effectiveDate','status','applicant','insured','premium'] as const;
-const fullFields = ['paymentYears','paymentFrequency','paymentEndDate','coveragePeriod','expiryDate','insuranceType','coverage'] as const;
+const fullFields = ['paymentYears','paymentFrequency','insuranceLevy','paymentEndDate','coveragePeriod','expiryDate','insuranceType','coverage'] as const;
+const moneyFields = new Set(['premium','insuranceLevy','coverage']);
 function FieldValue({policy,field}:{policy:any;field:string}) {
   const value = policy?.[field];
   if (value === undefined || value === null || String(value).trim() === '') return <span className="text-gray-300">—</span>;
-  return <span className="break-words">{String(value)}</span>;
+  return <span className="break-words">{moneyFields.has(field) ? formatMoney(value, policyCurrency(policy)) : String(value)}</span>;
 }
+const phoneTail = (phone: string) => String(phone || '').replace(/\D/g, '').slice(-4);
 function PolicyDetails({policy}:{policy:any}) {
   return <>
     <p className="text-xs font-medium text-gray-500">基础信息</p>
@@ -84,7 +87,7 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
             {plan.issues.map(issue=><div key={issue.key} className="grid items-start gap-x-6 gap-y-3 border-b border-gray-100 pb-4 sm:grid-cols-2">
               <div><h4 className="font-medium">{issue.name||'未提供姓名'}</h4><p className="mt-1.5 text-xs leading-relaxed text-gray-500">{issue.reason}</p></div>
               <label className="min-w-0"><span className="sr-only">{issue.name}的归属</span><Select className="" disabled={busy} value={resolutions[issue.key]||''} onValueChange={selectedValue => setResolutions({...resolutions,[issue.key]:selectedValue})}>
-                <option value="">请选择处理方式</option>{issue.candidates.map(c=><option key={c.id} value={c.id}>合并到 {c.name}{c.phone?` · ${c.phone}`:''}</option>)}{issue.allowNew&&<option value="new">建立独立客户</option>}<option value="skip">本次跳过</option>
+                <option value="">请选择处理方式</option>{issue.candidates.map(c=><option key={c.id} value={c.id}>合并到 {c.name}{phoneTail(c.phone)?`（手机尾号 ${phoneTail(c.phone)}）`:''}</option>)}{issue.allowNew&&<option value="new">建立独立客户</option>}<option value="skip">本次跳过</option>
               </Select></label>
             </div>)}
           </section>}

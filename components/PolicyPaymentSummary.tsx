@@ -1,13 +1,21 @@
 import React from 'react';
 import { inactive, nextPayment, remainingInstallments, paymentTermEnded, today, type ManagedPolicy } from '../services/renewal';
+import type { Policy } from '../types';
 import StatusBadge from './ui/StatusBadge';
+
+// Mingya and FWD both carry their own currency; manual policies are entered in CNY.
+export const policyCurrency = (policy: Pick<Policy, 'mingya' | 'fwd'>) =>
+  policy.mingya?.currency || policy.fwd?.currency || 'CNY';
+
+const CURRENCY_SYMBOLS: Record<string, string> = { USD: 'US$', HKD: 'HK$', CNY: '¥', RMB: '¥', MOP: 'MOP$' };
 
 export function formatMoney(value: unknown, currency = 'CNY') {
   if (value === null || value === undefined || String(value).trim() === '') return '待补充';
   const amount = Number(String(value).replace(/[,，]/g, ''));
-  return Number.isFinite(amount)
-    ? (currency === 'USD' ? 'US$ ' : currency === 'CNY' ? '¥ ' : currency + ' ') + amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    : '待补充';
+  if (!Number.isFinite(amount)) return '待补充';
+  const code = String(currency || '').trim().toUpperCase();
+  const prefix = CURRENCY_SYMBOLS[code] || code;
+  return `${prefix ? `${prefix} ` : ''}${amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function paymentStatus(policy: ManagedPolicy) {
@@ -35,6 +43,6 @@ export default function PolicyPaymentSummary({ policy, amount = true }: { policy
   return <div className="space-y-2">
     <PaymentDate date={next.date} estimated={next.estimated} />
     {next.amountReference&&<span className="text-xs text-gray-500">应缴金额尚未生成</span>}
-    {amount && <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums"><span className="shrink-0 whitespace-nowrap text-xs text-gray-500">{next.amountReference?'下期参考金额':'本期应缴'}</span><span className="whitespace-nowrap">{formatMoney(next.amount, policy.mingya?.currency)}</span></div>}
+    {amount && <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums"><span className="shrink-0 whitespace-nowrap text-xs text-gray-500">{next.amountReference?'下期参考金额':'本期应缴'}</span><span className="whitespace-nowrap">{formatMoney(next.amount, policyCurrency(policy))}</span></div>}
   </div>;
 }

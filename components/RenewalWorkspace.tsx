@@ -6,6 +6,7 @@ import WorkspaceDialog from "./WorkspaceDialog";
 import PolicyPaymentSummary, {
   PaymentDate,
   formatMoney,
+  policyCurrency,
 } from "./PolicyPaymentSummary";
 import { ArrowLeft, Settings } from "lucide-react";
 import PolicyDashboard from "./PolicyDashboard";
@@ -787,7 +788,7 @@ export default function RenewalWorkspace({
                             </span>
                             {formatMoney(
                               nextPayment(p)?.amount,
-                              p.mingya?.currency,
+                              policyCurrency(p),
                             )}
                           </div>
                           <div>
@@ -834,7 +835,7 @@ export default function RenewalWorkspace({
                               : "本期应缴"}
                           </dt>
                           <dd className="mt-1 tabular-nums">
-                            {formatMoney(t.amount, t.policy.mingya?.currency)}
+                            {formatMoney(t.amount, policyCurrency(t.policy))}
                           </dd>
                         </div>
                         <div>
@@ -927,7 +928,7 @@ export default function RenewalWorkspace({
                               estimated={t.estimated}
                             />
                             <div className="mt-2 tabular-nums">
-                              {formatMoney(t.amount, t.policy.mingya?.currency)}
+                              {formatMoney(t.amount, policyCurrency(t.policy))}
                             </div>
                           </td>
                           <td>

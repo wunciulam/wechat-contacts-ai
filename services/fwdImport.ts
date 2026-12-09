@@ -32,10 +32,162 @@ const policyKey = (p: Policy) => policyNumberKey(p.policyNumber) + '|' + company
 const uuid = () => crypto.randomUUID();
 const has = (v: unknown) => v !== undefined && v !== null && text(v) !== '';
 
+// FWD mixes currency codes, symbols and Chinese names, and returns policy terms in
+// English ("5 Pay") or Traditional Chinese ("5年供"). Normalise both onto the single
+// field the app already uses so the same fact is never stored twice.
+const fieldToken = (v: string) => v.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, '');
+const compactKey = (v: unknown) => fieldToken(text(v));
+
+export function currencyCode(value: unknown): string {
+  const raw = text(value);
+  if (!raw) return '';
+  const compact = raw.replace(/\s/g, '').toUpperCase();
+  if (/^(USD|US\$|USDOLLAR|USDOLLARS|美元|美金)/.test(compact)) return 'USD';
+  if (/^(HKD|HK\$|HONGKONGDOLLAR|HONGKONGDOLLARS|港幣|港币|港元)/.test(compact)) return 'HKD';
+  if (/^(CNY|RMB|RENMINBI|人民币|人民幣|￥|¥)/.test(compact)) return 'CNY';
+  if (/^(MOP|MOP\$|澳门元|澳門元|葡币|葡幣)/.test(compact)) return 'MOP';
+  return /^[A-Z]{3}$/.test(compact) ? compact : raw;
+}
+
+export function paymentFrequencyLabel(value: unknown): string {
+  const raw = text(value);
+  if (!raw) return '';
+  if (/^(期交-(?:年|半年|季|月)|趸交)$/.test(raw)) return raw;
+  const key = compactKey(raw);
+  if (/^(singlepremium|singlepay|lumpsum|oneoff|oneoffpremium|整付|一次繳|一次缴|一次性|趸交|躉交|趸缴|躉繳)$/.test(key)) return '趸交';
+  if (/(semiannual|halfyear|半年|半年繳|半年缴)/.test(key)) return '期交-半年';
+  if (/(quarter|季繳|季缴|按季)/.test(key)) return '期交-季';
+  if (/(monthly|month|月繳|月缴|按月)/.test(key)) return '期交-月';
+  if (/(annually|annual|yearly|year|年繳|年缴|按年)/.test(key)) return '期交-年';
+  return raw;
+}
+
+const NUMBER_WORDS: Record<string, number> = { 一:1, 二:2, 三:3, 四:4, 五:5, 六:6, 七:7, 八:8, 九:9 };
+function chineseNumber(value: string): number {
+  if (!value) return 0;
+  if (value === '十') return 10;
+  if (value.includes('十')) {
+    const [tensRaw, onesRaw] = value.split('十');
+    return (tensRaw ? NUMBER_WORDS[tensRaw] : 1) * 10 + (onesRaw ? NUMBER_WORDS[onesRaw] : 0);
+  }
+  return NUMBER_WORDS[value] || 0;
+}
+const numberText = (value: string) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? String(n) : value;
+};
+
+export function paymentTermLabel(value: unknown): string {
+  const raw = text(value);
+  if (!raw) return '';
+  if (/^(?:n\/?a|nil|none|-+|—|不適用|不适用|未提供)$/i.test(raw)) return '';
+  if (/(?:終身|lifetime|whole\s*life)/i.test(raw) && /(?:供|繳|缴|交|付|pay|premium)/i.test(raw)) return '终身';
+  const direct = raw.match(/(\d{1,3}(?:\.\d+)?)\s*(?:年|years?|yrs?|yr|payments?|pays?|pay|期)/i);
+  if (direct) { const n = Number(direct[1]); if (n >= 1 && n <= 100) return `${numberText(direct[1])}年`; }
+  if (/^\d{1,3}(?:\.\d+)?$/.test(raw)) { const n = Number(raw); if (n >= 1 && n <= 100) return `${numberText(raw)}年`; }
+  const chinese = raw.match(/([一二三四五六七八九十]+)\s*年/);
+  if (chinese) { const n = chineseNumber(chinese[1]); if (n >= 1 && n <= 100) return `${n}年`; }
+  return raw;
+}
+
+// Product names carry the payment term too ("... - 5 Pay" / "... – 5年供"); use it
+// only when the detail page does not expose a dedicated term field.
+export function paymentTermFromName(value: unknown): string {
+  const raw = text(value);
+  if (!raw) return '';
+  const match = raw.match(/(\d{1,3})\s*(?:pay|年\s*供|年\s*繳|年\s*缴)/i) || raw.match(/([一二三四五六七八九十]+)\s*年\s*供/);
+  return match ? paymentTermLabel(match[0]) : '';
+}
+
+// The detail endpoint nests the same information under different section names per
+// product, so read it by field alias instead of assuming one fixed shape.
+const CURRENCY_FIELDS = ['currency','coveragecurrency','policycurrency','currencycode','coin','幣種','幣別','保单货币','保單貨幣','货币'] as const;
+const PAYMENT_TERM_FIELDS = ['paymentterm','paymentterms','paymentperiod','paymentperiods','premiumterm','premiumterms','premiumpaymentterm','paymentyears','numberofpremium','noofpremium','instalmentterm','payterm','繳費年期','缴费年限','交费年限','供款年期','供款期','繳費期','缴费期间','交费期间'] as const;
+const PAYMENT_MODE_FIELDS = ['paymentmode','paymentfrequency','premiumfrequency','premiummode','modeofpayment','繳費方式','缴费方式','交費方式'] as const;
+const PAYMENT_END_FIELDS = ['paymentenddate','premiumpaidto','premiumpaidtodate','paidtodate','premiumenddate','paymenttodate','繳費完結日','繳費至','缴费至','缴费结束日期'] as const;
+const COVERAGE_PERIOD_FIELDS = ['coverageperiod','insuranceperiod','policytterm','policyterm','coverageterm','insuranceterm','保障年期','保險年期','保障期間','保障期间','保险期间','保险年期'] as const;
+const LEVY_FIELDS = ['insurancelevy','insurancelevyamount','levy','levyamount','premiumlevy','premiumlevyamount','currentpremiumlevy','currentpremiumlevyamount','currentlevy','currentlevyamount','currentpremiumlevyfee','ialevey','ia_levy','levyfee','保險徵費','保险征费','徵費','征费','保費徵費','保费征费','當前保費徵費','当前保费征费','當期保費徵費','当期保费征费'] as const;
+const LEVY_LABELS = ['當前保費徵費','当前保费征费','當期保費徵費','当期保费征费','保險徵費','保险征费','保費徵費','保费征费','徵費','征费','Current Premium Levy','Insurance Levy','Premium Levy','Levy'] as const;
+const PAYMENT_TERM_LABELS = ['繳費年期','缴费年期','繳費期限','缴费期限','保費繳付年期','保费缴付年期','供款年期','供款期限','繳費期','缴费期','交費年期','交费年期','交费年限','缴费年限','Premium Payment Term','Payment Term','Premium Term'] as const;
+const PREMIUM_FIELDS = ['premium','modalpremium','coveragepremium','periodicpremium','annualpremium','regularpremium','singlepremium','currentpremium','單期保費','单期保费','保費','保费','當前保費','当前保费'] as const;
+const TOTAL_PREMIUM_FIELDS = ['totalmodalpremiumwithlevy','totalmodalpremium','totalpremiumwithlevy','premiumwithlevy','totalpremium','保費總額','保费总额','含徵費保費','含征费保费'] as const;
+const LABEL_FIELDS = ['label','name','title','text','displayname','displaylabel','fieldlabel','fieldname','caption','labeltext','fieldtitle'] as const;
+const VALUE_FIELDS = ['value','amount','displayvalue','formattedvalue','text','content','fieldvalue','result','displaytext'] as const;
+
+function findNested(root: unknown, aliases: readonly string[], maxDepth = 8): unknown {
+  const wanted = new Set(aliases.map(fieldToken));
+  const walk = (node: unknown, depth: number): unknown => {
+    if (!node || typeof node !== 'object' || depth > maxDepth) return undefined;
+    if (Array.isArray(node)) {
+      for (const item of node) { const hit = walk(item, depth + 1); if (hit !== undefined) return hit; }
+      return undefined;
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (wanted.has(fieldToken(key)) && value != null && typeof value !== 'object' && text(value) !== '') return value;
+    }
+    for (const value of Object.values(node)) { const hit = walk(value, depth + 1); if (hit !== undefined) return hit; }
+    return undefined;
+  };
+  return walk(root, 0);
+}
+
+// FWD detail pages often expose premium components as { label, value } rows.
+// Match the visible Traditional Chinese label and take the sibling value.
+function findLabeledValue(root: unknown, labels: readonly string[], maxDepth = 8): unknown {
+  const wanted = new Set(labels.map(fieldToken));
+  const labelKeys = new Set(LABEL_FIELDS.map(fieldToken));
+  const valueKeys = new Set(VALUE_FIELDS.map(fieldToken));
+  const walk = (node: unknown, depth: number): unknown => {
+    if (!node || typeof node !== 'object' || depth > maxDepth) return undefined;
+    if (Array.isArray(node)) {
+      for (const item of node) { const hit = walk(item, depth + 1); if (hit !== undefined) return hit; }
+      return undefined;
+    }
+    const labelText = (value: unknown): string => {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object') return text((value as Json).zh_HK || (value as Json).en_US || (value as Json).name);
+      return '';
+    };
+    const entries = Object.entries(node);
+    const labeled = entries.some(([, value]) => wanted.has(fieldToken(labelText(value))));
+    if (labeled) {
+      for (const [key, value] of entries) {
+        if (value == null || typeof value === 'object') continue;
+        if (valueKeys.has(fieldToken(key)) && text(value) !== '') return value;
+      }
+      for (const [key, value] of entries) {
+        if (value == null || typeof value === 'object' || text(value) === '') continue;
+        if (labelKeys.has(fieldToken(key)) || wanted.has(fieldToken(labelText(value)))) continue;
+        return value;
+      }
+    }
+    for (const value of Object.values(node)) { const hit = walk(value, depth + 1); if (hit !== undefined) return hit; }
+    return undefined;
+  };
+  return walk(root, 0);
+}
+
+const numeric = (v: unknown): number | undefined => {
+  const raw = text(v);
+  if (!raw || !/\d/.test(raw)) return undefined;
+  const n = Number(raw.replace(/[^0-9.\-]/g, ''));
+  return Number.isFinite(n) ? n : undefined;
+};
+
+// Prefer an explicit levy field. Older FWD detail payloads only expose the premium
+// with levy, in which case the levy is the difference between the two amounts.
+function extractLevy(detail: unknown, coverage: Json): string {
+  const explicit = findLabeledValue(detail, LEVY_LABELS) ?? findNested(detail, LEVY_FIELDS) ?? findNested(coverage, LEVY_FIELDS);
+  if (has(explicit)) return text(explicit);
+  const total = numeric(findNested(detail, TOTAL_PREMIUM_FIELDS) ?? coverage.total_modal_premium_with_levy ?? coverage.total_modal_premium_with_levies ?? coverage.premium_with_levy);
+  const premium = numeric(coverage.coverage_premium ?? coverage.modal_premium ?? findNested(detail, PREMIUM_FIELDS));
+  if (total === undefined || premium === undefined || total <= premium) return '';
+  return String(Math.round((total - premium) * 100) / 100);
+}
+
 // FWD portal uses traditional Chinese; the system stores simplified Chinese. When
 // comparing person names for dedup, normalize the Traditional form before matching.
 const T2S: Record<string, string> = {
-  T2S:' Record<string',
   偉:'伟',
   國:'国',
   華:'华',
@@ -398,7 +550,7 @@ function compactCoverage(customer: Json, coverage: Json, capturedAt: string, key
     key, capturedAt,
     policyId: text(coverage.policy_id),
     companyId: text(coverage.company_id),
-    currency: text(coverage.coverage_currency || coverage.currency),
+    currency: currencyCode(coverage.coverage_currency || coverage.currency),
     rawStatus: text(coverage.coverage_status?.id || coverage.policy_status?.id || coverage.status?.id || ''),
     effectiveDate: dateKey(coverage.inforce_date || coverage.coverage_issue_date || coverage.issue_date),
     expiryDate: dateKey(coverage.mat_or_exp_date || coverage.coverage_term_date || coverage.expiry_date),
@@ -410,8 +562,9 @@ function compactCoverage(customer: Json, coverage: Json, capturedAt: string, key
       name: nameText(r.name || r.coverage_name),
       premium: text(r.premium || r.coverage_premium),
       coverage: text(r.sum_insured || r.coverage_sum_insured),
-      paymentPeriod: text(r.payment_mode),
-      insurancePeriod: text(r.insurance_period),
+      // payment_mode is the frequency (Annually/Quarterly), not the payment term.
+      paymentPeriod: text(r.payment_period || r.payment_term || r.payment_years || r.premium_term || r.premium_payment_term || r.number_of_premium || r.no_of_premium || findLabeledValue(r, PAYMENT_TERM_LABELS) || ''),
+      insurancePeriod: text(r.insurance_period || r.coverage_period || r.policy_term),
       effectiveDate: dateKey(r.issue_date),
       endDate: dateKey(r.term_date),
       state: text(r.status?.id || r.status),
@@ -428,15 +581,16 @@ function fillRawDetail(fwd: FwdPolicyData, detail: Json | null): FwdPolicyData {
   const info = detail.info || detail;
   const address = text(detail.address || info.address);
   if (address && !fwd.applicant.address) fwd.applicant.address = address;
-  const next = { ...fwd, rawDetail: detail };
-  const currency = text(info.currency || info.coverage_currency);
-  if (currency && !next.currency) next.currency = currency;
-  const effectiveDate = dateKey(info.inforce_date || info.issue_date);
+  const next = { ...fwd, rawDetail: detail, levy: '' };
+  const currency = currencyCode(info.currency || info.coverage_currency || findNested(detail, CURRENCY_FIELDS));
+  if (currency) next.currency = currency;
+  const effectiveDate = dateKey(info.inforce_date || info.issue_date || findNested(detail, ['inforcedate','issuedate','生效日期','保單生效日']));
   if (effectiveDate && !next.effectiveDate) next.effectiveDate = effectiveDate;
-  const expiryDate = dateKey(info.mat_or_exp_date || info.expiry_date || info.coverage_term_date || info.guarantee_end_date);
+  const expiryDate = dateKey(info.mat_or_exp_date || info.expiry_date || info.coverage_term_date || info.guarantee_end_date || findNested(detail, ['matorexpdate','expirydate','coveragetermdate','coverageenddate','保障到期日','保單到期日']));
   if (expiryDate) next.expiryDate = expiryDate;
   const rawStatus = text(info.status?.id || info.policy_status?.id);
   if (rawStatus && !next.rawStatus) next.rawStatus = rawStatus;
+  next.levy = extractLevy(detail, fwd.rawCoverage || {});
   return next;
 }
 
@@ -470,11 +624,23 @@ export function normalizeFwd(payload: FwdPayload): { items: IncomingPolicy[]; du
     const source = fillRawDetail(compactCoverage(customer, coverage, capturedAt, key), r.detail);
     const productName = text(coverage.coverage_name?.name?.zh_HK || coverage.coverage_name?.name?.en_US || coverage.policy_plan?.name?.zh_HK || coverage.policy_plan?.name?.en_US || coverage.plan?.name?.zh_HK || coverage.plan?.name?.en_US || coverage.coverage_name?.name || coverage.productName);
     const coverageAmt = text(coverage.coverage_sum_insured ?? coverage.sum_insured);
-    const detailInfo = (source.rawDetail as Json | null)?.info || (source.rawDetail as Json | null) || {};
-    const premium = text(coverage.coverage_premium ?? coverage.modal_premium ?? coverage.total_modal_premium_with_levy ?? detailInfo.premium ?? detailInfo.modal_premium ?? detailInfo.total_modal_premium_with_levy ?? '');
-    const paymentFrequency = text(coverage.payment_mode || detailInfo.payment_mode || detailInfo.payment_frequency);
-    const paymentYears = [...new Set(source.coverages.map(x => x.paymentPeriod).filter(Boolean))].join('、') || text(detailInfo.payment_period || detailInfo.payment_term || detailInfo.payment_years || '');
-    const coveragePeriod = [...new Set(source.coverages.map(x => x.insurancePeriod).filter(Boolean))].join('、') || text(detailInfo.coverage_period || detailInfo.insurance_period || detailInfo.insurancePeriod || '');
+    const detail = source.rawDetail;
+    const detailInfo = (detail as Json | null)?.info || (detail as Json | null) || {};
+    const currency = currencyCode(source.currency || coverage.coverage_currency || coverage.currency || findNested(detail, CURRENCY_FIELDS) || detailInfo.currency);
+    if (currency) source.currency = currency;
+    const premium = text(coverage.coverage_premium ?? coverage.modal_premium ?? coverage.premium ?? findNested(detail, PREMIUM_FIELDS) ?? detailInfo.premium ?? detailInfo.modal_premium ?? coverage.total_modal_premium_with_levy ?? '');
+    const paymentFrequency = paymentFrequencyLabel(coverage.payment_mode || findNested(detail, PAYMENT_MODE_FIELDS) || detailInfo.payment_mode || detailInfo.payment_frequency);
+    // A policy may carry the term in the list row, the detail page or only the product
+    // name. Normalise all sources to one "N年" value instead of keeping both languages.
+    const rowTerms = [...new Set(source.coverages.map(x => x.paymentPeriod).filter(Boolean))];
+    const detailTerm = findLabeledValue(detail, PAYMENT_TERM_LABELS) ?? findNested(detail, PAYMENT_TERM_FIELDS) ?? detailInfo.payment_period ?? detailInfo.payment_term ?? detailInfo.payment_years;
+    const terms = [...new Set((rowTerms.length ? rowTerms : detailTerm ? [detailTerm] : []).map(paymentTermLabel).filter(Boolean))];
+    const paymentYears = terms.join('、') || paymentTermFromName(productName);
+    const detailCoveragePeriod = findNested(detail, COVERAGE_PERIOD_FIELDS) ?? detailInfo.coverage_period ?? detailInfo.insurance_period ?? detailInfo.insurancePeriod;
+    const coveragePeriod = [...new Set(source.coverages.map(x => x.insurancePeriod).filter(Boolean))].join('、') || text(detailCoveragePeriod);
+    const paymentEndDate = text(findNested(detail, PAYMENT_END_FIELDS) ?? detailInfo.payment_end_date ?? coverage.paid_to_date ?? '');
+    const levy = source.levy || extractLevy(detail, coverage);
+    if (levy) source.levy = levy;
     const policy: Policy = {
       id: `fwd-${encodeURIComponent(key)}`,
       policyNumber: number,
@@ -489,7 +655,8 @@ export function normalizeFwd(payload: FwdPayload): { items: IncomingPolicy[]; du
       insuranceType: text(coverage.coverage_name?.category?.name?.zh_HK || coverage.coverage_name?.category?.name?.en_US || coverage.policy_category || detailInfo.category?.name?.zh_HK || detailInfo.category?.name?.en_US),
       coverage: coverageAmt ? coverageAmt : '',
       paymentFrequency,
-      paymentEndDate: text(detailInfo.payment_end_date || coverage.paid_to_date || ''),
+      insuranceLevy: levy,
+      paymentEndDate,
       coveragePeriod,
       expiryDate: source.expiryDate,
       fwd: source,
@@ -580,7 +747,7 @@ export function planFwdImport(existing: Contact[], payload: FwdPayload, resoluti
     if (matches.length === 1) {
       const old = matches[0].policy; const merged = { ...old };
       if (policyNumberKey(old.policyNumber) === policyNumberKey(p.policyNumber)) merged.policyNumber = p.policyNumber;
-      for (const key of ['policyNumber', 'productName', 'company', 'premium', 'effectiveDate', 'status', 'applicant', 'insured', 'paymentYears', 'paymentFrequency', 'paymentEndDate', 'coveragePeriod', 'expiryDate', 'insuranceType', 'coverage'] as const) {
+      for (const key of ['policyNumber', 'productName', 'company', 'premium', 'effectiveDate', 'status', 'applicant', 'insured', 'paymentYears', 'paymentFrequency', 'insuranceLevy', 'paymentEndDate', 'coveragePeriod', 'expiryDate', 'insuranceType', 'coverage'] as const) {
         const value = p[key]; if (has(old[key]) && has(value) && text(old[key]) !== text(value)) { plan.fieldConflicts++; plan.conflicts.push({ number: p.policyNumber, field: key, existing: text(old[key]), incoming: text(value) }); }
         if (has(value) && (mode === 'source' || !has(old[key]))) merged[key] = value;
       }

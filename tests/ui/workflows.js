@@ -24,7 +24,8 @@ async (page) => {
   const count = await detail
     .locator(".input:visible,.ui-date-control:visible")
     .count();
-  if (count !== 18) throw Error("detail fields count " + count);
+  if (count !== 19) throw Error("detail fields count " + count);
+  await detail.getByLabel("保险征费", { exact: true }).waitFor();
   await detail.getByLabel("缴费银行", { exact: true }).waitFor();
   await detail.getByLabel("缴费账号", { exact: true }).waitFor();
   await detail.getByLabel("缴费方式", { exact: true }).click();

@@ -1,0 +1,54 @@
+# FWD 导入字段与采集跳转修复
+
+## 用户反馈
+
+1. 选中投保人后名字后面出现一串数字。
+2. 缴费年限要按含义合并英文与中文，不要重复造字段。
+3. 金额单位有元也有美元；FWD 导入以美元为主，需要正确识别。
+4. 保险征费（FWD 页面名称：當前保費徵費）、交费年限要从详情页取回。
+5. 插件应能自动跳到带筛选的 FWD 保单列表页。
+
+## 改动
+
+### 投保人候选文案
+
+- `components/FwdImportModal.tsx`：同名联系人的归属下拉不再拼接完整手机号，改为「合并到 姓名（手机尾号 8000）」，且仅在存在手机号时显示尾号。
+- `components/PolicyFieldsForm.tsx`：投保人/被保人下拉默认只显示姓名；只有同名重名时才追加「（手机尾号 XXXX）」，不再使用 `·` 把副信息串在姓名后。
+
+### 缴费年限与缴费方式
+
+- `services/fwdImport.ts`：新增 `paymentTermLabel` / `paymentFrequencyLabel`，把 `5 Pay`、`5年供`、`5年繳`、`10 years` 等统一成系统现有的 `5年` / `10年`；`Annually`、`年繳` 等统一映射到现有缴费方式 `期交-年`（半年/季/月/趸交同理）。不新增字段。
+- 列表行的 `payment_mode` 不再被误当成缴费年限；缴费年限优先取列表年限、详情年限，最后才从产品名（`- 5 Pay`）推导。
+
+### 币种与金额
+
+- 按 `coverage_currency` / 详情 `currency` 识别 USD/HKD/CNY，导入预览、保单详情、保单列表/手机卡、续期页统一按币种显示 `US$` / `HK$` / `¥`，FWD 不再默认人民币。
+- `components/PolicyPaymentSummary.tsx` 增加 `policyCurrency`，`formatMoney` 支持常见币种符号。
+
+### 保险征费与详情字段
+
+- `services/fwdImport.ts`：递归读取详情中的嵌套字段；新增「标签 + 数值」结构识别，支持 `當前保費徵費` 等中文标签，以及 `insurance_levy` / `current_premium_levy` 等键名。
+- 找不到显式征费时，用 `total_modal_premium_with_levy − coverage_premium` 差额兜底。
+- 保单类型新增 `insuranceLevy`，保单详情、编辑表单、导入预览与列表显示该字段；合并更新时作为普通字段处理。
+- `tools/fwd-export-extension/export.js` 的 Excel 汇总同步增加「保险征费」「缴费年限」列。
+
+### 插件自动跳到筛选页
+
+- `tools/fwd-export-extension/background.js`：记住最近一次带 `agent_id` 的筛选列表页（session 级，不写账号凭证到磁盘）；下次采集直接打开该链接，不再停在 FWD 首页。
+- 打开已存在的 FWD 标签页时，若可跳转也直接进入记忆的筛选页；登录页仍先让用户登录，登录后再进入筛选页。
+- `tools/fwd-export-extension/query-url.js`：筛选参数原样保留（`relation=PI`、状态、location 等），只在缺失时补 `relation=PH`、`policy_status_key=G1`、正式保单状态和分页默认值；清除临时 `searchSubmitTriggerOn`。
+- 扩展版本 1.0.4，下载包 `/downloads/fwd-capture-extension-v1.0.4.zip`，安装后需在 `chrome://extensions` 重新加载。
+
+## 验证
+
+- `npm run check:release` 通过：类型检查、150 项业务测试、生产构建、完整浏览器回归。
+- 新增业务测试：币种识别、缴费年限英文/中文合并、详情嵌套与「标签+值」提取、重复导入稳定性。
+- 新增 `tests/fwdQueryUrl.test.mjs`：记忆链接保留 `relation=PI` 等筛选、缺省链接回退 `relation=PH`、非法状态被替换。
+- FWD 浏览器回归新增：展开明细显示 `US$` 保费、`保险征费`、`5年`；同名归属下拉显示「陈女士（手机尾号 8000）」且不再出现完整手机号。
+- 截图：`output/ui-regression/fwd-capture-preview-desktop.png`、`fwd-capture-preview-mobile.png`、`policy-edit-desktop.png`。
+
+## 待办
+
+- 尚未发布到 baobao 正式域名。
+- 用户安装的扩展需要更新到 1.0.4 后才会具备自动跳转能力；Web 端字段修复随站点发布生效。
+- 若真实 FWD 详情接口的征费字段既不是中英文标签也不是 `*_levy` 键名，需要用户提供一份导出 JSON 再补映射。

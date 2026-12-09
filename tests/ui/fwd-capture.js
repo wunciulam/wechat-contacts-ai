@@ -28,7 +28,7 @@ async (page) => {
         coverage_sum_insured: 50000,
         payment_mode: "Annually"
       },
-      detail: null
+      detail: { info: { currency: "USD" }, premiumInfo: { insurance_levy: "1.2" }, policyInfo: { payment_term: "5 Pay" } }
     }],
     failures: []
   };
@@ -46,7 +46,7 @@ async (page) => {
   const downloadLinks = guide.getByRole("link", { name: /下载.*采集助手/, exact: false });
   if (await downloadLinks.count() < 2) throw Error("FWD guide must offer direct and fixed download actions");
   for (let i = 0; i < await downloadLinks.count(); i++) {
-    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.0.3.zip")) throw Error("FWD download must use v1.0.3");
+    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.0.4.zip")) throw Error("FWD download must use v1.0.4");
   }
   if (await guide.getByRole("listitem").count() !== 3) throw Error("FWD guide must show three installation steps");
   await page.evaluate(() => { window.__fwdDialogKept = true; });
@@ -74,7 +74,48 @@ async (page) => {
   await preview.waitFor();
   await preview.getByText(/新增保单/).first().waitFor();
   await preview.locator("table").getByText("FWDTEST001", { exact: true }).waitFor();
+  await preview.locator("table").getByRole("button", { name: "展开", exact: true }).first().click();
+  const detailTable = preview.locator("table");
+  await detailTable.getByText("保险征费", { exact: true }).waitFor();
+  await detailTable.getByText(/US\$ 1,000\.00/).waitFor();
+  await detailTable.getByText(/US\$ 1\.20/).waitFor();
+  await detailTable.getByText("5年", { exact: true }).waitFor();
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/fwd-capture-preview-desktop.png" });
+
+  page._follow.contacts.push({
+    ...page._follow.contacts[0],
+    id: "same-name-chen",
+    remarkName: "陈女士",
+    nickname: "陈女士",
+    phoneNumber: "138 0013 8000",
+    policies: [],
+  });
+  await page.reload();
+  await page.getByRole("button", { name: /添加 \/ 导入/ }).waitFor();
+  const sameNamePayload = {
+    ...payload,
+    status: { ...payload.status, count: 1, total: 1 },
+    records: [{
+      ...payload.records[0],
+      key: "fwd-test:FWDTEST002",
+      customer: { ...payload.records[0].customer, customer_internal_id: "FWDID002", name: { zh_HK: "陈女士" } },
+      coverage: {
+        ...payload.records[0].coverage,
+        policy_id: "FWDTEST002",
+        coverage_number: 2,
+        policy_owner: [{ ...payload.records[0].coverage.policy_owner[0], customer_internal_id: "FWDID002", name: { zh_HK: "陈女士" } }],
+        coverage_insured: { ...payload.records[0].coverage.coverage_insured, customer_internal_id: "FWDID002", name: { zh_HK: "陈女士" } }
+      }
+    }]
+  };
+  await page.waitForFunction(() => document.documentElement.dataset.fwdImport === "1");
+  await page.evaluate(data => window.postMessage({ type: "FWD_IMPORT_PREVIEW", payload: data }, window.location.origin), sameNamePayload);
+  const issuePreview = page.getByRole("dialog", { name: "FWD 保单导入", exact: true });
+  await issuePreview.getByText("同名联系人已存在，请确认归属", { exact: true }).waitFor();
+  await issuePreview.getByRole("combobox").last().click();
+  await page.getByRole("option", { name: /合并到 陈女士（手机尾号 8000）/, exact: true }).waitFor();
+  if (await page.getByRole("option", { name: /138 0013 8000/, exact: false }).count()) throw Error("resolver must not append the full phone number");
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 
   await page.setViewportSize({ width: 375, height: 812 });

@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+
+const context = { URL };
+vm.runInNewContext(fs.readFileSync(new URL('../tools/fwd-export-extension/query-url.js', import.meta.url), 'utf8'), context);
+const { isQueryUrl, filteredQueryUrl, hasInForceFilters } = context.FwdQueryUrl;
+
+const userUrl = 'https://irisplus.fwd.com.hk/customer-and-policy-enquiry-zh/aes/policy-and-customer-v2?agent_id=55982&date_of_birth_from=%7B%22year%22:null,%22month%22:null%7D&date_of_birth_to=%7B%22year%22:null,%22month%22:null%7D&relation=PI&enable_direct_marketing=All&policy_status=1,2,3,4,V,X,Z,W,X,V&policy_status_key=G1&sort_by=name.en_US&order_by=ASC&limit=25&offset=0&location=HK&pool_id=individual&searchSubmitTriggerOn=2026-12-09T20:33:54&agent_id_selected=55982';
+
+test('remembered filtered list keeps relation=PI and the representative filters', () => {
+  const href = filteredQueryUrl(userUrl, '55982');
+  const query = new URL(href).searchParams;
+  assert.equal(query.get('relation'), 'PI');
+  assert.equal(query.get('agent_id'), '55982');
+  assert.equal(query.get('agent_id_selected'), '55982');
+  assert.equal(query.get('policy_status_key'), 'G1');
+  assert.equal(query.get('policy_status'), '1,2,3,4,V,X,Z,W,X,V');
+  assert.equal(query.get('location'), 'HK');
+  assert.equal(query.get('offset'), '0');
+  assert.equal(query.get('searchSubmitTriggerOn'), null);
+  assert.equal(hasInForceFilters(href), true);
+});
+
+test('new links default to policyholder in-force filters', () => {
+  const href = filteredQueryUrl('', '55982');
+  const query = new URL(href).searchParams;
+  assert.equal(query.get('relation'), 'PH');
+  assert.equal(query.get('policy_status_key'), 'G1');
+  assert.equal(query.get('policy_status'), '1,2,3,4,V,X,Z,W');
+  assert.equal(isQueryUrl(href), true);
+  assert.equal(hasInForceFilters(href), true);
+});
+
+test('filters outside the in-force set are replaced', () => {
+  const href = filteredQueryUrl('https://irisplus.fwd.com.hk/customer-and-policy-enquiry-zh/aes/policy-and-customer-v2?agent_id=1&relation=PH&policy_status=9', '1');
+  assert.equal(new URL(href).searchParams.get('policy_status'), '1,2,3,4,V,X,Z,W');
+});

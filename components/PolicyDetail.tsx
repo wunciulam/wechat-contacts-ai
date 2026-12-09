@@ -4,7 +4,7 @@ import PolicyFieldsForm, {policyFields} from './PolicyFieldsForm';
 import MingyaPolicyDetailModal from './MingyaPolicyDetailModal';
 import { createPortal } from 'react-dom';
 import { DialogFooterContext } from './WorkspaceDialog';
-import PolicyPaymentSummary, { formatMoney } from './PolicyPaymentSummary';
+import PolicyPaymentSummary, { formatMoney, policyCurrency } from './PolicyPaymentSummary';
 import { Edit2, Save } from 'lucide-react';
 import type { Contact } from "../types";
 import React, { useState } from "react";
@@ -51,7 +51,7 @@ export default function PolicyDetail({
       {!editing && <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
         {fields.filter(([key]) => !['productName','policyNumber'].includes(key)).map(([key,label]) => <div key={key}>
           <dt className="text-xs text-gray-500">{label}</dt>
-          <dd className="mt-1 break-words text-sm">{key === 'premium' ? formatMoney(policy[key], policy.mingya?.currency) : String(policy[key] ?? '') || '待补充'}</dd>
+          <dd className="mt-1 break-words text-sm">{['premium','insuranceLevy','coverage'].includes(key) ? formatMoney(policy[key], policyCurrency(policy)) : String(policy[key] ?? '') || '待补充'}</dd>
         </div>)}
       </dl>}
       {editing && <>

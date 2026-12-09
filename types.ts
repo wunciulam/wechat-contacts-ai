@@ -74,6 +74,7 @@ export interface Policy {
   insured: string;
   paymentYears?: string;
   paymentFrequency?: string;
+  insuranceLevy?: string;
   paymentEndDate?: string;
   coveragePeriod?: string;
   expiryDate?: string;
@@ -105,6 +106,7 @@ export interface FwdPolicyData {
   effectiveDate: string;
   expiryDate: string;
   nextPayDate: string;
+  levy?: string;
   applicant: FwdPerson;
   insureds: FwdPerson[];
   beneficiaries: FwdPerson[];

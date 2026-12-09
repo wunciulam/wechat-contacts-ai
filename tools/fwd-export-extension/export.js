@@ -2,6 +2,23 @@
   'use strict';
   const name = (v) => (v && (v.zh_HK || v.en_US)) || String(v || '');
   const number = (v) => (v == null || v === '') ? '' : Number(v);
+  const currency = (v) => {
+    const raw = String(v || '').replace(/\s/g, '').toUpperCase();
+    if (/^(USD|US\$|美元|美金)/.test(raw)) return 'USD';
+    if (/^(HKD|HK\$|港幣|港币|港元)/.test(raw)) return 'HKD';
+    if (/^(CNY|RMB|人民币|人民幣|元)/.test(raw)) return 'CNY';
+    return raw || String(v || '');
+  };
+  const term = (v) => {
+    const raw = String(v || '').trim();
+    if (!raw) return '';
+    const hit = raw.match(/(\d{1,3})\s*(?:年|years?|yrs?|pay|pays?|期)/i);
+    return hit ? `${Number(hit[1])}年` : raw;
+  };
+  const termFromName = (v) => {
+    const hit = String(v || '').match(/(\d{1,3})\s*(?:pay|年\s*供|年\s*繳|年\s*缴)/i);
+    return hit ? `${Number(hit[1])}年` : '';
+  };
   function rows(payload) {
     const summary = [], all = [];
     for (const entry of payload.records) {
@@ -11,7 +28,7 @@
         保单号: k.policy_id || k.policy_number || '',
         产品名称: name(k.coverage_name?.name || k.policy_plan?.name || k.plan?.name || k.productName),
         保险公司: 'FWD',
-        币种: k.coverage_currency || info.currency || '',
+        币种: currency(k.coverage_currency || info.currency || ''),
         保费: number(k.coverage_premium ?? k.modal_premium ?? k.total_modal_premium_with_levy ?? ''),
         生效日期: k.inforce_date || k.coverage_issue_date || k.issue_date || '',
         保障到期日: k.mat_or_exp_date || k.coverage_term_date || info.mat_or_exp_date || '',
@@ -20,10 +37,17 @@
         被保人: name((k.coverage_insured || k.policy_insured?.[0])?.name) || '',
         保额: number(k.coverage_sum_insured ?? k.sum_insured ?? ''),
         缴费方式: k.payment_mode || info.payment_mode || '',
+        缴费年限: term(k.payment_term || k.payment_period || k.payment_years || '') || termFromName(name(k.coverage_name?.name || k.policy_plan?.name || k.plan?.name)),
         客户ID: c.customer_internal_id || '',
         电话: c.mobile_phone_number?.phone_number || c.home_phone_number?.phone_number || '',
         出生日期: c.date_of_birth || '',
         地址: k.policy_address || d.address || '',
+        保险征费: (() => {
+          const explicit = info.insurance_levy ?? info.current_premium_levy ?? k.current_premium_levy ?? k.insurance_levy;
+          if (explicit != null && explicit !== '') return String(explicit);
+          const base = Number(k.coverage_premium), total = Number(k.total_modal_premium_with_levy);
+          return Number.isFinite(base) && Number.isFinite(total) && total > base ? String(Math.round((total - base) * 100) / 100) : '';
+        })(),
         详情采集: entry.detail ? '成功' : '未取得',
       };
       summary.push(policy);

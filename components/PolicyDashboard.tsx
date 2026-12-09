@@ -5,7 +5,7 @@ import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import PolicyStatus from "./PolicyStatus";
 import Tag from "./ui/Tag";
 import CustomerTags from "./CustomerTags";
-import PolicyPaymentSummary, { formatMoney } from "./PolicyPaymentSummary";
+import PolicyPaymentSummary, { formatMoney, policyCurrency } from "./PolicyPaymentSummary";
 import {
   ManagedPolicy,
   dueItems,
@@ -276,7 +276,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
         const premiumStr = String(p.premium || "0");
         const val = parseFloat(premiumStr.replace(/[^0-9.]/g, ""));
         if (!isNaN(val)) {
-          const currency = p.mingya?.currency || "CNY";
+          const currency = policyCurrency(p);
           totals[currency] = (totals[currency] || 0) + val;
         }
       }
@@ -664,8 +664,9 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                               <dd>
                                 {formatMoney(
                                   policy.premium,
-                                  policy.mingya?.currency,
+                                  policyCurrency(policy),
                                 )}
+                                {policy.insuranceLevy ? <span className="mt-1 block text-xs text-gray-500">保险征费 {formatMoney(policy.insuranceLevy, policyCurrency(policy))}</span> : null}
                               </dd>
                             </div>
                             <div className="policy-mobile-card-wide">
@@ -902,8 +903,9 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                                 <td data-label="保费" className="px-4 py-3 whitespace-nowrap text-right tabular-nums font-medium text-gray-900">
                                   {formatMoney(
                                     policy.premium,
-                                    policy.mingya?.currency,
+                                    policyCurrency(policy),
                                   )}
+                                  {policy.insuranceLevy ? <small className="mt-1 block text-xs font-normal text-gray-500">征费 {formatMoney(policy.insuranceLevy, policyCurrency(policy))}</small> : null}
                                 </td>
                                 <td data-label="缴费方式 / 期间" className="px-4 py-3 text-gray-500 text-xs">
                                   <span className="block whitespace-nowrap">

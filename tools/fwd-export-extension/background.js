@@ -1,9 +1,9 @@
 'use strict';
 
+importScripts('query-url.js');
 const FWD_PORTAL_URL = 'https://irisplus.fwd.com.hk/';
 const PORTAL_TABS = 'https://irisplus.fwd.com.hk/*';
-const QUERY_PATH = '/customer-and-policy-enquiry-zh/aes/policy-and-customer-v2';
-const IN_FORCE_STATUSES = '1,2,3,4,V,X,Z,W';
+const { QUERY_PATH, isQueryUrl, filteredQueryUrl, hasInForceFilters } = FwdQueryUrl;
 const JOB_KEY = 'fwdAutoCaptureJob';
 let ticking = false;
 
@@ -13,6 +13,23 @@ async function getJob() {
 }
 async function saveJob(job) {
   await chrome.storage.session.set({[JOB_KEY]: job});
+}
+const LAST_QUERY_KEY = 'fwdLastQueryUrl';
+async function rememberQuery(url) {
+  if (!isQueryUrl(url)) return '';
+  try {
+    const target = new URL(url);
+    target.searchParams.delete('offset');
+    target.searchParams.delete('searchSubmitTriggerOn');
+    await chrome.storage.session.set({[LAST_QUERY_KEY]: target.href});
+    return target.href;
+  } catch { return ''; }
+}
+async function rememberedQuery() {
+  try {
+    const stored = await chrome.storage.session.get(LAST_QUERY_KEY);
+    return stored[LAST_QUERY_KEY] || '';
+  } catch { return ''; }
 }
 function publicStatus(job) {
   if (!job) return {phase: 'error', message: '采集任务已结束，请重新打开。'};
@@ -34,47 +51,36 @@ async function focusTab(tab) {
   await chrome.tabs.update(tab.id, {active: true});
   if (tab.windowId != null) await chrome.windows.update(tab.windowId, {focused: true});
 }
-function isQueryUrl(url) {
-  return String(url || '').includes(QUERY_PATH) && /[?&]agent_id=/.test(String(url || ''));
-}
-function filteredQueryUrl(url, agentId) {
-  const target = new URL(url || ('https://irisplus.fwd.com.hk' + QUERY_PATH));
-  if (agentId) target.searchParams.set('agent_id', agentId);
-  target.searchParams.set('relation', 'PH');
-  target.searchParams.set('policy_status_key', 'G1');
-  target.searchParams.set('policy_status', IN_FORCE_STATUSES);
-  return target.href;
-}
-function hasInForceFilters(url) {
-  try {
-    const query = new URL(url).searchParams;
-    return query.get('relation') === 'PH' && query.get('policy_status_key') === 'G1' &&
-      String(query.get('policy_status') || '').split(',').filter(Boolean).every(status => IN_FORCE_STATUSES.split(',').includes(status));
-  } catch {
-    return false;
-  }
-}
 function isLoginUrl(url) {
   const value = String(url || '');
   return /\/login(?:[/?]|$)/.test(value) || /logout/.test(value) || /^https:\/\/irisplus\.fwd\.com\.hk\/login\//.test(value);
 }
 async function openFwd(job) {
+  const remembered = await rememberedQuery();
   let tab = null;
   try {
     const tabs = await chrome.tabs.query({url: PORTAL_TABS});
     tab = tabs.find(item => isQueryUrl(item.url)) || tabs.find(item => !isLoginUrl(item.url)) || tabs[0] || null;
   } catch { /* Host permission still lets us create the page. */ }
-  if (!tab) tab = await chrome.tabs.create({url: FWD_PORTAL_URL, active: true});
-  else await focusTab(tab);
-  const query = isQueryUrl(tab.url);
+  const current = isQueryUrl(tab?.url) ? tab.url : '';
+  const filterUrl = current || remembered;
+  if (!tab) {
+    tab = await chrome.tabs.create({url: filterUrl || FWD_PORTAL_URL, active: true});
+  } else {
+    await focusTab(tab);
+    // Jump straight to the remembered filtered list instead of stopping on the portal home.
+    if (!current && filterUrl && !isLoginUrl(tab.url)) await chrome.tabs.update(tab.id, {url: filterUrl});
+  }
+  const query = isQueryUrl(tab.url || filterUrl);
   job.fwdTabId = tab.id;
   return updateJob(job, {
+    filterUrl: filterUrl || '',
     phase: query ? 'opening' : 'waiting_login',
     collectorStarted: false,
     queryOpenedAt: query ? Date.now() : null,
     message: query
-      ? '已找到 FWD 查询页，正在读取正式保单…'
-      : '正在打开 FWD；登录后会自动筛选正式保单和投保人。'
+      ? '已打开 FWD 筛选后的保单页，正在读取正式保单…'
+      : '正在打开 FWD；登录后会自动进入筛选后的保单页并采集。'
   });
 }
 
@@ -200,6 +206,7 @@ async function tick() {
       return;
     }
     if (isQueryUrl(tab.url)) {
+      await rememberQuery(tab.url);
       if (!hasInForceFilters(tab.url)) {
         const next = filteredQueryUrl(tab.url);
         if (next !== tab.url) {
@@ -222,16 +229,18 @@ async function tick() {
       }
     } else {
       const navigation = await resolveFwdNavigation(tab.id).catch(() => ({agentId: '', href: ''}));
+      const baseUrl = job.filterUrl || navigation.href || tab.url;
       const href = navigation.agentId
-        ? filteredQueryUrl(navigation.href || tab.url, navigation.agentId)
-        : navigation.href && String(navigation.href).includes(QUERY_PATH) ? new URL(navigation.href, tab.url).href : '';
+        ? filteredQueryUrl(baseUrl, navigation.agentId)
+        : navigation.href && String(navigation.href).includes(QUERY_PATH) ? filteredQueryUrl(navigation.href) : '';
       if (href && href !== tab.url) {
         await chrome.tabs.update(tab.id, {url: href});
         return updateJob(job, {
+          filterUrl: href,
           phase: 'opening',
           collectorStarted: false,
           queryOpenedAt: null,
-          message: '已登录 FWD，正在进入正式保单查询页…'
+          message: '已登录 FWD，正在进入筛选后的保单页…'
         });
       }
       const phase = 'waiting_login';
