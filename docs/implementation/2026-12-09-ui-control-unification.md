@@ -81,7 +81,12 @@
 - 禁止：手写 `rounded-full` 胶囊、旧 `.tag*` 类、为规避语义色而新造色。
 
 ### Tab 与分段
-- 唯一实现：`components/ui/Segmented.tsx`。
+- 两层分工：
+  - **一级 Tab**（页面/模块切换）：`components/ui/Tabs.tsx`，文字 16px、选中黑字 + 2px 黑色下划线，问隔 28，手机 15px。
+  - **分段筛选**（同页筛选）：`components/ui/Segmented.tsx`，灰槽 + 白底选中。
+- 页面头部只保留一行：一级 Tab 靠左，时间与设置项紧随其后，主操作靠右；不再用「页面标题 + 二级 Tab」两行堆叠。
+- 头部操作按钮统一用标准尺寸（36px），不使用 `size="sm"` 的紧凑按钮；手机换成等距图标，命中区 ≥36px 且不换行。
+- 唯一实现：`components/ui/Segmented.tsx`（筛选）与 `components/ui/Tabs.tsx`（页面级）。
 - 视觉：灰槽 `gray-100` + 白底选中 + 1px 投影；槽内距 4、圆角 6。
 - 尺寸：`size="sm"`（28px，列表筛选）、`size="md"`（32px，页面级切换；手机 40px）。
 - 撑满：`fill` 让选项等分容器（登录页分段、全宽筛选）。

@@ -38,10 +38,9 @@ import { loadFromCloud, saveToCloud } from "../services/supabaseService";
 import { aiRequestConfig } from "../services/aiProvider";
 import Button, { IconButton } from "./ui/Button";
 import Checkbox from "./ui/Checkbox";
-import Segmented from "./ui/Segmented";
 import Input from "./ui/Input";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
-import { PageHeader } from "./PageHeader";
+import Tabs from "./ui/Tabs";
 import {
   FollowupResultDialog,
   FollowupScheduleDialog,
@@ -497,63 +496,27 @@ export default function FollowupWorkspace({
   return (
     <div className="followup-workspace">
       <div className="followup-workspace-header">
-        <PageHeader
-          workbench
-          compactMobile
-          title="跟进工作台"
-          mobileLeading={
-            <>
-              <IconButton className="followup-mobile-menu-button" aria-label="筛选与添加" onClick={onOpenMenu}><Menu size={22}/></IconButton>
-              <h2 className="followup-mobile-title">{mobileTitle}</h2>
-            </>
-          }
-          className="followup-page-header"
-          actionButton={
-            <>
-              <div className="followup-desktop-actions hidden md:flex items-center gap-2">
-              <Button size="sm" onClick={onOpenAiSettings}>AI 设置</Button>
-              <Button size="sm" onClick={() => onImportAudio()}>
-                导入录音
-              </Button>
-              <Button size="sm" onClick={() => onImport()}>
-                导入聊天
-              </Button>
-              <Button
-                size="sm"
-                variant={newData ? "primary" : "secondary"}
-                disabled={busy || !!analyzing}
-                onClick={refresh}
-              >
-                {busy ? "更新中…" : "更新线索"}
-              </Button>
-              </div>
-              <div className="followup-mobile-actions flex md:hidden items-center">
-                <IconButton className="followup-mobile-action" aria-label="AI 设置" title="AI 设置" onClick={onOpenAiSettings}><Sparkles size={18}/></IconButton>
-                <IconButton className="followup-mobile-action" aria-label="导入录音" title="导入录音" onClick={() => onImportAudio()}><Mic size={18}/></IconButton>
-                <IconButton className="followup-mobile-action" aria-label="导入聊天" title="导入聊天" onClick={() => onImport()}><MessageSquare size={18}/></IconButton>
-                <IconButton className="followup-mobile-action" aria-label={busy ? "更新中" : "更新线索"} title={busy ? "更新中" : "更新线索"} disabled={busy || !!analyzing} onClick={refresh}><RotateCcw size={18}/></IconButton>
-              </div>
-            </>
-          }
-        />
-      </div>
-      <div className="followup-tabs">
-        <Segmented
-          kind="tab"
-          size="md"
-          ariaLabel="工作台视图"
-          value={tab}
-          onChange={(id) => setTab(id as "leads" | "categories")}
-          options={[
-            { id: "leads", label: "跟进线索" },
-            { id: "categories", label: "客户分类" },
-          ]}
-        />
-        <div className="followup-tabs-tools">
-          <small>
+        <div className="followup-header-row">
+          <IconButton
+            className="followup-mobile-menu-button md:hidden"
+            aria-label="筛选与添加"
+            onClick={onOpenMenu}
+          >
+            <Menu size={22} />
+          </IconButton>
+          <Tabs
+            ariaLabel="工作台视图"
+            value={tab}
+            onChange={(id) => setTab(id as "leads" | "categories")}
+            items={[
+              { id: "leads", label: "跟进线索" },
+              { id: "categories", label: "客户分类" },
+            ]}
+          />
+          <span className="followup-header-meta">
             截至{today}
             {lastUpdate ? "　" + lastUpdate + "更新" : ""}
-          </small>
+          </span>
           <Button
             variant="plain"
             className="followup-rules-action"
@@ -564,6 +527,32 @@ export default function FollowupWorkspace({
             <Settings2 size={16} />
             {tab === "leads" ? "提醒规则" : "管理分类"}
           </Button>
+          <div className="followup-header-actions followup-desktop-actions hidden md:flex">
+            <Button onClick={onOpenAiSettings}>AI 设置</Button>
+            <Button onClick={() => onImportAudio()}>导入录音</Button>
+            <Button onClick={() => onImport()}>导入聊天</Button>
+            <Button
+              variant={newData ? "primary" : "secondary"}
+              disabled={busy || !!analyzing}
+              onClick={refresh}
+            >
+              {busy ? "更新中…" : "更新线索"}
+            </Button>
+          </div>
+          <div className="followup-mobile-actions flex md:hidden items-center">
+            <IconButton
+              className="followup-mobile-action"
+              aria-label={tab === "leads" ? "提醒规则" : "管理分类"}
+              title={tab === "leads" ? "提醒规则" : "管理分类"}
+              onClick={() => (tab === "leads" ? setShowRules(true) : onManageCategories())}
+            >
+              <Settings2 size={18} />
+            </IconButton>
+            <IconButton className="followup-mobile-action" aria-label="AI 设置" title="AI 设置" onClick={onOpenAiSettings}><Sparkles size={18}/></IconButton>
+            <IconButton className="followup-mobile-action" aria-label="导入录音" title="导入录音" onClick={() => onImportAudio()}><Mic size={18}/></IconButton>
+            <IconButton className="followup-mobile-action" aria-label="导入聊天" title="导入聊天" onClick={() => onImport()}><MessageSquare size={18}/></IconButton>
+            <IconButton className="followup-mobile-action" aria-label={busy ? "更新中" : "更新线索"} title={busy ? "更新中" : "更新线索"} disabled={busy || !!analyzing} onClick={refresh}><RotateCcw size={18}/></IconButton>
+          </div>
         </div>
       </div>
       {tab === "categories" ? (
