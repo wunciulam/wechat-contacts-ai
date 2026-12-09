@@ -2,6 +2,7 @@ import Button, {IconButton} from './ui/Button';
 import Input, {SearchInput} from './ui/Input';
 import Tag from './ui/Tag';
 import {boardCardId,contactKey,contactNameKey} from '../services/contactIdentity';
+import {categoryAccent} from '../services/tagAppearance';
 import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -11,6 +12,8 @@ import * as LucideIcons from 'lucide-react';
 import { GripVertical, Plus, Search, X, UserPlus } from 'lucide-react';
 
 interface CategoryColumnProps {
+  /** 看板中的顺序，用于规范色循环 */
+  accentIndex?: number;
   category: Category | null;
   contacts: Contact[];
   count: number;
@@ -28,6 +31,7 @@ interface CategoryColumnProps {
 }
 
 const CategoryColumn: React.FC<CategoryColumnProps> = ({
+  accentIndex = 0,
   category,
   contacts,
   count,
@@ -43,6 +47,9 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
   isUncategorized,
   dragHandleProps
 }) => {
+  const accent = isUncategorized
+    ? { tone: 'neutral' as const, color: '#737373' }
+    : categoryAccent(accentIndex);
   const [isAdding, setIsAdding] = useState(false);
   const [saving,setSaving]=useState(false),[error,setError]=useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -76,13 +83,14 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
   return (
     <div
       data-category-id={isUncategorized?'__uncategorized__':category?.id}
+      style={{ '--category-color': accent.color } as React.CSSProperties}
       className={`w-72 h-full min-h-0 shrink-0 flex flex-col surface-card overflow-hidden transition-colors ${
         isOver || isDropOver ? 'ring-2 ring-gray-900 ring-offset-2' : ''
       }`}
     >
       {/* Column Header */}
       <div
-        className="p-3 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors"
+        className="category-column-head p-3 border-b border-gray-100 cursor-pointer transition-colors"
         onClick={onFilterClick}
       >
         <div className="flex items-center justify-between">
@@ -90,7 +98,7 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
             {category && (
               <div
                 className="w-7 h-7 rounded-md flex items-center justify-center text-white text-xs font-bold shrink-0"
-                style={{ backgroundColor: category.color }}
+                style={{ backgroundColor: 'var(--category-color)' }}
               >
                 {(() => {
                   const Icon = getIcon(category.icon);

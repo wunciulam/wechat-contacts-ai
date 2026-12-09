@@ -2142,6 +2142,41 @@ select.input { padding-right: 32px; }
   }
 }
 
+/* 客户分类看板：分栏头部同色系渐变；栏内记录块用同色最浅底，不用左侧黑杆 */
+.category-column-head {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--category-color, #737373) 14%, #fff) 0%,
+    #fff 100%
+  );
+}
+
+.category-column-head:hover {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--category-color, #737373) 20%, #fff) 0%,
+    #fff 100%
+  );
+}
+
+.contact-progress {
+  background: color-mix(in srgb, var(--category-color, #737373) 7%, var(--color-gray-50));
+}
+
+/* 工作台顶部：白色底 + 底部细分隔线 */
+.followup-workspace-header,
+.followup-tabs {
+  background: #fff;
+}
+
+.followup-workspace-header {
+  border-bottom: 1px solid var(--color-gray-200);
+}
+
+.followup-tabs {
+  border-bottom: 1px solid var(--color-gray-200);
+}
+
 /* 保单/客户列表：选中框紧挨头像的 44px 热区 */
 .policy-contact-check {
   display:inline-flex;

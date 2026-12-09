@@ -55,6 +55,7 @@ interface SortableCategoryColumnProps {
   category: Category;
   contacts: Contact[];
   count: number;
+  accentIndex?: number;
   isOver?: boolean;
   isFiltered?: boolean;
   onContactClick: (contact: Contact) => void;
@@ -67,6 +68,7 @@ interface SortableCategoryColumnProps {
 }
 
 const SortableCategoryColumn: React.FC<SortableCategoryColumnProps> = ({
+  accentIndex,
   category,
   contacts,
   count,
@@ -101,6 +103,7 @@ const SortableCategoryColumn: React.FC<SortableCategoryColumnProps> = ({
       className={`category-sortable-column h-full min-h-0 shrink-0 ${isDragging ? 'opacity-50' : ''}`}
     >
       <CategoryColumn
+        accentIndex={accentIndex}
         category={category}
         contacts={contacts}
         count={count}
@@ -275,9 +278,10 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
               items={categories.map(category => `category-sort-${category.id}`)}
               strategy={horizontalListSortingStrategy}
             >
-              {categories.map(category => (
+              {categories.map((category, index) => (
                 <SortableCategoryColumn
                   key={category.id}
+                  accentIndex={index}
                   category={category}
                   contacts={contactsByCategory[category.id] || []}
                   count={counts[category.id]}
@@ -296,6 +300,7 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
 
             <CategoryColumn
               key="__uncategorized__"
+              accentIndex={categories.length}
               category={null}
               contacts={contactsByCategory['__uncategorized__'] || []}
               count={counts['__uncategorized__']}

@@ -102,7 +102,7 @@ const ContactCard: React.FC<ContactCardProps> = ({
       {/* 跟进记录 - 强调显示 */}
       {latestRecord && (
         <div
-          className="mt-3 p-2 bg-gray-50 rounded-md border-l-2 border-gray-900"
+          className="mt-3 p-2 rounded-md contact-progress"
           onClick={(event) => event.stopPropagation()}
           onPointerDown={(event) => event.stopPropagation()}
         >
