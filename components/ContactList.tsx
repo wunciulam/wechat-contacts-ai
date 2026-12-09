@@ -134,7 +134,7 @@ export const ContactList: React.FC<ContactListProps> = ({
   };
 
   return (
-    <div className="flex-1 h-full w-full overflow-hidden flex flex-col bg-white relative">
+    <div className="flex-1 h-full w-full overflow-hidden flex flex-col bg-canvas relative">
       <div className={`sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100 ${isEmptyLibrary ? "contact-list-empty-header" : ""}`}>
         <PageHeader
           compactMobile

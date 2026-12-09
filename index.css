@@ -50,6 +50,11 @@
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.02);
   --shadow-md: 0 2px 4px 0 rgb(0 0 0 / 0.02);
   --shadow-lg: 0 4px 6px 0 rgb(0 0 0 / 0.02);
+
+  /* 视觉层级 level 1：浅灰画布衬托白卡，仅增加分层与质感，不动色板 */
+  --color-canvas: #f5f5f5;
+  --shadow-card: 0 1px 2px rgb(23 23 23 / 0.04), 0 4px 12px rgb(23 23 23 / 0.04);
+  --shadow-card-hover: 0 4px 14px rgb(23 23 23 / 0.07);
 }
 
 .page-header-main-actions {
@@ -916,7 +921,8 @@
 
 @layer base {
 body {
-  @apply bg-white text-gray-900 font-sans antialiased;
+  @apply text-gray-900 font-sans antialiased;
+  background: var(--color-canvas);
   min-height: 100vh;
 }
 
@@ -2395,5 +2401,76 @@ select.input { padding-right: 32px; }
 
     /* 邀请：保留必要说明，去掉手机上的重复步骤图 */
     .invite-flow {display:none;}
+  }
+}
+
+/* 视觉层级 level 1：浅灰画布 + 白卡分层（仅质感，不动主色与布局）
+   画布与阴影取自现有 gray-100 / gray-900，KPI 淡底由规范语义色派生。 */
+@layer utilities {
+  .card {
+    border-radius: 12px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .card:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .contact-list-scroll,
+  .followup-workspace,
+  .followup-home-content {
+    background: var(--color-canvas);
+  }
+
+  .contact-card {
+    border-radius: 12px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .contact-card:hover,
+  .policy-contact-card:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .policy-contact-card {
+    border-radius: 12px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .followup-stat,
+  .followup-panel {
+    border-radius: 12px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .followup-stat:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .followup-stat > div > svg {
+    width: 18px;
+    height: 18px;
+    padding: 7px;
+    box-sizing: content-box;
+    border-radius: 9px;
+    background: var(--color-gray-100);
+    color: var(--color-gray-600);
+  }
+
+  /* 逾期待办：危险色；今日待办：强调色；可以激活：成功色；
+     值得跟进保持中性灰，只用规范已有语义色，不新增紫、橙等色相。 */
+  .followup-stat:nth-child(1) > div > svg {
+    background: color-mix(in srgb, var(--color-danger-500) 9%, white);
+    color: var(--color-danger-500);
+  }
+
+  .followup-stat:nth-child(2) > div > svg {
+    background: color-mix(in srgb, var(--color-accent-500) 9%, white);
+    color: var(--color-accent-500);
+  }
+
+  .followup-stat:nth-child(4) > div > svg {
+    background: color-mix(in srgb, var(--color-success-500) 9%, white);
+    color: var(--color-success-500);
   }
 }

@@ -291,7 +291,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
   };
 
   return (
-    <div className="flex-1 h-full w-full overflow-hidden flex flex-col bg-white relative">
+    <div className="flex-1 h-full w-full overflow-hidden flex flex-col bg-canvas relative">
       {!embedded && (
         <div className={`policy-dashboard-page-header sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100 ${filteredContactsWithPolicies.length === 0 && !searchTerm.trim() && reminderCount === 0 ? "policy-dashboard-page-header-empty" : ""}`}>
           <PageHeader
@@ -465,7 +465,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             return (
               <div
                 key={contact.id}
-                className={`bg-white rounded-lg border transition-colors duration-150 overflow-hidden hover:border-gray-200 ${isSelected ? "border-gray-400" : "border-gray-100"}`}
+                className={`policy-contact-card bg-white rounded-lg border transition-colors duration-150 overflow-hidden hover:border-gray-200 ${isSelected ? "border-gray-400" : "border-gray-100"}`}
               >
                 {!embedded && (
                   <div
