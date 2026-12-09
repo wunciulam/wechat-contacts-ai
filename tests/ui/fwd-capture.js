@@ -33,8 +33,12 @@ async (page) => {
     failures: []
   };
   await page.keyboard.press("Escape");
+  await page.evaluate(() => { delete document.documentElement.dataset.fwdBridge; });
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
   const add = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
+  if (await add.getByRole("button", { name: "Excel导入", exact: true }).count()) throw Error("Excel import entry must be removed");
+  if (await add.getByRole("button", { name: "截图识别", exact: true }).count()) throw Error("image import entry must be removed");
+  await add.getByRole("button", { name: "手动录入", exact: true }).waitFor();
   await add.getByRole("button", { name: "FWD 采集", exact: true }).click();
   await add.getByRole("button", { name: "打开 FWD 并采集", exact: true }).click();
   const guide = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
@@ -42,9 +46,16 @@ async (page) => {
   const downloadLinks = guide.getByRole("link", { name: /下载.*采集助手/, exact: false });
   if (await downloadLinks.count() < 2) throw Error("FWD guide must offer direct and fixed download actions");
   for (let i = 0; i < await downloadLinks.count(); i++) {
-    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.0.2.zip")) throw Error("FWD download must use v1.0.2");
+    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.0.3.zip")) throw Error("FWD download must use v1.0.3");
   }
   if (await guide.getByRole("listitem").count() !== 3) throw Error("FWD guide must show three installation steps");
+  await page.evaluate(() => { window.__fwdDialogKept = true; });
+  await guide.getByRole("button", { name: "安装好了，重新检测", exact: true }).click();
+  await Promise.race([
+    guide.getByText("需要安装一次采集助手", { exact: true }).waitFor(),
+    guide.getByText("采集已准备", { exact: true }).waitFor()
+  ]);
+  if (!(await page.evaluate(() => window.__fwdDialogKept))) throw Error("recheck must not reload the whole page");
   await page.keyboard.press("Escape");
 
   await page.evaluate(() => { document.documentElement.dataset.fwdBridge = "1"; });
@@ -70,6 +81,8 @@ async (page) => {
   await page.getByRole("button", { name: "筛选与添加", exact: true }).click();
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
   const mobileAdd = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
+  if (await mobileAdd.getByRole("button", { name: "Excel导入", exact: true }).count()) throw Error("mobile Excel import entry must be removed");
+  if (await mobileAdd.getByRole("button", { name: "截图识别", exact: true }).count()) throw Error("mobile image import entry must be removed");
   await mobileAdd.getByRole("button", { name: "FWD 采集", exact: true }).click();
   await mobileAdd.getByRole("button", { name: "打开 FWD 并采集", exact: true }).click();
   const mobileGuide = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });

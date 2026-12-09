@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   if (window.top !== window) return;
+  if (window.__fwdBridgeInstalled) return;
+  window.__fwdBridgeInstalled = true;
   const mark = () => { try { document.documentElement.dataset.fwdBridge = '1'; } catch { /* loading */ } };
   mark();
   document.addEventListener('DOMContentLoaded', mark, {once: true});

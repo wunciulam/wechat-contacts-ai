@@ -298,6 +298,21 @@ async function requestCapture(appTabId) {
   return job;
 }
 
+async function injectBridgeIntoOpenTabs() {
+  const tabs = await chrome.tabs.query({url: [
+    'https://baobao-46d.pages.dev/*',
+    'https://*.baobao-46d.pages.dev/*',
+    'https://insurance-rose-seven.vercel.app/*',
+    'http://localhost/*',
+    'http://127.0.0.1/*'
+  ]}).catch(() => []);
+  await Promise.all(tabs.map(tab => tab.id == null ? null : chrome.scripting.executeScript({
+    target: {tabId: tab.id},
+    files: ['app-bridge.js'],
+    world: 'ISOLATED'
+  }).catch(() => null)));
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === 'FWD_CAPTURE_REQUEST' && sender.tab?.id) {
     requestCapture(sender.tab.id).then(job => sendResponse({ok: true, status: publicStatus(job)})).catch(error => sendResponse({ok: false, error: error.message}));
@@ -333,4 +348,7 @@ chrome.tabs.onRemoved.addListener(async tabId => {
   }
 });
 chrome.runtime.onStartup.addListener(tick);
-chrome.runtime.onInstalled.addListener(tick);
+chrome.runtime.onInstalled.addListener(() => {
+  injectBridgeIntoOpenTabs();
+  tick();
+});

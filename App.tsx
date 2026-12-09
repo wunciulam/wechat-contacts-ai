@@ -622,14 +622,6 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       throw new Error("客户资料已变化，请关闭后重新预览导入。");
     importSavingRef.current = true;
     try {
-      try {
-        localStorage.setItem(
-          "wechat-contacts-before-mingya",
-          JSON.stringify(snapshot.contacts),
-        );
-      } catch {
-        throw new Error("导入前备份未成功，请释放浏览器存储空间后重试。");
-      }
       const captureId = await archiveMingyaCapture(snapshot, payload);
       const importedKeys = new Set(
         plan.rows
@@ -692,14 +684,6 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       throw new Error("客户资料已变化，请关闭后重新预览导入。");
     importSavingRef.current = true;
     try {
-      try {
-        localStorage.setItem(
-          "wechat-contacts-before-fwd",
-          JSON.stringify(snapshot.contacts),
-        );
-      } catch {
-        throw new Error("导入前备份未成功，请释放浏览器存储空间后重试。");
-      }
       const captureId = await archiveFwdCapture(snapshot, payload);
       const importedKeys = new Set(
         plan.rows

@@ -142,7 +142,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
   const profileBaseline = useRef<NewContact | null>(initialData?{...initialData,policies:initialData.policies||[],progressHistory:initialData.progressHistory||[]}:null);
   const [activeTab, setActiveTab] = useState<
     "manual" | "ai" | "table" | "policies" | "fwd"
-  >(initialData?"manual":initialTab||"ai");
+  >(initialData?"manual":initialTab==="ai"||initialTab==="table"?"manual":initialTab||"manual");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [extractedList, setExtractedList] = useState<NewContact[]>([]);
@@ -233,7 +233,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
           followUpStatus: "idle",
           policies: [],
         });
-        setActiveTab(initialTab || "ai");
+        setActiveTab(initialTab === "ai" || initialTab === "table" ? "manual" : initialTab || "manual");
         setExtractedList([]);
         setExtractedTableData(null);
       }
@@ -777,20 +777,6 @@ const ImportModal: React.FC<ImportModalProps> = ({
             FWD 采集
           </Button>
           <Button
-            onClick={() => setActiveTab("ai")}
-            className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors ${activeTab === "ai" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"} cursor-pointer`}
-            variant="plain"
-          >
-            Excel导入
-          </Button>
-          <Button
-            onClick={() => setActiveTab("table")}
-            className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors ${activeTab === "table" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"} cursor-pointer`}
-            variant="plain"
-          >
-            截图识别
-          </Button>
-          <Button
             onClick={() => setActiveTab("manual")}
             className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors ${activeTab === "manual" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"} cursor-pointer`}
             variant="plain"
@@ -831,7 +817,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
           )}
           {activeTab === "fwd" && onFwdImport && (
             <section className="space-y-4">
-              <p className="max-w-xl text-sm leading-relaxed text-gray-600">登录 FWD「保單及客戶」页面，在采集助手里读取正式保单，完成后点「导入跟单仔」回到这里预览。</p>
+              <p className="max-w-xl text-sm leading-relaxed text-gray-600">打开 FWD 并登录，进入正式保单查询页后自动读取当前账号的投保人保单，完成后回到这里预览。</p>
               <Button type="button" className="" onClick={onFwdImport} variant="primary"><Upload size={16} />打开 FWD 并采集</Button>
             </section>
           )}
@@ -1686,72 +1672,6 @@ const ImportModal: React.FC<ImportModalProps> = ({
                   </>
                 )}
               </div>}
-            </div>
-          )}
-
-          {activeTab === "ai" &&
-            !loading &&
-            extractedList.length === 0 &&
-            !extractedTableData && (
-              <div
-                onClick={() => excelFileInputRef.current?.click()}
-                className="border-2 border-dashed border-gray-200 rounded-xl p-12 flex flex-col items-center justify-center text-gray-400 hover:border-gray-400 hover:bg-gray-50/20 transition-colors cursor-pointer min-h-[280px]"
-              >
-                <div className="w-16 h-16 bg-gray-50 rounded-xl flex items-center justify-center mb-4">
-                  <FileSpreadsheet
-                    size={28}
-                    className="text-gray-300"
-                    strokeWidth={2}
-                  />
-                </div>
-                <p className="font-medium text-gray-700 text-lg">
-                  上传 Excel 表格
-                </p>
-                <p className="text-sm text-gray-500 mt-2 text-center max-w-sm">
-                  支持客户信息表和保单信息表，自动识别表头并去重合并。
-                </p>
-                <p className="text-xs text-gray-400 mt-1">
-                  支持 .xlsx, .xls 格式
-                </p>
-                <input
-                  type="file"
-                  ref={excelFileInputRef}
-                  className="hidden"
-                  accept=".xlsx,.xls"
-                  onChange={(e) =>
-                    e.target.files?.[0] && processExcelFile(e.target.files[0])
-                  }
-                />
-              </div>
-            )}
-
-          {activeTab === "table" && !loading && !extractedTableData && (
-            <div
-              onClick={() => tableFileInputRef.current?.click()}
-              className="border-2 border-dashed border-gray-200 rounded-xl p-12 flex flex-col items-center justify-center text-gray-400 hover:border-gray-400 hover:bg-gray-50/20 transition-colors cursor-pointer min-h-[280px]"
-            >
-              <div className="w-16 h-16 bg-gray-50 rounded-xl flex items-center justify-center mb-4">
-                <FileSpreadsheet
-                  size={28}
-                  className="text-gray-300"
-                  strokeWidth={2}
-                />
-              </div>
-              <p className="font-medium text-gray-700 text-lg">
-                上传保单/客户表截图
-              </p>
-              <p className="text-sm text-gray-500 mt-2 text-center max-w-sm">
-                AI 将自动识别表格类型并提取数据。
-              </p>
-              <input
-                type="file"
-                ref={tableFileInputRef}
-                className="hidden"
-                accept="image/*"
-                onChange={(e) =>
-                  e.target.files?.[0] && processFile(e.target.files[0], "table")
-                }
-              />
             </div>
           )}
 
