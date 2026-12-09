@@ -76,13 +76,13 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
   return (
     <div
       data-category-id={isUncategorized?'__uncategorized__':category?.id}
-      className={`w-72 h-full min-h-0 shrink-0 flex flex-col bg-gray-50 rounded-xl transition-colors ${
+      className={`w-72 h-full min-h-0 shrink-0 flex flex-col surface-card overflow-hidden transition-colors ${
         isOver || isDropOver ? 'ring-2 ring-gray-900 ring-offset-2' : ''
       }`}
     >
       {/* Column Header */}
       <div
-        className="p-3 border-b border-gray-100 cursor-pointer hover:bg-gray-100/50 transition-colors rounded-t-xl"
+        className="p-3 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors"
         onClick={onFilterClick}
       >
         <div className="flex items-center justify-between">
@@ -203,6 +203,7 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
           ) : (
             contacts.map(contact => (
               <ContactCard
+                flat
                 key={contact.id}
                 contact={contact}
                 sortableId={boardCardId(contact.id,targetCategoryId)}

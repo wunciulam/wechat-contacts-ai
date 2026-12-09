@@ -26,6 +26,8 @@
 | 嵌入块 | `.surface-inset` | gray-50 底 + 1px gray-200 + 8px 圆角 + 无投影 | 弹窗内分组、步骤块、空状态、勾选容器 |
 | 嵌入数据区 | `.surface-flat` | 白底 + 1px gray-200 + 8px 圆角 + 无投影 | 弹窗内的表格外层、数据卡、邀请码列表 |
 | 浮层 | 既有浮层阴影 | 弹窗 12px 圆角 + shadow-2xl；popover 8px + 浮层阴影 | 弹窗、抽屉、下拉、批量操作浮条 |
+| 看板列 | `.surface-card` + `overflow-hidden` | 白底 + 边 + 12px + 投影 | 客户分类的每个分栏 |
+| 列内条目 | `.surface-flat` | 白底 + 边 + 8px，无投影 | 分栏里的客户卡（避免阴影套阴影） |
 
 阴影 token：
 
@@ -46,12 +48,15 @@
 - 唯一实现：`components/ui/Tag.tsx`，视觉 20px 高 / 4px 圆角 / 8px 内距 / 12px 字号 / 500 字重。
 - 颜色只用六个业务 tone：neutral / blue / green / amber / violet / rose（另有 inverse 表示强调）。
 - 同一个业务标签在列表、详情、侧栏必须同色：客户标签与意向产品统一走 `services/tagAppearance.ts` 的 `customerTagTone`。
+- 可勾选的标签（批量打标签）：未选中 = 规范色 `Tag` 可点击；选中 = 同一个 `Tag` 右侧出现 ×，点 × 取消。颜色一律来自 `customerTagTone`，不再用蓝底/玫红底自绘 chip。
 - 禁止：手写 `rounded-full` 胶囊、旧 `.tag*` 类、为规避语义色而新造色。
 
 ### Tab 与分段
 - 唯一实现：`components/ui/Segmented.tsx`。
 - 视觉：灰槽 `gray-100` + 白底选中 + 1px 投影；槽内距 4、圆角 6。
-- 尺寸：`size="sm"`（28px，列表筛选）、`size="md"`（32px，页面级切换）。
+- 尺寸：`size="sm"`（28px，列表筛选）、`size="md"`（32px，页面级切换；手机 40px）。
+- 撑满：`fill` 让选项等分容器（登录页分段、全宽筛选）。
+- 手机：能放下时等宽自适应并占满宽度；放不下时横向滚动，滚动条隐藏；不出现常驻滚动条挤占高度。
 - 语义：内容切换用 `kind="tab"`（role=tab + aria-selected + 方向键），筛选用 `kind="toggle"`（aria-pressed）。
 - 手机命中区由容器撑到 44px，不靠放大字号。
 - 禁止：用 Button 手拼 tab、用按钮式筛选、同页混用两种选中样式。
@@ -60,6 +65,7 @@
 - 唯一实现：`components/ui/Checkbox.tsx`（16px、原生 appearance、accent-color #171717）。
 - 所有「可勾选」语义都必须用它：行选择、全选、待办完成、批量选择。
 - 44px 命中区用容器/label 实现，勾选框视觉恒为 16px。
+- 选择框紧邻对象内容（如头像左侧），不得用头像、正文等对象本身充当选择框。
 - 禁止：自绘 `appearance:none` + `::before/::after`、用图标按钮冒充勾选框、用头像充当选中框（待定，见未决项）。
 
 ### 选中态
@@ -77,11 +83,9 @@
 
 ## 5. 未决项
 
-- 按钮 `size="sm"`（46 处）与 `.btn-danger`（1 处）是否保留；
-- 登录页「登录/注册」分段是否并入 `Segmented`（当前为已确认稿，实现独立）；
-- 批量打标签弹窗的彩色可勾选 chip 是否改成 Tag + Checkbox；
-- 保单管理手机端「头像即选择框」是否改成头像旁加 Checkbox；
-- 图表/表格内滚动容器、`.btn-sm` 等遗留样式清理。
+- 按钮 `size="sm"`（46 处）与 `.btn-danger`（1 处）是否保留（本轮未动）；
+- 图表/表格内滚动容器等遗留样式清理；
+- 登录页分段已并入 `Segmented`（fill 撑满，手机 40px），批量打标签改为规范色 Tag + ×，保单手机端改为头像旁 Checkbox——三项已按用户要求落地，待视觉验收。
 
 ## 6. 证据
 

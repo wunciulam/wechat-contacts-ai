@@ -13,6 +13,7 @@ interface ContactCardProps {
   removalLabel?: string;
   isDragging?: boolean;
   isOverlay?: boolean;
+  flat?: boolean;
   onClick: () => void;
   onStatusChange: (status: 'idle' | 'following') => void;
   onRemoveFromFollowUp?: (contactId: string) => void;
@@ -24,6 +25,7 @@ const ContactCard: React.FC<ContactCardProps> = ({
   removalLabel="移出工作台",
   isDragging,
   isOverlay,
+  flat,
   onClick,
   onStatusChange,
   onRemoveFromFollowUp
@@ -67,11 +69,9 @@ const ContactCard: React.FC<ContactCardProps> = ({
       {...listeners}
       onClick={onClick}
       onMouseDown={handleDragStart}
-      className={`bg-white rounded-lg border border-gray-100 p-3 cursor-grab active:cursor-grabbing transition-colors group relative ${
+      className={`${flat ? 'surface-flat hover:border-gray-300' : 'surface-card surface-card-interactive'} p-3 cursor-grab active:cursor-grabbing transition-colors group relative ${
         isSortableDragging || isDragging ? 'opacity-50' : ''
-      } ${isOverlay ? 'shadow-md border-gray-200' : ''} ${
-        'hover:border-gray-200 hover:shadow-md'
-      }`}
+      } ${isOverlay ? 'shadow-lg border-gray-200' : ''}`}
     >
       {/* 删除按钮 - 右上角 */}
       <IconButton

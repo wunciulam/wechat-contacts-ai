@@ -184,6 +184,42 @@
     background: var(--color-gray-100);
     max-width: 100%;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ui-segmented::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ui-segmented-fill {
+    display: flex;
+    width: 100%;
+  }
+
+  .ui-segmented-fill .ui-segmented-item {
+    flex: 1 1 0;
+  }
+
+  /* 手机：能放下时等宽自适应，放不下才横向滚动 */
+  @media (max-width: 767px) {
+    .ui-segmented {
+      display: flex;
+      width: 100%;
+    }
+
+    .ui-segmented-md .ui-segmented-item {
+      height: 40px;
+      font-size: 14px;
+    }
+
+    .ui-segmented-item {
+      flex: 1 1 auto;
+      min-width: max-content;
+    }
+
+    .followup-tabs .ui-segmented {
+      width: auto;
+    }
   }
 
   .ui-segmented-item {

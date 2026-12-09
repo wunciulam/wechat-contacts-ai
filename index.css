@@ -61,7 +61,6 @@
   display:contents;
 }
 .policy-mobile-contact-more,
-.policy-mobile-contact-select,
 .followup-task-more,
 .followup-task-mobile-date {
   display:none;
@@ -256,24 +255,16 @@
     line-height:20px !important;
     padding:2px 8px !important;
   }
-  .policy-mobile-contact-more,
-  .policy-mobile-contact-select {
+  .policy-mobile-contact-more {
     position:absolute;
     top:8px;
     right:8px;
     z-index:3;
+    display:inline-flex;
     width:44px;
     height:44px;
     min-width:44px;
     min-height:44px;
-  }
-  .policy-mobile-contact-more {
-    display:inline-flex;
-  }
-  .policy-mobile-contact-select {
-    display:flex;
-    align-items:center;
-    justify-content:center;
   }
   .policy-mobile-contact-summary.selection-mode .policy-mobile-summary-stats>svg {
     visibility:hidden;
@@ -1468,7 +1459,7 @@ select.input { padding-right: 32px; }
   .customer-profile-tags {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:22px;}
   .customer-policy-view {height:560px;min-height:320px;overflow:hidden;}
   .followup-detail-dialog .followup-success {margin:12px 24px 0;}
-  @media(max-width:767px){.customer-detail-tabs{padding:8px 16px;}.customer-profile-view{padding:16px;gap:24px;}.customer-profile-grid{grid-template-columns:1fr;gap:20px;}.customer-policy-view{height:58dvh;}}
+  @media(max-width:767px){.customer-detail-tabs{padding:8px 16px;flex-wrap:wrap;row-gap:8px;overflow:visible;}.customer-detail-tabs>.ui-segmented{flex:0 0 100%;width:100%;}.customer-profile-view{padding:16px;gap:24px;}.customer-profile-grid{grid-template-columns:1fr;gap:20px;}.customer-policy-view{height:58dvh;}}
 }
 
 @layer components {
@@ -1600,10 +1591,6 @@ select.input { padding-right: 32px; }
   .buddy-auth-notice {margin:0;font-size:14px;line-height:21px;color:var(--color-gray-600);}
   .buddy-auth-error {margin:0;font-size:14px;line-height:21px;color:var(--color-danger-600);}
   .buddy-auth-text-action {align-self:flex-start;font-size:12px;color:var(--color-gray-500);}
-  .buddy-auth-tabs {display:flex;width:100%;height:40px;margin:0;padding:3px;border:1px solid var(--color-gray-200);border-radius:8px;background:var(--color-gray-100);}
-  .buddy-auth-tabs>.ui-action {display:flex;flex:1;align-items:center;justify-content:center;min-height:32px;border-radius:5px;font-size:14px;line-height:20px;color:var(--color-gray-500);}
-  .buddy-auth-tabs>.ui-action[aria-selected="true"] {background:#fff;color:var(--color-gray-900);}
-  .buddy-auth-tabs>.ui-action:focus-visible {outline:2px solid var(--color-gray-400);outline-offset:2px;}
   .buddy-auth-title {font-size:18px;line-height:28px;font-weight:600;margin:0;color:var(--color-gray-900);}
   .buddy-auth-brand {display:flex;align-items:center;gap:12px;}
   .buddy-auth-brand-copy {display:flex;flex-direction:column;gap:4px;min-width:0;}
@@ -1717,8 +1704,6 @@ select.input { padding-right: 32px; }
     .ui-calendar-grid>button {height:44px;}
     /* 登录与注册 */
     .buddy-auth {padding:40px 20px calc(32px + env(safe-area-inset-bottom));}
-    .buddy-auth-tabs {height:52px;}
-    .buddy-auth-tabs>.ui-action {min-height:44px;}
     .buddy-auth-text-action {min-height:44px;font-size:14px;}
 
     /* 导航抽屉与手机账号页 */
@@ -1970,14 +1955,18 @@ select.input { padding-right: 32px; }
 
     /* 客户详情：全屏页、标签单行、阶段摘要替代横向轨道 */
     .customer-detail-tabs {
-      display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:4px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
       min-height:0;
       padding:8px 12px 10px;
     }
-    .customer-detail-tabs [role="tab"] {
+    .customer-detail-tabs > .ui-segmented {
       width:100%;
+      flex:none;
+    }
+    .customer-detail-tabs .ui-segmented-item {
+      flex:1 1 0;
       height:44px;
       min-width:0;
       padding:0 8px;
@@ -2151,6 +2140,17 @@ select.input { padding-right: 32px; }
     /* 邀请：保留必要说明，去掉手机上的重复步骤图 */
     .invite-flow {display:none;}
   }
+}
+
+/* 保单/客户列表：选中框紧挨头像的 44px 热区 */
+.policy-contact-check {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  height:44px;
+  flex:none;
+  cursor:pointer;
 }
 
 /* 视觉层级 level 1：浅灰画布 + 白卡分层（仅质感，不动主色与布局）

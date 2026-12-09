@@ -475,46 +475,32 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                       if (!selectionMode) toggleExpand(contact.id);
                     }}
                   >
-                    {selectionMode ? (
-                      <label
-                        className="policy-mobile-contact-select"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <Checkbox
-                          checked={isSelected}
-                          aria-label={`选择${contact.remarkName || contact.nickname}`}
-                          onChange={() => toggleSelect(contact.id)}
-                        />
-                      </label>
-                    ) : (
-                      <IconButton
-                        className="policy-mobile-contact-more"
-                        aria-label={`${contact.remarkName || contact.nickname}的更多操作`}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setContactMenu(contact);
-                        }}
-                      >
-                        <MoreHorizontal size={20} />
-                      </IconButton>
-                    )}
-                    <div className="policy-mobile-contact-main flex items-start gap-4">
-                      <Button
-                        onClick={(e) => {
-                          if (!window.matchMedia("(max-width: 767px)").matches) {
-                            e.stopPropagation();
-                            toggleSelect(contact.id, e);
-                          }
-                        }}
-                        className={`policy-mobile-contact-avatar w-12 h-12 rounded-lg border flex items-center justify-center transition-colors ${isSelected ? "bg-gray-900 border-gray-900 text-white" : "bg-gray-100 border-gray-200 text-gray-600 font-medium text-lg hover:border-gray-300"}`}
-                        variant="plain"
-                      >
-                        {isSelected ? (
-                          <CheckSquare size={20} />
-                        ) : (
-                          contact.remarkName?.[0] || "?"
-                        )}
-                      </Button>
+                    <IconButton
+                      className="policy-mobile-contact-more"
+                      aria-label={`${contact.remarkName || contact.nickname}的更多操作`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setContactMenu(contact);
+                      }}
+                    >
+                      <MoreHorizontal size={20} />
+                    </IconButton>
+                    <div className="policy-mobile-contact-main flex items-start gap-3">
+                      {selectionMode && (
+                        <label
+                          className="policy-contact-check"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <Checkbox
+                            checked={isSelected}
+                            aria-label={`选择${contact.remarkName || contact.nickname}`}
+                            onChange={() => toggleSelect(contact.id)}
+                          />
+                        </label>
+                      )}
+                      <div className="policy-mobile-contact-avatar w-12 h-12 rounded-lg border border-gray-200 bg-gray-100 text-gray-600 font-medium text-lg flex items-center justify-center">
+                        {contact.remarkName?.[0] || "?"}
+                      </div>
                       <div className="policy-mobile-contact-copy min-w-0">
                         <div className="policy-mobile-contact-title flex items-center gap-2">
                           <Button

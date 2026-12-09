@@ -1,10 +1,12 @@
 import Button from './ui/Button';
+import Tag from './ui/Tag';
 import WorkspaceDialog,{WorkspaceDialogFooter} from './WorkspaceDialog';
 import Field from './ui/Field';
 import Input from './ui/Input';
+import { customerTagTone } from '../services/tagAppearance';
 
 import React, { useState } from 'react';
-import { X, Tag, Plus, Check, Trash2, CheckCircle2, Circle } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 
 interface BatchTagModalProps {
   isOpen: boolean;
@@ -82,21 +84,27 @@ const BatchTagModal: React.FC<BatchTagModalProps> = ({
                  <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-1">
                      {existingTags.map(tag => {
                        const isSelected = selectedTags.has(tag);
+                       if (isSelected) {
+                         return (
+                           <Tag
+                             key={tag}
+                             tone={customerTagTone(tag)}
+                             onRemove={() => toggleTag(tag)}
+                           >
+                             {tag}
+                           </Tag>
+                         );
+                       }
                        return (
                          <Button
                              key={tag}
                              type="button"
+                             variant="plain"
+                             aria-pressed={false}
                              onClick={() => toggleTag(tag)}
-                             className={`px-3 py-1.5 text-xs font-medium rounded-lg border flex items-center gap-1.5 transition-colors duration-150 ${
-                                 isSelected
-                                  ? mode === 'add'
-                                    ? 'bg-primary-50 border-primary-400 text-primary-700'
-                                    : 'bg-rose-50 border-rose-400 text-rose-700'
-                                  : 'bg-white border-gray-200 text-gray-600 hover:border-primary-300 hover:text-primary-600'
-                             }`} variant="plain"
+                             className="inline-flex min-h-0 cursor-pointer p-0"
                          >
-                             {isSelected ? <CheckCircle2 size={12} /> : <Circle size={12} className="text-gray-300" />}
-                             {tag}
+                             <Tag tone={customerTagTone(tag)}>{tag}</Tag>
                          </Button>
                        );
                      })}

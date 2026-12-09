@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Button from "./ui/Button";
 import Field from "./ui/Field";
+import Segmented from "./ui/Segmented";
 import Input from "./ui/Input";
 import PasswordInput from "./ui/PasswordInput";
 import type { AuthState } from "../services/authService";
@@ -304,32 +305,22 @@ const AuthGate: React.FC<AuthGateProps> = ({
           </form>
         ) : mode === "auth" ? (
           <div className="buddy-auth-account">
-            <div className="buddy-auth-tabs" role="tablist" aria-label="登录或注册">
-              <Button
-                variant="plain"
-                role="tab"
-                aria-selected={tab === "login"}
-                onClick={() => {
-                  setTab("login");
-                  setError("");
-                  setNotice("");
-                }}
-              >
-                登录
-              </Button>
-              <Button
-                variant="plain"
-                role="tab"
-                aria-selected={tab === "register"}
-                onClick={() => {
-                  setTab("register");
-                  setError("");
-                  setNotice("");
-                }}
-              >
-                注册
-              </Button>
-            </div>
+            <Segmented
+              kind="tab"
+              size="md"
+              ariaLabel="登录或注册"
+              fill
+              value={tab}
+              onChange={(id) => {
+                setTab(id as "login" | "register");
+                setError("");
+                setNotice("");
+              }}
+              options={[
+                { id: "login", label: "登录" },
+                { id: "register", label: "注册" },
+              ]}
+            />
 
             {notice && <p role="status" className="buddy-auth-notice">{notice}</p>}
 

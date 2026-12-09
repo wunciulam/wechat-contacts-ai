@@ -18,6 +18,8 @@ type Props = {
   className?: string;
   idPrefix?: string;
   panelId?: string;
+  /** 撑满容器：等分每个选项（登录页分段、全宽筛选） */
+  fill?: boolean;
 };
 
 /**
@@ -35,6 +37,7 @@ export default function Segmented({
   className = "",
   idPrefix,
   panelId,
+  fill,
 }: Props) {
   const isTab = kind === "tab";
   const enabled = options.filter((option) => !option.disabled);
@@ -62,7 +65,7 @@ export default function Segmented({
 
   return (
     <div
-      className={`ui-segmented ui-segmented-${size} ${className}`}
+      className={`ui-segmented ui-segmented-${size}${fill ? " ui-segmented-fill" : ""} ${className}`}
       role={isTab ? "tablist" : "group"}
       aria-label={ariaLabel}
       onKeyDown={handleKeyDown}
