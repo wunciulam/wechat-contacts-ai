@@ -50,6 +50,14 @@
 - FWD 浏览器回归新增：展开明细显示 `US$` 保费、`保险征费`、`5年`；同名归属下拉显示「陈女士（手机尾号 8000）」且不再出现完整手机号。
 - 截图：`output/ui-regression/fwd-capture-preview-desktop.png`、`fwd-capture-preview-mobile.png`、`policy-edit-desktop.png`。
 
+## 发布证据（2026-12-09）
+
+- 正式源码：`codex/fwd-import-fields`，提交 `ffd9347`（字段修复 `8184aa5`）。
+- 预览：`https://20ede3c4.baobao-46d.pages.dev`（别名 `https://fwd-import-fields.baobao-46d.pages.dev`），完整浏览器回归通过。
+- 生产：`https://1bdf61e6.baobao-46d.pages.dev`，`Uploaded 0 files (24 already uploaded)`，复用预览同一构建。
+- 正式资源：`main-Maxh3Y10.js`、`index-qxlsSlM0.js`、`upload-CpC5H9Ov.js`、`index-CtKUgCrY.css` 均 200；正式域名完整回归通过（导航 `domcontentloaded`，120 秒超时）。
+- 扩展包 `/downloads/fwd-capture-extension-v1.0.5.zip`：339,994 字节，SHA-256 `4b9fa80a2209fd91c9a1238c93ecdf983ce1ed25051665d3e134dbcfa06fe43f`，正式域名实测一致。
+
 ## 待办
 
 - 尚未发布到 baobao 正式域名。
