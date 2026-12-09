@@ -1,9 +1,9 @@
 'use strict';
 
 const FWD_PORTAL_URL = 'https://irisplus.fwd.com.hk/';
-const FWD_QUERY_URL = 'https://irisplus.fwd.com.hk/customer-and-policy-enquiry-zh/aes/policy-and-customer-v2?relation=PH&policy_status_key=G1';
 const PORTAL_TABS = 'https://irisplus.fwd.com.hk/*';
 const QUERY_PATH = '/customer-and-policy-enquiry-zh/aes/policy-and-customer-v2';
+const IN_FORCE_STATUSES = '1,2,3,4,V,X,Z,W';
 const JOB_KEY = 'fwdAutoCaptureJob';
 let ticking = false;
 
@@ -37,6 +37,23 @@ async function focusTab(tab) {
 function isQueryUrl(url) {
   return String(url || '').includes(QUERY_PATH) && /[?&]agent_id=/.test(String(url || ''));
 }
+function filteredQueryUrl(url, agentId) {
+  const target = new URL(url || ('https://irisplus.fwd.com.hk' + QUERY_PATH));
+  if (agentId) target.searchParams.set('agent_id', agentId);
+  target.searchParams.set('relation', 'PH');
+  target.searchParams.set('policy_status_key', 'G1');
+  target.searchParams.set('policy_status', IN_FORCE_STATUSES);
+  return target.href;
+}
+function hasInForceFilters(url) {
+  try {
+    const query = new URL(url).searchParams;
+    return query.get('relation') === 'PH' && query.get('policy_status_key') === 'G1' &&
+      String(query.get('policy_status') || '').split(',').filter(Boolean).every(status => IN_FORCE_STATUSES.split(',').includes(status));
+  } catch {
+    return false;
+  }
+}
 function isLoginUrl(url) {
   const value = String(url || '');
   return /\/login(?:[/?]|$)/.test(value) || /logout/.test(value) || /^https:\/\/irisplus\.fwd\.com\.hk\/login\//.test(value);
@@ -47,7 +64,7 @@ async function openFwd(job) {
     const tabs = await chrome.tabs.query({url: PORTAL_TABS});
     tab = tabs.find(item => isQueryUrl(item.url)) || tabs.find(item => !isLoginUrl(item.url)) || tabs[0] || null;
   } catch { /* Host permission still lets us create the page. */ }
-  if (!tab) tab = await chrome.tabs.create({url: FWD_QUERY_URL, active: true});
+  if (!tab) tab = await chrome.tabs.create({url: FWD_PORTAL_URL, active: true});
   else await focusTab(tab);
   const query = isQueryUrl(tab.url);
   job.fwdTabId = tab.id;
@@ -57,8 +74,78 @@ async function openFwd(job) {
     queryOpenedAt: query ? Date.now() : null,
     message: query
       ? '已找到 FWD 查询页，正在读取正式保单…'
-      : '正在打开 FWD 正式保单查询页；登录后会自动开始采集。'
+      : '正在打开 FWD；登录后会自动筛选正式保单和投保人。'
   });
+}
+
+async function resolveFwdNavigation(tabId) {
+  const results = await chrome.scripting.executeScript({
+    target: {tabId},
+    world: 'MAIN',
+    func: async queryPath => {
+      const value = candidate => {
+        if (!candidate) return '';
+        try {
+          const url = new URL(candidate, location.href);
+          return url.searchParams.get('agent_id') || url.searchParams.get('agent_id_selected') || '';
+        } catch {
+          return '';
+        }
+      };
+      const current = value(location.href);
+      if (current) return {agentId: current, href: location.href};
+      const selectors = ['a[href]', '[data-agent-id]', '[data-agent-id-selected]'];
+      for (const element of document.querySelectorAll(selectors.join(','))) {
+        const href = element.getAttribute('href') || '';
+        const agentId = element.getAttribute('data-agent-id') || element.getAttribute('data-agent-id-selected') || value(href);
+        if (agentId) return {agentId, href};
+        try {
+          const target = new URL(href, location.href);
+          if (target.pathname.includes(queryPath)) return {agentId: '', href: target.href};
+        } catch { /* Not a navigable policy link. */ }
+      }
+      const source = document.documentElement.innerHTML.replace(/&amp;/g, '&');
+      const idFromSource = source.match(/agent_id(?:%3D|=)([A-Za-z0-9_-]+)/i);
+      if (idFromSource?.[1]) {
+        const candidate = Array.from(document.querySelectorAll('a[href]'))
+          .map(anchor => anchor.href)
+          .find(href => href.includes(queryPath) && href.includes('agent_id='));
+        return {agentId: idFromSource[1], href: candidate || ''};
+      }
+      for (const storage of [sessionStorage, localStorage]) {
+        for (let index = 0; index < storage.length; index++) {
+          const item = storage.getItem(storage.key(index));
+          const match = String(item || '').match(/agent_id[^A-Za-z0-9]{0,8}([A-Za-z0-9_-]+)/i);
+          if (match?.[1]) return {agentId: match[1], href: ''};
+        }
+      }
+      try {
+        const response = await fetch('/wp-json/tgo/kong-token?responseType=api', {credentials: 'include'});
+        if (response.ok) {
+          const json = await response.json();
+          const token = json?.data?.jwtToken;
+          if (token) {
+            const encoded = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+            const claims = JSON.parse(decodeURIComponent(Array.from(atob(encoded), character =>
+              '%' + character.charCodeAt(0).toString(16).padStart(2, '0')).join('')));
+            const found = [];
+            const walk = (node, path = '') => {
+              if (!node || found.length || typeof node !== 'object') return;
+              for (const [key, item] of Object.entries(node)) {
+                if (/^(agent_id|agentid|agent_code)$/i.test(key) && item != null) found.push(String(item));
+                else walk(item, path + '.' + key);
+              }
+            };
+            walk(claims);
+            if (found[0]) return {agentId: found[0], href: ''};
+          }
+        }
+      } catch { /* The page can still expose the account through its links. */ }
+      return {agentId: '', href: ''};
+    },
+    args: [QUERY_PATH]
+  });
+  return results[0]?.result || {agentId: '', href: ''};
 }
 
 async function collectorSnapshot(tabId) {
@@ -113,6 +200,18 @@ async function tick() {
       return;
     }
     if (isQueryUrl(tab.url)) {
+      if (!hasInForceFilters(tab.url)) {
+        const next = filteredQueryUrl(tab.url);
+        if (next !== tab.url) {
+          await chrome.tabs.update(tab.id, {url: next});
+          return updateJob(job, {
+            phase: 'opening',
+            collectorStarted: false,
+            queryOpenedAt: Date.now(),
+            message: '已进入 FWD 查询页，正在应用正式保单和投保人筛选…'
+          });
+        }
+      }
       if (!job.queryOpenedAt) {
         await updateJob(job, {
           phase: 'opening',
@@ -122,8 +221,23 @@ async function tick() {
         });
       }
     } else {
-      const phase = isLoginUrl(tab.url) ? 'waiting_login' : 'waiting_login';
-      const message = '请登录 FWD 並进入「保單及客戶」查询页；进入后会开始采集。';
+      const navigation = await resolveFwdNavigation(tab.id).catch(() => ({agentId: '', href: ''}));
+      const href = navigation.agentId
+        ? filteredQueryUrl(navigation.href || tab.url, navigation.agentId)
+        : navigation.href && String(navigation.href).includes(QUERY_PATH) ? new URL(navigation.href, tab.url).href : '';
+      if (href && href !== tab.url) {
+        await chrome.tabs.update(tab.id, {url: href});
+        return updateJob(job, {
+          phase: 'opening',
+          collectorStarted: false,
+          queryOpenedAt: null,
+          message: '已登录 FWD，正在进入正式保单查询页…'
+        });
+      }
+      const phase = 'waiting_login';
+      const message = isLoginUrl(tab.url)
+        ? '请在 FWD 完成登录；登录后会自动打开正式保单查询页并采集。'
+        : '正在识别当前 FWD 账号；如停留在首页，请打开「保單及客戶」入口。';
       if (job.phase !== phase || job.message !== message) await updateJob(job, {phase, message});
       return;
     }
