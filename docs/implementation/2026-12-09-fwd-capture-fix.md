@@ -28,3 +28,12 @@
 - 分支：`codex/fwd-capture-fix`
 - 扩展包：`/downloads/fwd-capture-extension-v1.0.2.zip`
 - SHA-256：`9936bfd192e1fa20270e240729567e1b553d9faea6d9f313fe0f123535d1405b`
+
+## 发布证据
+
+- Cloudflare Pages 项目：`baobao`；正式域名：`https://baobao-46d.pages.dev`。
+- 预览部署：`https://91738238.baobao-46d.pages.dev`，别名 `https://codex-fwd-capture-fix.baobao-46d.pages.dev`。
+- 生产部署：`https://6916a950.baobao-46d.pages.dev`，上传结果 `Uploaded 0 files (21 already uploaded)`，复用预览同一份构建。
+- 预览与正式域名资源完全一致：`main-Be5nW0Jt.js`、`index-DrFM9yQC.js`、`upload-Dzz7D24p.js`、`index-CDD4rzdf.css`。
+- 正式域名完整浏览器回归全部通过，含 FWD 已安装直接打开、安装指引、导入预览、手机卡片和 375px 无横向溢出。
+- 正式域名扩展包返回 HTTP 200、337,087 字节，SHA-256 与本地一致；`/__baobao_connection` 正常返回 API 网关信息。
