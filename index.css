@@ -2163,18 +2163,15 @@ select.input { padding-right: 32px; }
   background: color-mix(in srgb, var(--category-color, #737373) 7%, var(--color-gray-50));
 }
 
-/* 工作台顶部：白色底 + 底部细分隔线 */
+/* 工作台顶部：白色底，不画分隔线（靠底色与留白分层） */
 .followup-workspace-header,
 .followup-tabs {
   background: #fff;
 }
 
-.followup-workspace-header {
-  border-bottom: 1px solid var(--color-gray-200);
-}
-
+.followup-workspace-header,
 .followup-tabs {
-  border-bottom: 1px solid var(--color-gray-200);
+  border-bottom: 0;
 }
 
 /* 保单/客户列表：选中框紧挨头像的 44px 热区 */
