@@ -34,11 +34,12 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   userEmail?: string;
   onSignOut?: () => void;
+  onOpenAiSettings?: () => void;
   onOpenAccount?: (mode: "profile" | "invite") => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
-  categories,selectedCategories,onSelectCategory,onToggleAllCategories,tags, selectedTags, onSelectTag, onAddNew, onDeleteTag, onRenameTag, onBatchDeleteTags, onToggleAllTags, totalContacts, followUpCount, policyCount, currentView, onChangeView, followUpFilter, onFollowUpFilter, isMobileOpen, onCloseMobile, userEmail, onSignOut, onOpenAccount
+  categories,selectedCategories,onSelectCategory,onToggleAllCategories,tags, selectedTags, onSelectTag, onAddNew, onDeleteTag, onRenameTag, onBatchDeleteTags, onToggleAllTags, totalContacts, followUpCount, policyCount, currentView, onChangeView, followUpFilter, onFollowUpFilter, isMobileOpen, onCloseMobile, userEmail, onSignOut, onOpenAccount, onOpenAiSettings
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [editingTag, setEditingTag] = useState<string | null>(null);
@@ -187,7 +188,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           <div className={`flex items-center gap-2 min-w-0 ${compact ? 'justify-center' : 'justify-between'}`}>
             {!compact && <span className="text-xs text-gray-500 truncate" title={userEmail || undefined}>{userEmail || "已登录"}</span>}
             <div className="hidden md:block">
-              <SettingsMenu onProfile={() => onOpenAccount?.("profile")} onInvite={() => onOpenAccount?.("invite")} onSignOut={() => onSignOut?.()} />
+              <SettingsMenu onProfile={() => onOpenAccount?.("profile")} onInvite={() => onOpenAccount?.("invite")} onAiSettings={onOpenAiSettings} onSignOut={() => onSignOut?.()} />
             </div>
           </div>
         </div>

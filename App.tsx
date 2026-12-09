@@ -1874,6 +1874,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
         userEmail={userEmail}
         onSignOut={onSignOut}
+        onOpenAiSettings={() => setAiSettingsOpen(true)}
         onOpenAccount={(mode) => { setIsMobileSidebarOpen(false); setAccountOpen(mode); }}
       />
 
@@ -2098,7 +2099,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         }}
       />
       {aiSettingsOpen&&<AiSettingsDialog onClose={()=>setAiSettingsOpen(false)} onSaved={()=>window.dispatchEvent(new Event("ai-settings-changed"))}/>}
-      {accountOpen&&<AccountDialog mode={accountOpen} userEmail={userEmail} onClose={()=>setAccountOpen(null)} onModeChange={setAccountOpen} onSignOut={onSignOut}/>}
+      {accountOpen&&<AccountDialog mode={accountOpen} userEmail={userEmail} onClose={()=>setAccountOpen(null)} onModeChange={setAccountOpen} onSignOut={onSignOut} onAiSettings={()=>{setAccountOpen(null);setAiSettingsOpen(true);}}/>}
       {customerDetail && contacts.find((c) => c.id === customerDetail.id) && (
         <CustomerDetailDialog
           key={customerDetail.id}

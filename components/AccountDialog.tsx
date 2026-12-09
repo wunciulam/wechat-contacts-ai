@@ -6,7 +6,7 @@ import Field from "./ui/Field";
 import Input from "./ui/Input";
 import { changePassword } from "../services/authService";
 import InviteFriendsDialog from "./InviteFriendsDialog";
-import { ChevronRight, LogOut, UserPlus, UserRound } from "lucide-react";
+import { ChevronRight, LogOut, Sparkles, UserPlus, UserRound } from "lucide-react";
 
 export type AccountMode = "menu" | "profile" | "invite";
 
@@ -14,10 +14,12 @@ export function AccountMenu({
   userEmail,
   onModeChange,
   onSignOut,
+  onAiSettings,
 }: {
   userEmail: string;
   onModeChange: (mode: AccountMode) => void;
   onSignOut: () => void;
+  onAiSettings?: () => void;
 }) {
   return (
     <>
@@ -34,6 +36,9 @@ export function AccountMenu({
             icon: UserPlus,
             action: () => onModeChange("invite"),
           },
+          ...(onAiSettings
+            ? [{ label: "AI 设置", icon: Sparkles, action: onAiSettings }]
+            : []),
           { label: "退出登录", icon: LogOut, action: onSignOut },
         ].map(({ label, icon: Icon, action }) => (
           <Button
@@ -62,12 +67,14 @@ export default function AccountDialog({
   userEmail,
   onModeChange,
   onSignOut,
+  onAiSettings,
 }: {
   onClose: () => void;
   mode: AccountMode;
   userEmail: string;
   onModeChange: (mode: AccountMode) => void;
   onSignOut: () => void;
+  onAiSettings?: () => void;
 }) {
   if (mode === "menu")
     return (
@@ -81,6 +88,7 @@ export default function AccountDialog({
           userEmail={userEmail}
           onModeChange={onModeChange}
           onSignOut={onSignOut}
+          onAiSettings={onAiSettings}
         />
       </WorkspaceDialog>
     );

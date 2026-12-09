@@ -38,6 +38,8 @@ const PRESET_COLORS = [
   '#EC4899', '#6B7280'
 ];
 
+import { categoryAccent } from '../services/tagAppearance';
+
 const PRESET_ICONS = [
   'UserPlus', 'Star', 'CheckCircle', 'Clock',
   'DollarSign', 'Target', 'Heart', 'Award',
@@ -46,6 +48,8 @@ const PRESET_ICONS = [
 
 interface CategoryRowProps {
   category: Category;
+  /** 按分类顺序派生的规范色，与看板分栏一致 */
+  accentColor: string;
   isEditing: boolean;
   editName: string;
   editColor: string;
@@ -59,6 +63,7 @@ interface CategoryRowProps {
 
 const CategoryRow: React.FC<CategoryRowProps> = ({
   category,
+  accentColor,
   isEditing,
   editName,
   editColor,
@@ -101,7 +106,7 @@ const CategoryRow: React.FC<CategoryRowProps> = ({
       </IconButton>
       <div
         className="w-8 h-8 rounded-md flex items-center justify-center text-white text-sm font-bold shrink-0"
-        style={{ backgroundColor: isEditing ? editColor : category.color }}
+        style={{ backgroundColor: accentColor }}
       >
         {(isEditing ? editName : category.name).trim()[0] || category.name[0]}
       </div>
@@ -119,17 +124,10 @@ const CategoryRow: React.FC<CategoryRowProps> = ({
               className="w-full"
               autoFocus
             />
-            <div className="category-color-grid flex flex-wrap gap-1.5">
-              {PRESET_COLORS.map(color => (
-                <Button
-                  key={color}
-                  onClick={() => onEditColorChange(color)}
-                  className={`category-color-swatch w-5 h-5 rounded transition-colors ${editColor === color ? 'ring-2 ring-offset-1 ring-gray-900' : ''}`}
-                  style={{ backgroundColor: color }}
-                  title={color} aria-label={`颜色 ${color}`} aria-pressed={editColor===color} variant="plain"
-                />
-              ))}
-            </div>
+            <span className="inline-flex items-center gap-2 text-xs text-gray-500">
+              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: accentColor }} aria-hidden="true" />
+              颜色按分类顺序自动分配
+            </span>
           </div>
         ) : (
           <span className="text-sm font-medium text-gray-900">{category.name}</span>
@@ -189,7 +187,6 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
   const [editName, setEditName] = useState('');
   const [editColor, setEditColor] = useState(PRESET_COLORS[0]);
   const [newCategoryName, setNewCategoryName] = useState('');
-  const [newCategoryColor, setNewCategoryColor] = useState(PRESET_COLORS[0]);
   const [newCategoryIcon, setNewCategoryIcon] = useState(PRESET_ICONS[0]);
   const [isAdding, setIsAdding] = useState(false);
 
@@ -210,7 +207,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
     if (!newCategoryName.trim()) return;
     onAdd({
       name: newCategoryName.trim(),
-      color: newCategoryColor,
+      color: categoryAccent(categories.length).color,
       icon: newCategoryIcon,
       order: categories.length
     });
@@ -261,10 +258,11 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
               items={categories.map(category => category.id)}
               strategy={verticalListSortingStrategy}
             >
-              {categories.map(category => (
+              {categories.map((category, index) => (
                 <CategoryRow
                   key={category.id}
                   category={category}
+                  accentColor={categoryAccent(index).color}
                   isEditing={editingId === category.id}
                   editName={editName}
                   editColor={editColor}
@@ -291,19 +289,10 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
                 autoFocus
                 onKeyDown={e => e.key === 'Enter' && handleAdd()}
               />
-              <div className="space-y-2">
-                <p className="text-xs text-gray-500 font-medium">颜色</p>
-                <div className="category-color-grid flex flex-wrap gap-2">
-                  {PRESET_COLORS.map(color => (
-                    <Button
-                      key={color}
-                      onClick={() => setNewCategoryColor(color)}
-                      className={`category-color-swatch w-6 h-6 rounded-md transition-colors ${newCategoryColor === color ? 'ring-2 ring-offset-2 ring-gray-900' : ''}`}
-                      style={{ backgroundColor: color }} aria-label={`颜色 ${color}`} aria-pressed={newCategoryColor===color} variant="plain"
-                    />
-                  ))}
-                </div>
-              </div>
+              <span className="inline-flex items-center gap-2 text-xs text-gray-500">
+                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: categoryAccent(categories.length).color }} aria-hidden="true" />
+                颜色按分类顺序自动分配
+              </span>
               <div className="flex gap-2 pt-2">
                 <Button
                   onClick={handleAdd}

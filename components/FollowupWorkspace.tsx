@@ -513,10 +513,6 @@ export default function FollowupWorkspace({
               { id: "categories", label: "客户分类" },
             ]}
           />
-          <span className="followup-header-meta">
-            截至{today}
-            {lastUpdate ? "　" + lastUpdate + "更新" : ""}
-          </span>
           <Button
             variant="plain"
             className="followup-rules-action"
@@ -528,7 +524,6 @@ export default function FollowupWorkspace({
             {tab === "leads" ? "提醒规则" : "管理分类"}
           </Button>
           <div className="followup-header-actions followup-desktop-actions hidden md:flex">
-            <Button onClick={onOpenAiSettings}>AI 设置</Button>
             <Button onClick={() => onImportAudio()}>导入录音</Button>
             <Button onClick={() => onImport()}>导入聊天</Button>
             <Button
@@ -548,7 +543,6 @@ export default function FollowupWorkspace({
             >
               <Settings2 size={18} />
             </IconButton>
-            <IconButton className="followup-mobile-action" aria-label="AI 设置" title="AI 设置" onClick={onOpenAiSettings}><Sparkles size={18}/></IconButton>
             <IconButton className="followup-mobile-action" aria-label="导入录音" title="导入录音" onClick={() => onImportAudio()}><Mic size={18}/></IconButton>
             <IconButton className="followup-mobile-action" aria-label="导入聊天" title="导入聊天" onClick={() => onImport()}><MessageSquare size={18}/></IconButton>
             <IconButton className="followup-mobile-action" aria-label={busy ? "更新中" : "更新线索"} title={busy ? "更新中" : "更新线索"} disabled={busy || !!analyzing} onClick={refresh}><RotateCcw size={18}/></IconButton>

@@ -817,7 +817,9 @@ body {
 .page-header-search-toggle {width:44px;height:44px;flex:0 0 44px;}
 .followup-header-row {display:flex;align-items:center;gap:16px;padding:8px 24px;min-height:60px;background:#fff;}
 .followup-header-meta {font-size:12px;line-height:18px;color:var(--color-gray-500);white-space:nowrap;}
-.followup-header-actions {margin-left:auto;display:flex;align-items:center;gap:8px;}
+.followup-header-actions {margin-left:auto;display:flex;align-items:center;gap:8px;flex:none;}
+.followup-header-actions .btn {flex:none;white-space:nowrap;}
+.followup-header-row .ui-tabs {flex:1 1 auto;min-width:0;}
 .followup-header-row .followup-rules-action {display:inline-flex;align-items:center;gap:6px;min-height:36px;font-size:13px;color:var(--color-gray-900);}
 @media (max-width:767px) {
   .followup-header-row {padding:4px 12px;gap:6px;min-height:56px;}
