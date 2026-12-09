@@ -1,4 +1,5 @@
 import Button, { IconButton } from "./ui/Button";
+import Checkbox from "./ui/Checkbox";
 import Input, { SearchInput } from "./ui/Input";
 import { excludedPolicyImport } from "../services/policyImportRules";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
@@ -479,8 +480,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                         className="policy-mobile-contact-select"
                         onClick={(event) => event.stopPropagation()}
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={isSelected}
                           aria-label={`选择${contact.remarkName || contact.nickname}`}
                           onChange={() => toggleSelect(contact.id)}
@@ -634,8 +634,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                           <header className="policy-mobile-card-header">
                             {onDeletePolicies && (
                               <label className="policy-mobile-card-check">
-                                <input
-                                  type="checkbox"
+                                <Checkbox
                                   aria-label={`选择保单${policy.policyNumber || policy.productName}`}
                                   checked={checkedPolicies.has(policy.id)}
                                   disabled={deleting}
@@ -754,17 +753,13 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                           <tr className="divide-x divide-gray-100">
                             {onDeletePolicies && (
                               <th className="px-3 py-3">
-                                <input
-                                  type="checkbox"
+                                <Checkbox
                                   aria-label={`全选${contact.remarkName || contact.nickname}的保单`}
                                   disabled={deleting}
                                   checked={policyAllSelected}
-                                  ref={(e) => {
-                                    if (e)
-                                      e.indeterminate =
-                                        checkedPolicies.size > 0 &&
-                                        !policyAllSelected;
-                                  }}
+                                  indeterminate={
+                                    checkedPolicies.size > 0 && !policyAllSelected
+                                  }
                                   onChange={() =>
                                     setSelectedPolicies((prev) => ({
                                       ...prev,
@@ -872,8 +867,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                               >
                                 {onDeletePolicies && (
                                   <td className="policy-mobile-select px-3 py-3">
-                                    <input
-                                      type="checkbox"
+                                    <Checkbox
                                       aria-label={`选择保单${policy.policyNumber || policy.productName}`}
                                       checked={checkedPolicies.has(policy.id)}
                                       disabled={deleting}

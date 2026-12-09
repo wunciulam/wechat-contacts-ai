@@ -5,6 +5,7 @@ import { chinaDate, isChatDate } from "../services/chatAnalysis";
 import { tasks } from "../services/followupDomain";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import Button from "./ui/Button";
+import Checkbox from "./ui/Checkbox";
 import Input, { Textarea } from "./ui/Input";
 import Select from "./ui/Select";
 import Field from "./ui/Field";
@@ -123,8 +124,7 @@ export function FollowupResultDialog({
         </Field>
         {task && (
           <label className="flex gap-2 items-center text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={complete}
               onChange={(e) => setComplete(e.target.checked)}
             />

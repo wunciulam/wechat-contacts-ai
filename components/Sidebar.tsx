@@ -132,7 +132,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             <div className="space-y-1 animate-fade-in">
               <div className="flex items-center justify-between px-3 mb-2">
                 <div className="flex items-center gap-2">
-                  <Checkbox aria-label="全选标签" checked={tags.length>0&&selectedTags.size===tags.length} indeterminate={selectedTags.size>0&&selectedTags.size<tags.length} onChange={e=>onToggleAllTags(e.target.checked)}/>
+                  <label className="ui-checkbox-target"><Checkbox aria-label="全选标签" checked={tags.length>0&&selectedTags.size===tags.length} indeterminate={selectedTags.size>0&&selectedTags.size<tags.length} onChange={e=>onToggleAllTags(e.target.checked)}/></label>
                   <p className="text-xs font-semibold text-gray-500 ">标签筛选</p>
                 </div>
                 {selectedTags.size > 0 && (
@@ -149,7 +149,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 )}
               </div>
               {tags.map(tag => (
-                <div key={tag} role="group" aria-label={tag} onClick={() => onSelectTag(tag)} className={`group w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer
+                <div key={tag} role="group" aria-label={tag} onClick={() => onSelectTag(tag)} className={`sidebar-tag-row group w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer
                   ${selectedTags.has(tag) ? 'bg-gray-100 text-gray-900' : 'text-gray-600 hover:bg-gray-50'}`}>
                   <div className="flex items-center gap-2 truncate">
                     <Checkbox aria-label={'筛选标签：'+tag} checked={selectedTags.has(tag)} onClick={e=>e.stopPropagation()} onChange={()=>onSelectTag(tag)}/>
@@ -168,7 +168,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             </div>
             <section className="sidebar-category-filters" aria-label="客户分类筛选">
               <div className="sidebar-category-filter-heading flex items-center gap-2 px-3 mb-2">
-                <Checkbox aria-label="全选客户分类" checked={categories.length>0&&selectedCategories.size===categories.length} indeterminate={selectedCategories.size>0&&selectedCategories.size<categories.length} onChange={e=>onToggleAllCategories(e.target.checked?categories.map(c=>c.id):[])}/>
+                <label className="ui-checkbox-target"><Checkbox aria-label="全选客户分类" checked={categories.length>0&&selectedCategories.size===categories.length} indeterminate={selectedCategories.size>0&&selectedCategories.size<categories.length} onChange={e=>onToggleAllCategories(e.target.checked?categories.map(c=>c.id):[])}/></label>
                 <h2 className="text-xs font-semibold text-gray-500 flex-1">客户分类筛选</h2>
               </div>
               <div className="space-y-1">

@@ -37,6 +37,8 @@ import { analyzeCustomer } from "../services/followupAiClient";
 import { loadFromCloud, saveToCloud } from "../services/supabaseService";
 import { aiRequestConfig } from "../services/aiProvider";
 import Button, { IconButton } from "./ui/Button";
+import Checkbox from "./ui/Checkbox";
+import Segmented from "./ui/Segmented";
 import Input from "./ui/Input";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import { PageHeader } from "./PageHeader";
@@ -351,8 +353,7 @@ export default function FollowupWorkspace({
   }) => (
     <div key={task.id} className="followup-task-row">
       <label className="followup-task-check">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={false}
           aria-label={"完成待办：" + task.content}
           onChange={() => setResult({ contactId: contact.id, task })}
@@ -537,24 +538,17 @@ export default function FollowupWorkspace({
         />
       </div>
       <div className="followup-tabs">
-        <div role="tablist" aria-label="工作台视图">
-          <Button
-            variant="plain"
-            role="tab"
-            aria-selected={tab === "leads"}
-            onClick={() => setTab("leads")}
-          >
-            跟进线索
-          </Button>
-          <Button
-            variant="plain"
-            role="tab"
-            aria-selected={tab === "categories"}
-            onClick={() => setTab("categories")}
-          >
-            客户分类
-          </Button>
-        </div>
+        <Segmented
+          kind="tab"
+          size="md"
+          ariaLabel="工作台视图"
+          value={tab}
+          onChange={(id) => setTab(id as "leads" | "categories")}
+          options={[
+            { id: "leads", label: "跟进线索" },
+            { id: "categories", label: "客户分类" },
+          ]}
+        />
         <div className="followup-tabs-tools">
           <small>
             截至{today}

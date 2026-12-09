@@ -1,5 +1,6 @@
 import WorkspaceDialog,{WorkspaceDialogFooter} from './WorkspaceDialog';
 import Button, {IconButton} from './ui/Button';
+import Checkbox from './ui/Checkbox';
 import Input,{SearchInput} from './ui/Input';
 import React, { useState } from 'react';
 import { ChevronDown, X, Search, Plus, List, LayoutGrid, Settings, Bell, Upload, Tags } from 'lucide-react';
@@ -19,8 +20,7 @@ const policies = [
 ];
 const tag = (text: string, tone = 'blue') => <span className={`acceptance-tag acceptance-tag--${tone}`}>{text}</span>;
 function CustomerCheckbox({ name, checked, onChange }: { name: string; checked: boolean; onChange: () => void }) {
-  return <input type="checkbox" aria-label={`选择${name}`} checked={checked} onChange={onChange}
-    className="h-4 w-4 cursor-pointer accent-gray-900" />;
+  return <Checkbox aria-label={`选择${name}`} checked={checked} onChange={onChange} />;
 }
 
 function Dialog({ title, onClose, children, action }: { title: string; action?: React.ReactNode; onClose: () => void; children: React.ReactNode }) {

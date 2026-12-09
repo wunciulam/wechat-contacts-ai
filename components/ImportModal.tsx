@@ -1650,9 +1650,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                             ) : (
                               <>
                                 <div className="flex justify-between items-center">
-                                  <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-                                    {record.date}
-                                  </span>
+                                  <SystemTag>{record.date}</SystemTag>
                                 </div>
                                 <p className="text-sm text-gray-800 mt-2 leading-relaxed pr-8 break-words">
                                   {record.content}

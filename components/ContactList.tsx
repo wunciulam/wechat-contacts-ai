@@ -1,4 +1,6 @@
 import Button, {IconButton} from './ui/Button';
+import Checkbox from './ui/Checkbox';
+import Segmented from './ui/Segmented';
 import Input, {SearchInput} from './ui/Input';
 import CustomerTags from './CustomerTags';
 import SystemTag from './ui/Tag';
@@ -147,45 +149,37 @@ export const ContactList: React.FC<ContactListProps> = ({
           onSelectAll={handleSelectAllClick}
           actionButton={
             <div className="flex items-center gap-2">
-              <div className="hidden sm:flex bg-gray-100 rounded-md p-0.5">
-                <IconButton
-                  onClick={() => setViewMode('grid')}
-                  className={`p-1 rounded transition-colors duration-150 ${viewMode === 'grid' ? 'bg-white text-gray-900' : 'text-gray-400 hover:text-gray-600'}`} aria-label="卡片视图" aria-pressed={viewMode==='grid'}
-                >
-                  <LayoutGrid size={13} />
-                </IconButton>
-                <IconButton
-                  onClick={() => setViewMode('list')}
-                  className={`p-1 rounded transition-colors duration-150 ${viewMode === 'list' ? 'bg-white text-gray-900' : 'text-gray-400 hover:text-gray-600'}`} aria-label="列表视图" aria-pressed={viewMode==='list'}
-                >
-                  <List size={13} />
-                </IconButton>
+              <div className="hidden sm:flex">
+                <Segmented
+                  kind="toggle"
+                  size="sm"
+                  ariaLabel="联系人视图"
+                  value={viewMode}
+                  onChange={(id) => setViewMode(id as 'grid' | 'list')}
+                  options={[
+                    { id: 'grid', icon: <LayoutGrid size={13} />, ariaLabel: '卡片视图' },
+                    { id: 'list', icon: <List size={13} />, ariaLabel: '列表视图' },
+                  ]}
+                />
               </div>
-              <div className="hidden md:flex items-center gap-1 bg-gray-100 rounded-md p-0.5">
-                <Button
-                  onClick={() => handleFollowUpFilterChange(null)}
-                  className={`px-2 py-1 rounded text-xs font-medium transition-colors ${localFollowUpFilter === null && followUpFilter === null ? 'bg-white text-gray-900' : 'text-gray-500 hover:text-gray-900'}`} variant="plain"
-                >
-                  全部
-                </Button>
-                <Button
-                  onClick={() => handleFollowUpFilterChange('following')}
-                  className={`px-2 py-1 rounded text-xs font-medium transition-colors ${localFollowUpFilter === 'following' || followUpFilter === 'following' ? 'bg-white text-gray-900' : 'text-gray-500 hover:text-gray-900'}`} variant="plain"
-                >
-                  跟进中
-                </Button>
-                <Button
-                  onClick={() => handleFollowUpFilterChange('contacted')}
-                  className={`px-2 py-1 rounded text-xs font-medium transition-colors ${localFollowUpFilter === 'contacted' || followUpFilter === 'contacted' ? 'bg-white text-gray-900' : 'text-gray-500 hover:text-gray-900'}`} variant="plain"
-                >
-                  已沟通
-                </Button>
-                <Button
-                  onClick={() => handleFollowUpFilterChange('idle')}
-                  className={`px-2 py-1 rounded text-xs font-medium transition-colors ${localFollowUpFilter === 'idle' || followUpFilter === 'idle' ? 'bg-white text-gray-900' : 'text-gray-500 hover:text-gray-900'}`} variant="plain"
-                >
-                  暂未跟进
-                </Button>
+              <div className="hidden md:flex">
+                <Segmented
+                  kind="toggle"
+                  size="sm"
+                  ariaLabel="跟进状态筛选"
+                  value={(localFollowUpFilter ?? followUpFilter ?? 'all') as string}
+                  onChange={(id) =>
+                    handleFollowUpFilterChange(
+                      id === 'all' ? null : (id as 'following' | 'contacted' | 'idle'),
+                    )
+                  }
+                  options={[
+                    { id: 'all', label: '全部' },
+                    { id: 'following', label: '跟进中' },
+                    { id: 'contacted', label: '已沟通' },
+                    { id: 'idle', label: '暂未跟进' },
+                  ]}
+                />
               </div>
             </div>
           }
@@ -366,16 +360,16 @@ export const ContactList: React.FC<ContactListProps> = ({
                         >
                           <Trash2 size={12} />
                         </IconButton>
-                        <IconButton
-                          onClick={(e) => { e.stopPropagation(); onToggleSelect(contact.id); }}
-                          className={`contact-card-select w-5 h-5 rounded border flex items-center justify-center transition-colors ${
-                            isSelected
-                              ? 'bg-gray-900 border-gray-900 text-white'
-                              : 'bg-white border-gray-300 text-transparent hover:border-gray-400'
-                          }`} aria-label={`选择${contact.remarkName||contact.nickname}`} aria-pressed={isSelected}
+                        <label
+                          className="contact-card-select w-5 h-5 flex items-center justify-center"
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          <Check size={12} strokeWidth={3} />
-                        </IconButton>
+                          <Checkbox
+                            checked={isSelected}
+                            aria-label={`选择${contact.remarkName||contact.nickname}`}
+                            onChange={() => onToggleSelect(contact.id)}
+                          />
+                        </label>
                       </div>
                       <div className="p-4 flex items-start gap-3 pr-14">
                         <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 font-semibold text-sm shrink-0">

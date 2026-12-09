@@ -1,4 +1,6 @@
 import Button, { IconButton } from "./ui/Button";
+import Checkbox from "./ui/Checkbox";
+import Segmented from "./ui/Segmented";
 import Input, { SearchInput } from "./ui/Input";
 import Select from "./ui/Select";
 import { excludedPolicyImport } from "../services/policyImportRules";
@@ -687,21 +689,18 @@ export default function RenewalWorkspace({
               </div>
             )}
             <div className="flex gap-2 flex-wrap">
-              {[
-                ["all", "30天内待缴"],
-                ["policies", "全部保单"],
-                ["history", "导入记录"],
-              ].map(([v, l]) => (
-                <Button
-                  key={v}
-                  aria-pressed={filter === v}
-                  className={" renewal-filter"}
-                  onClick={() => setFilter(v)}
-                  variant="secondary"
-                >
-                  {l}
-                </Button>
-              ))}
+              <Segmented
+                kind="toggle"
+                size="sm"
+                ariaLabel="续期列表筛选"
+                value={filter}
+                onChange={setFilter}
+                options={[
+                  { id: "all", label: "30天内待缴" },
+                  { id: "policies", label: "全部保单" },
+                  { id: "history", label: "导入记录" },
+                ]}
+              />
             </div>
             <SearchInput
               placeholder="搜索投保人、被保人、产品或保单号…"
@@ -1138,8 +1137,7 @@ export default function RenewalWorkspace({
                 />
               </label>
               <label className="block my-3">
-                <input
-                  type="checkbox"
+                <Checkbox
                   disabled={!mailReady}
                   checked={settings.enabled}
                   onChange={(e) =>

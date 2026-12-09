@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Contact, ProgressRecord } from '../types';
-import { X, Edit2, Trash2, Plus, Calendar, Tag, User, Target, ShoppingBag, Clock, RotateCcw, CheckCircle2, CircleDashed, AlertCircle, Gift, ArrowRight, Send, Shield, FileText } from 'lucide-react';
+import { X, Edit2, Trash2, Plus, Calendar, User, Target, ShoppingBag, Clock, RotateCcw, CheckCircle2, CircleDashed, AlertCircle, Gift, ArrowRight, Send, Shield, FileText } from 'lucide-react';
+import Tag from './ui/Tag';
+import { customerTagTone } from '../services/tagAppearance';
 
 interface ContactDetailSidebarProps {
   contact: Contact | null;
@@ -184,21 +186,17 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
             <div className="flex items-center gap-4">
               {/* Follow-up Status */}
               <div className="flex items-center gap-2">
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${
-                  contact.followUpStatus === 'following' 
-                    ? 'bg-gray-900 text-white' 
-                    : contact.followUpStatus === 'contacted'
-                    ? 'bg-gray-100 text-gray-700'
-                    : 'bg-gray-50 text-gray-400'
-                }`}>
-                  {contact.followUpStatus === 'following' ? (
-                    <><Clock size={12} /> 跟进中</>
-                  ) : contact.followUpStatus === 'contacted' ? (
-                    <><CheckCircle2 size={12} /> 已沟通</>
-                  ) : (
-                    <><CircleDashed size={12} /> 暂未跟进</>
-                  )}
-                </span>
+                <Tag tone={contact.followUpStatus === 'following' ? 'inverse' : 'neutral'}>
+                  <span className="inline-flex items-center gap-1.5">
+                    {contact.followUpStatus === 'following' ? (
+                      <><Clock size={12} /> 跟进中</>
+                    ) : contact.followUpStatus === 'contacted' ? (
+                      <><CheckCircle2 size={12} /> 已沟通</>
+                    ) : (
+                      <><CircleDashed size={12} /> 暂未跟进</>
+                    )}
+                  </span>
+                </Tag>
                 
                 {/* Status Toggle Buttons */}
                 <div className="flex items-center gap-1">
@@ -237,16 +235,20 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
 
               {/* Reminders */}
               {isOverdue && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
-                  <AlertCircle size={12} />
-                  {daysSinceLastContact}天未联系
-                </span>
+                <Tag tone="rose">
+                  <span className="inline-flex items-center gap-1.5">
+                    <AlertCircle size={12} />
+                    {daysSinceLastContact}天未联系
+                  </span>
+                </Tag>
               )}
               {birthdaySoon && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-pink-100 text-pink-700">
-                  <Gift size={12} />
-                  快过生日
-                </span>
+                <Tag tone="rose">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Gift size={12} />
+                    快过生日
+                  </span>
+                </Tag>
               )}
             </div>
 
@@ -405,10 +407,12 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-gray-700">{contact.birthday}</span>
                     {birthdaySoon && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-900 text-white">
-                        <Gift size={10} />
-                        快过生日
-                      </span>
+                      <Tag tone="inverse">
+                        <span className="inline-flex items-center gap-1">
+                          <Gift size={10} />
+                          快过生日
+                        </span>
+                      </Tag>
                     )}
                   </div>
                 </div>
@@ -420,14 +424,9 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
                   <span className="text-xs font-medium text-gray-400 w-16 shrink-0 pt-1">标签</span>
                   <div className="flex flex-wrap gap-1.5">
                     {contact.tags.map(tag => (
-                      <span 
-                        key={tag} 
-                        className="group inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900 transition-colors cursor-pointer"
-                        onClick={() => onRemoveTag(contact.id, tag)}
-                      >
+                      <Tag key={tag} tone={customerTagTone(tag)} onRemove={() => onRemoveTag(contact.id, tag)}>
                         {tag}
-                        <span className="opacity-0 group-hover:opacity-100 text-gray-900">×</span>
-                      </span>
+                      </Tag>
                     ))}
                   </div>
                 </div>
@@ -484,12 +483,9 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {contact.intentProducts.map(product => (
-                      <span 
-                        key={product} 
-                        className="px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200"
-                      >
+                      <Tag key={product} tone={customerTagTone(product)}>
                         {product}
-                      </span>
+                      </Tag>
                     ))}
                   </div>
                 </div>
@@ -555,11 +551,9 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
                         <td className="px-3 py-2 font-mono text-gray-600 text-xs">{policy.policyNumber || '-'}</td>
                         <td className="px-3 py-2 text-right font-medium text-gray-900">¥ {policy.premium}</td>
                         <td className="px-3 py-2 text-center">
-                          <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                            policy.status.includes('有效') ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600'
-                          }`}>
+                          <Tag tone={policy.status.includes('有效') ? 'inverse' : 'neutral'}>
                             {policy.status}
-                          </span>
+                          </Tag>
                         </td>
                         <td className="px-3 py-2 text-right">
                           <div className="flex items-center justify-end gap-1">

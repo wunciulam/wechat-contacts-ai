@@ -29,6 +29,7 @@ import {
 } from "../services/audioProfile";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import Button, { IconButton } from "./ui/Button";
+import Checkbox from "./ui/Checkbox";
 import Field from "./ui/Field";
 import Input, { Textarea } from "./ui/Input";
 import Select from "./ui/Select";
@@ -581,8 +582,7 @@ export default function AudioFollowUpDialog({
                         return (
                           <div className="audio-profile-row" key={field}>
                             <label className="audio-profile-check">
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 aria-label={"写入" + AUDIO_PROFILE_LABELS[field]}
                                 checked={profileSelection[field]}
                                 onChange={(event) =>

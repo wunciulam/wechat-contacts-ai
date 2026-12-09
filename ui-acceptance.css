@@ -39,25 +39,3 @@
 .acceptance-tag--violet { --tag-bg: var(--acceptance-violet-100); --tag-fg: var(--acceptance-violet-700); }
 .acceptance-tag--rose { --tag-bg: var(--acceptance-rose-100); --tag-fg: var(--acceptance-rose-700); }
 
-.acceptance-tablist {
-  scrollbar-width: thin;
-}
-
-.acceptance-tab {
-  border: 1px solid transparent;
-}
-
-.acceptance-tab[aria-selected="true"] {
-  border-color: var(--acceptance-neutral-900);
-  background: transparent;
-  color: var(--acceptance-neutral-900);
-}
-
-.acceptance-tab[aria-selected="false"] {
-  color: var(--acceptance-neutral-500);
-}
-
-.acceptance-tab[aria-selected="false"]:hover:not(:disabled) {
-  background: var(--acceptance-neutral-50);
-  color: var(--acceptance-neutral-700);
-}

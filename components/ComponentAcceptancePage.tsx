@@ -5,6 +5,7 @@ import StatusBadge from './ui/StatusBadge';
 import WorkspaceDialog,{WorkspaceDialogFooter} from './WorkspaceDialog';
 import Select from './ui/Select';
 import Button, {IconButton} from './ui/Button';
+import Segmented from './ui/Segmented';
 import Input, {Textarea,SearchInput} from './ui/Input';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronRight, Plus, Search, X } from 'lucide-react';
@@ -64,21 +65,19 @@ function TabsDemo() {
     { id: 'empty', label: '空状态' },
     { id: 'disabled', label: '暂不可用', disabled: true },
   ] as const;
-  const enabledIds = ['overview', 'policies', 'empty'] as const;
-  const selectByKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const current = enabledIds.indexOf(active);
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? enabledIds.length - 1 : (current + (event.key === 'ArrowRight' ? 1 : -1) + enabledIds.length) % enabledIds.length;
-    setActive(enabledIds[next]);
-    document.getElementById(`sample-tab-${enabledIds[next]}`)?.focus();
-  };
   return <div className="space-y-5">
     <div>
       <StateLabel>内容切换 Tab：正常、长标题、空状态、禁用</StateLabel>
-      <div role="tablist" aria-label="示例内容分页" onKeyDown={selectByKey} className="acceptance-tablist flex max-w-full gap-1 overflow-x-auto border-b border-gray-200 pb-2">
-        {tabs.map(tab => <Button key={tab.id} id={`sample-tab-${tab.id}`} type="button" role="tab" aria-selected={active === tab.id} aria-controls="sample-tab-panel" tabIndex={active === tab.id ? 0 : -1} disabled={'disabled' in tab} onClick={() => { if (!('disabled' in tab)) setActive(tab.id); }} className="acceptance-tab shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40" variant="plain">{tab.label}</Button>)}
-      </div>
+      <Segmented
+        kind="tab"
+        size="md"
+        ariaLabel="示例内容分页"
+        value={active}
+        onChange={(id) => setActive(id as typeof active)}
+        idPrefix="sample-tab"
+        panelId="sample-tab-panel"
+        options={tabs.map(tab => ({ id: tab.id, label: tab.label, disabled: 'disabled' in tab }))}
+      />
       <div id="sample-tab-panel" role="tabpanel" aria-labelledby={`sample-tab-${active}`} className="min-h-24 rounded-b-lg border border-t-0 border-gray-200 p-4 text-sm text-gray-700">
         {active === 'overview' && '概览展示当前客户的基本资料与最近记录。'}
         {active === 'policies' && '长标题仍在一行内展示；手机可在 Tab 区域内左右滑动，页面本身不横向溢出。'}
@@ -87,9 +86,18 @@ function TabsDemo() {
     </div>
     <div>
       <StateLabel>列表筛选：沿用联系人页面的分段按钮，不与内容 Tab 混用</StateLabel>
-      <div className="inline-flex max-w-full gap-1 overflow-x-auto rounded-md bg-gray-100 p-1" aria-label="示例列表筛选">
-        {([['all','全部'],['due','待续缴'],['review','待核对']] as const).map(([id, label]) => <Button key={id} type="button" aria-pressed={filter === id} className={`shrink-0 rounded px-3 py-1.5 text-xs font-medium ${filter === id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`} onClick={() => setFilter(id)} variant="plain">{label}</Button>)}
-      </div>
+      <Segmented
+        kind="toggle"
+        size="sm"
+        ariaLabel="示例列表筛选"
+        value={filter}
+        onChange={(id) => setFilter(id as typeof filter)}
+        options={[
+          { id: 'all', label: '全部' },
+          { id: 'due', label: '待续缴' },
+          { id: 'review', label: '待核对' },
+        ]}
+      />
       <p className="mt-2 text-xs text-gray-500">当前筛选：{({all:'全部',due:'待续缴',review:'待核对'} as const)[filter]}</p>
     </div>
   </div>;

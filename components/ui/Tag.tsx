@@ -7,6 +7,7 @@ const tones = {
   amber: "ui-tag-amber",
   violet: "ui-tag-violet",
   rose: "ui-tag-rose",
+  inverse: "ui-tag-inverse",
 };
 export type TagTone = keyof typeof tones;
 export default function Tag({

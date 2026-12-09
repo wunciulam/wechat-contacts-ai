@@ -21,6 +21,7 @@ import {
 } from "../services/chatTimeline";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import Button, { IconButton } from "./ui/Button";
+import Checkbox from "./ui/Checkbox";
 import Input, { Textarea } from "./ui/Input";
 import Select from "./ui/Select";
 import Field from "./ui/Field";
@@ -237,8 +238,7 @@ export default function ChatFollowUpDialog({
         "chat-message " + (m.speaker === "self" ? "chat-message-self" : "")
       }
     >
-      <input
-        type="checkbox"
+      <Checkbox
         aria-label={"保留消息：" + m.text}
         checked={selected.has(m.id)}
         onChange={() => toggle(m.id)}
@@ -464,8 +464,7 @@ export default function ChatFollowUpDialog({
               <>
                 <div className="flex items-center justify-between gap-2">
                   <label className="chat-select-all flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={
                         messages.length > 0 && selected.size === messages.length
                       }

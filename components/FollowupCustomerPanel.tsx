@@ -22,8 +22,11 @@ import {
 import { chinaDate, isChatDate } from "../services/chatAnalysis";
 import WorkspaceDialog from "./WorkspaceDialog";
 import Button, { IconButton } from "./ui/Button";
+import Segmented from "./ui/Segmented";
+import Checkbox from "./ui/Checkbox";
 import Input from "./ui/Input";
 import Tag from "./ui/Tag";
+import { customerTagTone } from "../services/tagAppearance";
 import {isTaskOverdue,groupHistoryYears,channelLabel} from "../services/followupPresentation";
 import type { BundleSave } from "./FollowupDialogs";
 import { FollowupScheduleDialog } from "./FollowupDialogs";
@@ -290,28 +293,19 @@ export default function FollowupCustomerPanel({
       closeDisabled={closeDisabled}
     >
       {onTabChange && (
-        <div
-          className="customer-detail-tabs"
-          role="tablist"
-          aria-label="客户详情视图"
-        >
-          {[
-            ["followup", "跟进"],
-            ["profile", "资料"],
-            ["policies", "保单"],
-          ].map(([key, label]) => (
-            <Button
-              key={key}
-              role="tab"
-              variant="plain"
-              aria-selected={activeTab === key}
-              onClick={() =>
-                onTabChange(key as "followup" | "profile" | "policies")
-              }
-            >
-              {label}
-            </Button>
-          ))}
+        <div className="customer-detail-tabs">
+          <Segmented
+            kind="tab"
+            size="md"
+            ariaLabel="客户详情视图"
+            value={activeTab}
+            onChange={(id) => onTabChange(id as "followup" | "profile" | "policies")}
+            options={[
+              { id: "followup", label: "跟进" },
+              { id: "profile", label: "资料" },
+              { id: "policies", label: "保单" },
+            ]}
+          />
           {activeTab==='followup'&&followupStatusControl}
 
         </div>
@@ -333,7 +327,7 @@ export default function FollowupCustomerPanel({
                 <small>标签</small>
                 <div className="flex flex-wrap gap-1">
                   {contact.tags.map((tag) => (
-                    <Tag key={tag}>{tag}</Tag>
+                    <Tag key={tag} tone={customerTagTone(tag)}>{tag}</Tag>
                   ))}
                 </div>
               </div>
@@ -566,8 +560,7 @@ export default function FollowupCustomerPanel({
                       className="followup-customer-task"
                     >
                       <label>
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={false}
                           onChange={() => onResult(task)}
                           aria-label={"完成待办：" + task.content}
