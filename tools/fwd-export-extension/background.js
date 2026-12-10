@@ -55,7 +55,8 @@ function isLoginUrl(url) {
   return /\/login(?:[/?]|$)/.test(value) || /logout/.test(value) || /^https:\/\/irisplus\.fwd\.com\.hk\/login\//.test(value);
 }
 async function openFwd(job) {
-  const remembered = await rememberedQuery();
+  const storedQuery = await rememberedQuery();
+  const remembered = isQueryUrl(storedQuery) ? storedQuery : '';
   let tab = null;
   try {
     const tabs = await chrome.tabs.query({url: PORTAL_TABS});
@@ -92,74 +93,69 @@ async function resolveFwdNavigation(tabId) {
     target: {tabId},
     world: 'MAIN',
     func: async queryPath => {
-      const value = candidate => {
-        if (!candidate) return '';
+      const reserved = new Set(['policy_id','agent_id','agent_id_selected','id','null','undefined','string','number','true','false','none']);
+      const valid = value => {
+        const id = String(value || '').trim();
+        if (!id || id.length > 40 || reserved.has(id.toLowerCase())) return '';
+        return /^[A-Za-z0-9_-]+$/.test(id) ? id : '';
+      };
+      const fromUrl = candidate => {
         try {
           const url = new URL(candidate, location.href);
-          return url.searchParams.get('agent_id') || url.searchParams.get('agent_id_selected') || '';
-        } catch {
-          return '';
-        }
+          return {agentId: valid(url.searchParams.get('agent_id')), selectedId: valid(url.searchParams.get('agent_id_selected'))};
+        } catch { return {agentId: '', selectedId: ''}; }
       };
-      const current = value(location.href);
-      if (current) return {agentId: current, href: location.href};
-      const selectors = ['a[href]', '[data-agent-id]', '[data-agent-id-selected]'];
-      for (const element of document.querySelectorAll(selectors.join(','))) {
-        const href = element.getAttribute('href') || '';
-        const agentId = element.getAttribute('data-agent-id') || element.getAttribute('data-agent-id-selected') || value(href);
-        if (agentId) return {agentId, href};
-        try {
-          const target = new URL(href, location.href);
-          if (target.pathname.includes(queryPath)) return {agentId: '', href: target.href};
-        } catch { /* Not a navigable policy link. */ }
-      }
-      const source = document.documentElement.innerHTML.replace(/&amp;/g, '&');
-      const idFromSource = source.match(/agent_id(?:%3D|=)([A-Za-z0-9_-]+)/i);
-      if (idFromSource?.[1]) {
-        const candidate = Array.from(document.querySelectorAll('a[href]'))
-          .map(anchor => anchor.href)
-          .find(href => href.includes(queryPath) && href.includes('agent_id='));
-        return {agentId: idFromSource[1], href: candidate || ''};
-      }
-      for (const storage of [sessionStorage, localStorage]) {
-        for (let index = 0; index < storage.length; index++) {
-          const item = storage.getItem(storage.key(index));
-          const match = String(item || '').match(/agent_id[^A-Za-z0-9]{0,8}([A-Za-z0-9_-]+)/i);
-          if (match?.[1]) return {agentId: match[1], href: ''};
-        }
-      }
+      // The identity endpoint is authoritative. Reading "agent_id" out of the page HTML
+      // used to pick up the template placeholder "policy_id" and broke the query page.
       try {
         const response = await fetch('/wp-json/tgo/kong-token?responseType=api', {credentials: 'include'});
         if (response.ok) {
-          const json = await response.json();
-          const data = json?.data || {};
-          // The portal's own identity payload already contains the logged-in agent id;
-          // decoding JWT claims was unreliable because this account's claims differ.
-          const identity = data.login_agent_id_selected || data.login_agent_id;
-          if (identity) return {agentId: String(identity), href: ''};
+          const data = (await response.json())?.data || {};
+          const agentId = valid(data.login_agent_id);
+          const selectedId = valid(data.login_agent_id_selected) || agentId;
+          if (agentId) return {agentId, selectedId, href: ''};
           const token = data.jwtToken;
           if (token) {
             const encoded = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
             const claims = JSON.parse(decodeURIComponent(Array.from(atob(encoded), character =>
               '%' + character.charCodeAt(0).toString(16).padStart(2, '0')).join('')));
             const found = [];
-            const walk = (node) => {
+            const walk = node => {
               if (!node || found.length || typeof node !== 'object') return;
               for (const [key, item] of Object.entries(node)) {
-                if (/^(agent_id|agentid|agent_code|login_agent_id)$/i.test(key) && item != null) found.push(String(item));
+                if (/^(agent_id|agentid|agent_code|login_agent_id)$/i.test(key) && item != null) found.push(valid(item));
                 else walk(item);
               }
             };
             walk(claims);
-            if (found[0]) return {agentId: found[0], href: ''};
+            if (found[0]) return {agentId: found[0], selectedId: found[0], href: ''};
           }
         }
-      } catch { /* The page can still expose the account through its links. */ }
-      return {agentId: '', href: ''};
+      } catch { /* Fall through to links and storage. */ }
+      const current = fromUrl(location.href);
+      if (current.agentId) return {...current, href: location.href};
+      for (const element of document.querySelectorAll('a[href],[data-agent-id],[data-agent-id-selected]')) {
+        const href = element.getAttribute('href') || '';
+        const attrAgent = valid(element.getAttribute('data-agent-id'));
+        const attrSelected = valid(element.getAttribute('data-agent-id-selected'));
+        if (attrAgent) return {agentId: attrAgent, selectedId: attrSelected || attrAgent, href: href ? new URL(href, location.href).href : ''};
+        const target = fromUrl(href);
+        if (target.agentId) return {...target, href: new URL(href, location.href).href};
+      }
+      for (const storage of [sessionStorage, localStorage]) {
+        for (let index = 0; index < storage.length; index++) {
+          const item = String(storage.getItem(storage.key(index)) || '');
+          const match = item.match(/agent_id(?:%3D|=|"\s*:\s*")([A-Za-z0-9_-]+)/i);
+          const id = valid(match?.[1]);
+          if (id) return {agentId: id, selectedId: id, href: ''};
+        }
+      }
+      return {agentId: '', selectedId: '', href: ''};
     },
     args: [QUERY_PATH]
   });
-  return results[0]?.result || {agentId: '', href: ''};
+  const result = results[0]?.result || {};
+  return {agentId: result.agentId || '', selectedId: result.selectedId || result.agentId || '', href: result.href || ''};
 }
 
 function withTimeout(promise, ms, message) {
@@ -260,8 +256,8 @@ async function tick() {
       const navigation = await resolveFwdNavigation(tab.id).catch(() => ({agentId: '', href: ''}));
       const baseUrl = job.filterUrl || navigation.href || tab.url;
       const href = navigation.agentId
-        ? filteredQueryUrl(baseUrl, navigation.agentId)
-        : navigation.href && String(navigation.href).includes(QUERY_PATH) ? filteredQueryUrl(navigation.href) : '';
+        ? filteredQueryUrl(baseUrl, navigation.agentId, navigation.selectedId)
+        : '';
       if (href && href !== tab.url) {
         await chrome.tabs.update(tab.id, {url: href}).catch(() => null);
         return updateJob(job, {
