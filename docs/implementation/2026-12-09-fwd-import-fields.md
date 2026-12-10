@@ -82,6 +82,14 @@
 - 验证：`npm run check:release` 通过（153 项业务测试）；正式域名完整回归 71 步通过（含 FWD 专项）。
 - 发布：提交 `23d540a`，扩展 1.0.8（340,775 字节，SHA-256 `23939cdc381c13231784e6f9b48cf470de1011340e299cfdca866a0836039fe2`），预览 `https://aac54008.baobao-46d.pages.dev`，生产 `https://0c1868a2.baobao-46d.pages.dev`。
 
+## 2026-12-10 补充：采集完成回传修复（1.0.9）
+
+- 用户现象：18/18 份保单和 18 份详情都读完，弹窗仍一直转圈，没有预览。
+- 根因：导出/回传阶段的长 await 可能挂住后台 `ticking` 锁；大 payload 走 `executeScript` 参数、全帧注入遇受限 iframe 都可能失败或挂起。
+- 修复：预览优先经 app-bridge 消息通道回传；全帧注入失败回退主 frame；快照/导出/回传增加 15/20/30 秒超时并把挂起转成可见错误。
+- 验证：`npm run check:release` 通过（154 项业务测试）；正式域名完整回归 71 步通过（含 FWD 专项）。
+- 发布：提交 `b07250d`，扩展 1.0.9（341,192 字节，SHA-256 `479cbb5243856669e07c8dd48ee0c7c6252dada9d9eba292977c3dc111131faf`），预览 `https://c5de3d1e.baobao-46d.pages.dev`，生产 `https://17a76db2.baobao-46d.pages.dev`。
+
 ## 待办
 
 - 尚未发布到 baobao 正式域名。
