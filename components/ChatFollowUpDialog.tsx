@@ -19,7 +19,7 @@ import {
   inferChatTimeline,
   shiftChatDateGroups,
 } from "../services/chatTimeline";
-import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
+import WorkspaceDialog, { DialogBodyHost, WorkspaceDialogFooter } from "./WorkspaceDialog";
 import Button, { IconButton } from "./ui/Button";
 import Checkbox from "./ui/Checkbox";
 import Input, { Textarea } from "./ui/Input";
@@ -44,12 +44,14 @@ export default function ChatFollowUpDialog({
   onSave,
   onClose,
   onOpenAiSettings,
+  embedded,
 }: {
   onOpenAiSettings?:()=>void;
   contacts: Contact[];
   initialContactId?: string;
   onSave: (id: string, writes: FollowupWrite[]) => Promise<void>;
   onClose: () => void;
+  embedded?: boolean;
 }) {
   const [contactId, setContactId] = useState(initialContactId || ""),
     contact = contacts.find((c) => c.id === contactId);
@@ -301,10 +303,372 @@ export default function ChatFollowUpDialog({
       </div>
     </div>
   );
+  const body = (
+    <>      <fieldset disabled={!!busy || confirmClose} className="min-w-0">
+        {!initialContactId && (
+          <div className="px-5 pt-4">
+            <Field label="客户">
+              <Select
+                searchable
+                placeholder="选择客户"
+                value={contactId}
+                onValueChange={(id) => {
+                  setContactId(id);
+                  setSummaries({});
+                }}
+              >
+                {contacts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.remarkName || c.nickname}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+        )}
+        <div
+          className={
+            "chat-import-grid " +
+            (step === "summary" ? "chat-summary-grid" : "")
+          }
+        >
+          <aside className="chat-sources">
+            {step === "review" ? (
+              <>
+                <div className="import-source-heading text-xs text-gray-500">
+                  <span>原始截图</span>
+                  <span className="import-source-count">{files.length} / {MAX_CHAT_IMAGES} 张</span>
+                  <Button
+                    variant={files.length ? "secondary" : "primary"}
+                    className="import-source-add-mobile"
+                    onClick={() => upload.current?.click()}
+                  >
+                    <ImagePlus size={16} />
+                    添加截图
+                  </Button>
+                </div>
+                <input
+                  ref={upload}
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  aria-label="聊天截图文件"
+                  className="hidden"
+                  onChange={(e) => {
+                    addFiles(Array.from(e.target.files || []));
+                    e.target.value = "";
+                  }}
+                />
+                {files.map((file, i) => (
+                  <div key={file.name + i} className="chat-source-file">
+                    <Button
+                      variant="plain"
+                      aria-label={"查看截图 " + file.name}
+                      onClick={() => {setActiveFile(i);setZoomFile(file);}}
+                      className={activeFile === i ? "chat-source-active" : ""}
+                    >
+                      <Screenshot file={file} />
+                      <span className="block truncate text-xs">
+                        {file.name}
+                      </span>
+                    </Button>
+                    <div className="flex gap-1">
+                      <IconButton
+                        aria-label={"上移第" + (i + 1) + "张"}
+                        disabled={!i}
+                        onClick={() => {
+                          const next = [...files];
+                          [next[i - 1], next[i]] = [next[i], next[i - 1]];
+                          setFiles(next);
+                          void recognize(next);
+                        }}
+                      >
+                        <ArrowUp size={14} />
+                      </IconButton>
+                      <IconButton
+                        aria-label={"下移第" + (i + 1) + "张"}
+                        disabled={i === files.length - 1}
+                        onClick={() => {
+                          const next = [...files];
+                          [next[i + 1], next[i]] = [next[i], next[i + 1]];
+                          setFiles(next);
+                          void recognize(next);
+                        }}
+                      >
+                        <ArrowDown size={14} />
+                      </IconButton>
+                      <IconButton
+                        aria-label={"移除第" + (i + 1) + "张"}
+                        onClick={() => {
+                          const remaining = files.filter((_, x) => x !== i);
+                          setFiles(remaining);
+                          setActiveFile(0);
+                          visionCache.current.delete(file);
+                          if (remaining.length) void recognize(remaining);
+                          else {setMessages([]);setSelected(new Set());setSummaries({});}
+                        }}
+                      >
+                        <X size={14} />
+                      </IconButton>
+                    </div>
+                    {fileErrors.has(file)&&<div className="mt-2 text-xs"><p role="alert" className="text-danger-600">{fileErrors.get(file)}</p><Button variant="text" onClick={()=>void recognize(files,file)}>重试这张</Button></div>}
+                  </div>
+                ))}
+                <Button
+                  className="import-source-add-desktop"
+                  onClick={() => upload.current?.click()}
+                >
+                  <ImagePlus size={16} />
+                  添加截图
+                </Button>
+                {files.length > 0 && (
+                  <Button className="chat-reimport-action" onClick={() => {if(messages.length&&!window.confirm("重新识别会替换已校对内容，继续？"))return;visionCache.current.clear();void recognize(files);}}>重新识别</Button>
+                )}
+              </>
+            ) : (
+              <>
+                <h3 className="text-sm font-semibold">所选原话</h3>
+                {groupMessages(allMerged).map(([d, rows]) => (
+                  <section key={d} className="space-y-3">
+                    <h4 className="text-xs text-gray-500">{d}</h4>
+                    {rows.map((m, i) => (
+                      <div key={m.id + "-" + i} className="chat-source-quote">
+                        <div className="flex items-center gap-2">
+                          <strong>
+                            {m.speaker === "self" ? "我" : "客户"}
+                          </strong>
+                          <time>{m.time}</time>
+                        </div>
+                        <p>{m.text}</p>
+                      </div>
+                    ))}
+                  </section>
+                ))}
+              </>
+            )}
+          </aside>
+          <section className="chat-review" ref={reviewRef} data-marquee-active={Boolean(marquee.rect)} {...marquee.handlers}>
+          {marquee.rect&&<div className="chat-selection-box" aria-hidden="true" style={{left:marquee.rect.left,top:marquee.rect.top,width:marquee.rect.right-marquee.rect.left,height:marquee.rect.bottom-marquee.rect.top}}/>}
+            {step === "review" ? (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="chat-select-all flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={
+                        messages.length > 0 && selected.size === messages.length
+                      }
+                      onChange={(e) => {
+                        setSelected(
+                          new Set(
+                            e.target.checked ? messages.map((m) => m.id) : [],
+                          ),
+                        );
+                        setSummaries({});
+                      }}
+                    />
+                    识别结果
+                  </label>
+                </div>
+                {!messages.length && (
+                  <div className="chat-empty">
+                    添加或粘贴聊天截图
+                  </div>
+                )}
+                {grouped.map(([d, rows]) => {
+                  const inferred =
+                    Boolean(d) && rows.every((message) => message.dateInferred);
+                  return (
+                    <section
+                      key={d || "unknown"}
+                      className={!d ? "chat-date-unknown" : "chat-day"}
+                      data-chat-day-date={d}
+                    >
+                      <div className="chat-day-heading">
+                        <div className="chat-day-date">
+                          <time dateTime={d || undefined}>
+                            {d || "日期待确认"}
+                          </time>
+                          {inferred && (
+                            <span className="chat-date-inferred">日期推断</span>
+                          )}
+                          <Input
+                            type="date"
+                            appearance="date-icon"
+                            aria-label={
+                              d ? `修改 ${d} 的日期` : "补充消息日期"
+                            }
+                            title={
+                              d
+                                ? "修改后，后面的日期按原间隔顺延"
+                                : undefined
+                            }
+                            value={d}
+                            onChange={(e) =>
+                              changeGroupDate(d, e.target.value, rows)
+                            }
+                          />
+                        </div>
+                      </div>
+                      {rows.map(reviewMessage)}
+                    </section>
+                  );
+                })}
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between items-center">
+                  <h3 className="text-sm font-semibold">每日梗概</h3>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "重新生成将替换当前编辑的梗概，是否继续？",
+                        )
+                      ) {
+                        setSummaries({});
+                        setStep("review");
+                      }
+                    }}
+                  >
+                    重新生成
+                  </Button>
+                </div>
+                {days.map(([d]) => (
+                  <div key={d} className="space-y-2">
+                    <div className="flex justify-between">
+                      <label
+                        htmlFor={"summary-" + d}
+                        className="text-sm font-medium"
+                      >
+                        {d}
+                      </label>
+                      <span className="text-xs text-gray-500">
+                        {allMerged.filter((m) => m.date === d).length} 条聊天
+                      </span>
+                    </div>
+                    <Textarea
+                      id={"summary-" + d}
+                      aria-label={d + "每日梗概"}
+                      rows={4}
+                      value={summaries[d] || ""}
+                      onChange={(e) =>
+                        setSummaries((v) => ({ ...v, [d]: e.target.value }))
+                      }
+                    />
+                  </div>
+                ))}
+              </>
+            )}
+          </section>
+        </div>
+      </fieldset>
+      <WorkspaceDialogFooter className="followup-import-footer">
+        <div className="w-full">
+          {fileNotice && (
+            <p role="alert" className="mb-2 text-sm text-danger-600">
+              {fileNotice}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="mb-2 text-sm text-danger-600">
+              {error}
+              {onOpenAiSettings&&<Button variant="text" className="ml-2" onClick={onOpenAiSettings}>AI 设置</Button>}
+            </p>
+          )}
+          {busy && (
+            <p role="status" className="mb-2 text-sm text-gray-500">
+              {busy === "ocr"
+                ? progress || "正在识别…"
+                : busy === "summary"
+                  ? "正在按原文生成每日梗概…"
+                  : "正在保存…"}
+            </p>
+          )}
+          {confirmClose ? (
+            <div className="flex items-center justify-end gap-2">
+              <p className="mr-auto text-sm">要放弃这次导入吗？</p>
+              <Button onClick={() => setConfirmClose(false)}>继续编辑</Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  operation.current?.abort();
+                  onClose();
+                }}
+              >
+                放弃
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-gray-500">
+                已选 {picked.length} 条
+                {days.filter(([d]) => d).length > 0
+                  ? "，覆盖 " + days.filter(([d]) => d).length + " 天"
+                  : ""}
+                {skipped>0 && (
+                  <span className="block text-amber-700">
+                    {skipped} 条缺少日期或说话人，暂不处理
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                {step === "summary" ? (
+                  <>
+                    <Button disabled={!!busy} onClick={() => setStep("review")}>
+                      返回
+                    </Button>
+                    <Button
+                      variant="primary"
+                      disabled={!!busy || !days.length}
+                      onClick={save}
+                    >
+                      保存 {days.length} 天梗概
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button disabled={!!busy} onClick={close}>
+                      取消
+                    </Button>
+                    {manualOption && (
+                      <Button
+                        disabled={
+                          invalid || !picked.length || !contact || !!busy
+                        }
+                        onClick={manual}
+                      >
+                        按原文整理
+                      </Button>
+                    )}
+                    <Button
+                      variant="primary"
+                      disabled={!contact || !picked.length || invalid || !!busy}
+                      onClick={generate}
+                    >
+                      生成每日梗概
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </WorkspaceDialogFooter>
+    </>
+  );
+
+  if (embedded) return (
+    <>
+    {zoomFile&&<ChatScreenshotViewer file={zoomFile} onClose={()=>setZoomFile(null)}/>}
+      <DialogBodyHost>{body}</DialogBodyHost>
+    </>
+  );
+
   return (
     <>
     {zoomFile&&<ChatScreenshotViewer file={zoomFile} onClose={()=>setZoomFile(null)}/>}
-    <WorkspaceDialog
+        <WorkspaceDialog
       title={contact?.remarkName || contact?.nickname || "选择客户"}
       subtitle={step === "review" ? "导入聊天" : "每日梗概"}
       accessibleTitle="导入聊天记录"

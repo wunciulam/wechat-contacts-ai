@@ -2258,9 +2258,36 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onSave={handleQuickAddProgress}
         initialContactId={quickFollowUpContactId}
         initialRecord={editingRecord?.record}
-        allowMethodSwitch
-        onImportAudio={openAudioImport}
-        onImportChat={openChatImport}
+        onSaveBundle={async (id, bundle) => {
+          const saved = await saveFollowupBundle(id, bundle);
+          acceptSavedFollowup(saved);
+          return saved;
+        }}
+        audioPanel={
+          <AudioFollowUpDialog
+            embedded
+            onOpenAiSettings={() => setAiSettingsOpen(true)}
+            contacts={contacts}
+            initialContactId={quickFollowUpContactId}
+            onSave={saveAudioFollowup}
+            onSaveProfile={async (input, expected) => {
+              const saved = await saveCustomerProfile(input, expected);
+              acceptSavedFollowup(saved);
+              return saved;
+            }}
+            onClose={() => setIsQuickFollowUpOpen(false)}
+          />
+        }
+        chatPanel={
+          <ChatFollowUpDialog
+            embedded
+            onOpenAiSettings={() => setAiSettingsOpen(true)}
+            contacts={contacts}
+            initialContactId={quickFollowUpContactId}
+            onSave={saveChatFollowup}
+            onClose={() => setIsQuickFollowUpOpen(false)}
+          />
+        }
       />
 
       <ManualPolicyModal

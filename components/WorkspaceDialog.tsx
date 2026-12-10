@@ -281,3 +281,20 @@ export function WorkspaceDialogFooter({
       )
     : null;
 }
+
+/** 把弹窗内容嵌入到页面/另一弹窗内（不新开 dialog），底部操作继续挂到外层弹窗的 footer */
+export function DialogBodyHost({
+  children,
+  className = "",
+  bodyClassName = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+  bodyClassName?: string;
+}) {
+  return (
+    <div className={`min-h-0 flex-1 ${className}`}>
+      <div className={bodyClassName}>{children}</div>
+    </div>
+  );
+}

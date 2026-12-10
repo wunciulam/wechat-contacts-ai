@@ -188,13 +188,13 @@ async (page) => {
     .click();
   await page.getByRole("option", { name: "示例客户", exact: true }).click();
   const followupText = "移动端快捷添加入口回归记录";
-  await followupDialog.getByPlaceholder("填写跟进内容…").fill(followupText);
+  await followupDialog.getByLabel("沟通结果", { exact: true }).fill(followupText);
   await page.screenshot({
     animations: "disabled",
     path: "output/ui-regression/mobile-quick-followup.png",
   });
   await followupDialog
-    .getByRole("button", { name: "保存记录", exact: true })
+    .getByRole("button", { name: "保存结果", exact: true })
     .click();
   await followupDialog.waitFor({ state: "hidden" });
   const followupSaved =
