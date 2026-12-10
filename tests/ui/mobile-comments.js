@@ -31,7 +31,12 @@ async (page) => {
     .evaluateAll((elements) =>
       elements
         .map((element) => {
-          const box = element.getBoundingClientRect();
+          // 公共 Checkbox 视觉为 16px，命中区由外层 label/行容器撑到 44px
+          const target =
+            element.matches('input[type=checkbox]')
+              ? element.closest('label, .sidebar-tag-row, .sidebar-category-filter-row') || element
+              : element;
+          const box = target.getBoundingClientRect();
           return {
             name:
               element.getAttribute("aria-label") ||
@@ -73,11 +78,12 @@ async (page) => {
   await drawer.getByRole("button", { name: "关闭", exact: true }).click();
   await drawer.waitFor({ state: "hidden" });
 
-  await page.getByRole("button", { name: "工作台", exact: true }).last().click();
-  await page.getByRole("button", { name: "AI 设置", exact: true }).waitFor();
-  const aiIcon = page
-    .getByRole("button", { name: "AI 设置", exact: true })
-    .locator("svg");
+  await page.getByRole("button", { name: "我的", exact: true }).last().click();
+  const mobileAccount = page.locator(".mobile-account-page");
+  await mobileAccount.waitFor();
+  const aiButton = mobileAccount.getByRole("button", { name: "AI 设置", exact: true });
+  await aiButton.waitFor();
+  const aiIcon = aiButton.locator("svg").first();
   assert(
     (await aiIcon.getAttribute("class"))?.includes("lucide-sparkles"),
     "AI settings does not use an AI-specific icon",
@@ -86,8 +92,10 @@ async (page) => {
     animations: "disabled",
     path: "output/ui-regression/mobile-ai-icon.png",
   });
+  await page.getByRole("button", { name: "工作台", exact: true }).last().click();
+  await page.getByRole("button", { name: "添加", exact: true }).first().waitFor();
 
-  const add = page.getByRole("button", { name: "添加", exact: true });
+  const add = page.getByRole("button", { name: "添加", exact: true }).first();
   const addBox = await size(add);
   const navBox = await size(page.locator(".mobile-bottom-nav"));
   const navButtons = await page

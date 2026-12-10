@@ -78,7 +78,11 @@ async (page) => {
     });
   });
   const settings = page.getByRole("dialog", { name: "AI 设置", exact: true });
-  await page.getByRole("button", { name: "AI 设置", exact: true }).click();
+  const openAiSettings = async () => {
+    await page.getByRole("button", { name: "账号设置", exact: true }).click();
+    await page.getByRole("menuitem", { name: "AI 设置" }).click();
+  };
+  await openAiSettings();
   await settings.getByText("未配置", { exact: true }).waitFor();
   if (await settings.getByText(/管理员/).count())
     throw Error("visitor configuration is still admin-only");
@@ -170,7 +174,7 @@ async (page) => {
   await page.keyboard.press("Escape");
   await settings.waitFor({ state: "hidden" });
   await page.setViewportSize({ width: 1304, height: 880 });
-  await page.getByRole("button", { name: "AI 设置", exact: true }).click();
+  await openAiSettings();
   await settings.getByText("本机已配置", { exact: true }).waitFor();
   if (
     !(await settings

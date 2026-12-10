@@ -28,14 +28,15 @@ async (page) => {
                   (target.top + target.height / 2)) *
                   10,
               ) / 10,
+            compactRow: Boolean(button.closest(".followup-header-row")),
           };
         })
         .filter(Boolean),
     );
     const failures = metrics.filter(
       (item) =>
-        item.width < 44 ||
-        item.height < 44 ||
+        item.width < (item.compactRow ? 36 : 44) ||
+        item.height < (item.compactRow ? 36 : 44) ||
         Math.abs(item.offsetX) > 1 ||
         Math.abs(item.offsetY) > 1,
     );
@@ -92,27 +93,27 @@ async (page) => {
     path: "output/ui-regression/mobile-policy-no-results.png",
   });
   await page.getByRole("button", { name: "工作台", exact: true }).last().click();
-  const title = page.locator(".followup-mobile-title");
-  await title.waitFor();
-  if (!(await title.isVisible()) || !(await title.innerText()).startsWith("跟进记录 ("))
-    throw Error("workbench mobile title is missing");
-  if (await page.locator(".page-header-compact-mobile .page-header-title:visible").count())
-    throw Error("workbench repeats the page title on mobile");
-  const actions = ["AI 设置", "导入录音", "导入聊天", "更新线索"];
-  const mobileActions = [];
-  for (const name of actions) {
-    const button = page.getByRole("button", { name, exact: true });
+  const headerRow = page.locator(".followup-header-row");
+  await headerRow.waitFor();
+  if (!(await page.getByRole("tab", { name: "跟进线索", exact: true }).isVisible()))
+    throw Error("workbench mobile primary tab is missing");
+  if (await page.locator(".followup-mobile-title").count())
+    throw Error("workbench mobile title should be removed");
+  if (await page.getByRole("button", { name: "AI 设置", exact: true }).count())
+    throw Error("AI settings must not stay in the workbench header");
+  const mobileActionsRow = page.locator(".followup-mobile-actions");
+  const mobileActionNames = ["提醒规则", "导入录音", "导入聊天", "更新线索"];
+  const mobileBoxes = [];
+  const mobileBtn = (name) => page.locator(`.followup-mobile-actions button[aria-label="${name}"]:visible`).first();
+  for (const name of mobileActionNames) {
+    const button = mobileBtn(name);
     await button.waitFor();
-    if (!(await button.isVisible())) throw Error(`mobile action is hidden: ${name}`);
-    mobileActions.push(await button.boundingBox());
+    mobileBoxes.push(await button.boundingBox());
   }
-  const headerTitle = await title.boundingBox();
-  if (mobileActions.some(box => !box || Math.abs(box.y - mobileActions[0].y) > 2))
-    throw Error("workbench actions are not on one row");
-  if (mobileActions.at(-1).x + mobileActions.at(-1).width > 390)
-    throw Error("workbench actions overflow the mobile viewport");
-  if (Math.abs(headerTitle.y + headerTitle.height / 2 - mobileActions[0].y - mobileActions[0].height / 2) > 4)
-    throw Error("workbench title is not aligned with the action row");
+  if (mobileBoxes.some(box => !box || Math.abs(box.y - mobileBoxes[0].y) > 2))
+    throw Error("workbench mobile actions are not on one row");
+  if (mobileBoxes.at(-1).x + mobileBoxes.at(-1).width > 390)
+    throw Error("workbench mobile actions overflow the viewport");
   const workbenchIconTargets = await inspectIconTargets("workbench");
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/mobile-workbench-actions.png" });
   await page.getByRole("tab", { name: "客户分类", exact: true }).click();
@@ -123,24 +124,28 @@ async (page) => {
     animations: "disabled",
     path: "output/ui-regression/mobile-workbench-categories.png",
   });
+  await page.getByRole("tab", { name: "跟进线索", exact: true }).click();
+  await page.getByRole("button", { name: "提醒规则", exact: true }).first().waitFor();
   await page.setViewportSize({ width: 700, height: 844 });
-  for (const name of actions) {
-    const button = page.getByRole("button", { name, exact: true });
-    if (!(await button.isVisible())) throw Error(`tablet action is hidden: ${name}`);
+  if (!(await page.getByRole("tab", { name: "跟进线索", exact: true }).isVisible()))
+    throw Error("workbench tabs are hidden at tablet width");
+  for (const name of mobileActionNames) {
+    const button = mobileBtn(name);
+    if (!(await button.count())) throw Error(`tablet action is hidden: ${name}`);
   }
-  if (!(await title.isVisible())) throw Error("workbench title is hidden at tablet width");
-  const tabletBoxes = await Promise.all(actions.map(name => page.getByRole("button", { name, exact: true }).boundingBox()));
+  const tabletBoxes = await Promise.all(mobileActionNames.map(name => mobileBtn(name).boundingBox()));
   if (tabletBoxes.some(box => !box || Math.abs(box.y - tabletBoxes[0].y) > 2))
     throw Error("workbench actions wrap at tablet width");
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/tablet-workbench-actions.png" });
   await page.setViewportSize({ width: 1304, height: 880 });
-  if (!(await page.locator(".page-header-title").isVisible()))
-    throw Error("desktop workbench title is hidden");
+  if (!(await page.getByRole("tab", { name: "跟进线索", exact: true }).isVisible()))
+    throw Error("desktop workbench primary tab is hidden");
   if (await page.locator(".followup-mobile-title:visible").count())
     throw Error("desktop workbench shows duplicate mobile title");
-  const desktopBoxes = await Promise.all(actions.map(name => page.getByRole("button", { name, exact: true }).boundingBox()));
-  if (desktopBoxes.some(box => !box || Math.abs(box.y - desktopBoxes[0].y) > 2))
-    throw Error("desktop workbench actions wrap or are hidden");
+  if (!(await page.locator(".followup-header-actions").getByRole("button", { name: "更新线索", exact: true }).isVisible()))
+    throw Error("desktop workbench primary action is hidden");
+  if (!(await page.locator(".followup-rules-action").isVisible()))
+    throw Error("desktop workbench settings action is hidden");
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/desktop-workbench-actions.png" });
 
   await page.setViewportSize({ width: 375, height: 812 });

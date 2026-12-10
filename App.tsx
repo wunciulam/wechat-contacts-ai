@@ -1730,6 +1730,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             userEmail={userEmail}
             onModeChange={setAccountOpen}
             onSignOut={onSignOut}
+            onAiSettings={() => { setAccountOpen(null); setAiSettingsOpen(true); }}
           />
         </div>
       );

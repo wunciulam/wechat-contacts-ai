@@ -16,11 +16,12 @@ async (page) => {
   await page.keyboard.press('ArrowDown');
   const menu = page.getByRole('menu',{name:'账号设置'});
   await menu.waitFor();
-  assert(await menu.getByRole('menuitem').count() === 3,'菜单必须有三个入口');
+  assert(await menu.getByRole('menuitem').count() === 4,'账号菜单应有四个入口：修改个人信息、邀请朋友、AI 设置、退出登录');
   assert(await page.getByRole('dialog').count() === 0 && reads === 0,'设置不能直接打开弹窗或读取邀请');
   assert(await page.getByRole('menuitem',{name:'修改个人信息'}).evaluate(e=>e===document.activeElement),'首项应获得焦点');
   await page.keyboard.press('End');
   assert(await page.getByRole('menuitem',{name:'退出登录'}).evaluate(e=>e===document.activeElement),'End 应聚焦末项');
+  assert(await page.getByRole('menuitem',{name:'AI 设置'}).count()===1,'账号菜单需要 AI 设置入口');
   await page.screenshot({path:'output/ui-regression/settings-desktop-menu.png'});
   await page.keyboard.press('Escape');
   assert(
@@ -82,6 +83,7 @@ async (page) => {
   assert(await page.locator('.mobile-bottom-nav').isVisible(),'手机账号页应保留底部导航');
   assert(!await page.getByRole('dialog',{name:'我的',exact:true}).count(),'手机账号页不应再打开全屏弹窗');
   assert(!await page.locator('.mobile-app-header button[aria-label="返回"]:visible').count(),'手机账号页不应出现返回按钮');
+  assert(await account.getByRole('button',{name:'AI 设置',exact:true}).isVisible(),'手机我的页需要 AI 设置入口');
   await account.getByRole('button',{name:'修改个人信息',exact:true}).click();
   await profile.waitFor();
   assert(await page.getByRole('dialog').count()===1,'手机应关闭导航再打开表单');

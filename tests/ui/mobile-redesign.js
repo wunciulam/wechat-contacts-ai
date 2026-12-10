@@ -76,15 +76,16 @@ async (page) => {
   const select = page.locator(".contact-card-select:visible").first();
   const selectBox = await select.boundingBox();
   const visualBox = await select.evaluate((element) => {
-    const style = getComputedStyle(element, "::before");
-    return { width: style.width, height: style.height };
+    const input = element.querySelector("input[type=checkbox]") || element;
+    const box = input.getBoundingClientRect();
+    return { width: `${Math.round(box.width)}px`, height: `${Math.round(box.height)}px` };
   });
   assert(
     selectBox && selectBox.width >= 44 && selectBox.height >= 44,
     "contact selection target is below 44px",
   );
   assert(
-    visualBox.width === "20px" && visualBox.height === "20px",
+    visualBox.width === "16px" && visualBox.height === "16px",
     "contact selection box is visually oversized",
   );
   await page

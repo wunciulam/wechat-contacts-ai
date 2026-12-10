@@ -504,25 +504,27 @@ export default function FollowupWorkspace({
           >
             <Menu size={22} />
           </IconButton>
-          <Tabs
-            ariaLabel="工作台视图"
-            value={tab}
-            onChange={(id) => setTab(id as "leads" | "categories")}
-            items={[
-              { id: "leads", label: "跟进线索" },
-              { id: "categories", label: "客户分类" },
-            ]}
-          />
-          <Button
-            variant="plain"
-            className="followup-rules-action"
-            onClick={() =>
-              tab === "leads" ? setShowRules(true) : onManageCategories()
-            }
-          >
-            <Settings2 size={16} />
-            {tab === "leads" ? "提醒规则" : "管理分类"}
-          </Button>
+          <div className="followup-tabs">
+            <Tabs
+              ariaLabel="工作台视图"
+              value={tab}
+              onChange={(id) => setTab(id as "leads" | "categories")}
+              items={[
+                { id: "leads", label: "跟进线索" },
+                { id: "categories", label: "客户分类" },
+              ]}
+            />
+            <Button
+              variant="plain"
+              className="followup-rules-action"
+              onClick={() =>
+                tab === "leads" ? setShowRules(true) : onManageCategories()
+              }
+            >
+              <Settings2 size={16} />
+              {tab === "leads" ? "提醒规则" : "管理分类"}
+            </Button>
+          </div>
           <div className="followup-header-actions followup-desktop-actions hidden md:flex">
             <Button onClick={() => onImportAudio()}>导入录音</Button>
             <Button onClick={() => onImport()}>导入聊天</Button>
