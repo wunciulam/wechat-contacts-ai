@@ -6,7 +6,9 @@ import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
 type Phase = 'checking' | 'opening' | 'waiting_login' | 'collecting' | 'error';
 type CaptureStatus = {phase?: Phase; message?: string; count?: number; total?: number; detailDone?: number; failed?: number};
 const EXTENSIONS_URL = 'chrome://extensions';
-const DOWNLOAD_URL = '/downloads/fwd-capture-extension-v1.0.5.zip';
+const DOWNLOAD_URL = '/downloads/fwd-capture-extension-v1.0.6.zip';
+const DETECT_TIMEOUT = 1500;
+const STATUS_TIMEOUT = 45000;
 
 export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
   open:boolean;
@@ -18,53 +20,80 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
   const [copied,setCopied]=useState(false);
   const [detectionRound,setDetectionRound]=useState(0);
   const requested=useRef(false);
+  const watchdog=useRef<number|undefined>(undefined);
 
+  function clearWatchdog(){
+    if(watchdog.current!==undefined){window.clearTimeout(watchdog.current);watchdog.current=undefined;}
+  }
+  function restartDetection(){
+    requested.current=false;
+    setDetectionRound(round=>round+1);
+  }
+  function armWatchdog(){
+    clearWatchdog();
+    watchdog.current=window.setTimeout(()=>restartDetection(),STATUS_TIMEOUT);
+  }
   function request(retry=false){
     if(requested.current&&!retry)return;
     requested.current=true;
     setStatus({phase:'opening',message:'正在打开 FWD 正式保单查询页…'});
     window.postMessage({type:retry?'FWD_CAPTURE_RETRY':'FWD_CAPTURE_REQUEST'},window.location.origin);
+    armWatchdog();
   }
 
   useEffect(()=>{
-    if(!open)requested.current=false;
-  },[open,detectionRound]);
+    if(!open){requested.current=false;clearWatchdog();}
+  },[open]);
 
   useEffect(()=>{
     if(!open)return;
     setCopied(false);setBridge('checking');
     setStatus({phase:'checking',message:'正在检测 FWD 采集助手…'});
-    let active=true,timer:number|undefined;
+    let active=true,pong=false;
+    let interval:number|undefined,timeout:number|undefined;
     const receive=(event:MessageEvent)=>{
-      if(!active||event.source!==window||event.origin!==window.location.origin||event.data?.type!=='FWD_CAPTURE_STATUS')return;
-      const next=event.data.status as CaptureStatus|undefined;
-      if(next&&typeof next==='object')setStatus(next);
+      if(!active||event.source!==window||event.origin!==window.location.origin)return;
+      const type=event.data?.type;
+      if(type==='FWD_BRIDGE_PONG'){
+        if(pong)return;
+        pong=true;
+        if(interval!==undefined)window.clearInterval(interval);
+        if(timeout!==undefined)window.clearTimeout(timeout);
+        setBridge('ready');
+        request();
+        return;
+      }
+      if(type==='FWD_CAPTURE_STATUS'){
+        const next=event.data.status as CaptureStatus|undefined;
+        if(!next||typeof next!=='object')return;
+        setStatus(next);
+        if(next.phase==='error'||next.phase==='waiting_login')clearWatchdog();
+        else armWatchdog();
+      }
     };
     window.addEventListener('message',receive);
-    let tries=0;
-    const detect=()=>{
-      if(!active)return;
-      tries++;
-      if(document.documentElement.dataset.fwdBridge==='1'){
-        setBridge('ready');request();return;
-      }
-      if(tries>=3)setBridge('missing');
-      else timer=window.setTimeout(detect,350);
+    const ping=()=>{if(active)window.postMessage({type:'FWD_BRIDGE_PING'},window.location.origin);};
+    ping();
+    interval=window.setInterval(ping,200);
+    timeout=window.setTimeout(()=>{
+      if(!active||pong)return;
+      if(interval!==undefined)window.clearInterval(interval);
+      setBridge('missing');
+      setStatus({phase:'checking',message:'未检测到 FWD 采集助手'});
+    },DETECT_TIMEOUT);
+    return()=>{
+      active=false;
+      if(interval!==undefined)window.clearInterval(interval);
+      if(timeout!==undefined)window.clearTimeout(timeout);
+      window.removeEventListener('message',receive);
     };
-    detect();
-    return()=>{active=false;if(timer)window.clearTimeout(timer);window.removeEventListener('message',receive);};
-  },[open]);
+  },[open,detectionRound]);
+
+  useEffect(()=>()=>clearWatchdog(),[]);
 
   async function copyExtensions(){
     try{await navigator.clipboard.writeText(EXTENSIONS_URL);setCopied(true);window.setTimeout(()=>setCopied(false),1800);}
     catch{/* The address remains visible and selectable. */}
-  }
-  function refreshAfterInstall(){
-    requested.current=false;
-    setCopied(false);
-    setBridge('checking');
-    setStatus({phase:'checking',message:'正在重新检测 FWD 采集助手…'});
-    setDetectionRound(round=>round+1);
   }
 
   if(!open)return null;
@@ -73,7 +102,7 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
     {bridge==='missing'?<div className="space-y-5 text-sm">
       <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
         <ShieldCheck size={20} className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true"/>
-      <div><p className="font-medium text-gray-900">需要安装一次采集助手</p><p className="mt-1 leading-relaxed text-gray-600">浏览器禁止保宝直接读取另一个网站的保单。安装后，点采集会打开 FWD 正式保单查询页；登录后自动筛选正式保单，只读取当前账号的投保人保单，并回到这里预览。</p></div>
+      <div><p className="font-medium text-gray-900">未检测到 FWD 采集助手</p><p className="mt-1 leading-relaxed text-gray-600">请按下面三步安装或重新加载扩展，再点“安装好了，重新检测”。已安装却仍提示未检测到时，请在扩展管理里重新加载扩展，并刷新一次保宝页面。</p></div>
       </div>
       <ol className="grid gap-3 sm:grid-cols-3">
         <li className="rounded-xl border border-gray-200 p-4">
@@ -89,7 +118,7 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
         </li>
         <li className="rounded-xl border border-gray-200 p-4">
           <div className="flex h-16 items-center justify-center gap-3 rounded-lg bg-gray-50 text-gray-700"><span className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium">FWD 登录</span><span aria-hidden="true" className="text-gray-400">→</span><span className="rounded-lg bg-gray-900 px-3 py-2 text-xs font-medium text-white">保宝预览</span></div>
-          <p className="mt-3 text-xs font-semibold text-gray-900">3. 返回保宝采集</p><p className="mt-1 text-xs leading-relaxed text-gray-500">安装完成后点“安装好了，重新检测”，不需要刷新整页。</p>
+          <p className="mt-3 text-xs font-semibold text-gray-900">3. 返回保宝采集</p><p className="mt-1 text-xs leading-relaxed text-gray-500">点“安装好了，重新检测”，检测到扩展后会自动打开 FWD 并采集。</p>
         </li>
       </ol>
       <div className="flex flex-wrap items-center gap-2">
@@ -110,8 +139,9 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
     </div>}
     <WorkspaceDialogFooter className="fwd-capture-footer">
       <Button variant="secondary" onClick={onClose}>{bridge==='missing'?'稍后安装':'关闭'}</Button>
-      {bridge==='missing'&&<><Button variant="secondary" onClick={refreshAfterInstall}><RefreshCw size={16} aria-hidden="true"/>安装好了，重新检测</Button><a className="btn btn-primary text-sm" href={DOWNLOAD_URL} download><Download size={16} aria-hidden="true"/>下载采集助手</a></>}
-      {bridge!=='missing'&&(status.phase==='waiting_login'||status.phase==='error')&&<Button variant="primary" onClick={()=>request(status.phase==='error')}>{status.phase==='error'?'重新尝试':'再次打开 FWD'}</Button>}
+      {bridge==='missing'&&<><Button variant="secondary" onClick={restartDetection}><RefreshCw size={16} aria-hidden="true"/>安装好了，重新检测</Button><a className="btn btn-primary text-sm" href={DOWNLOAD_URL} download><Download size={16} aria-hidden="true"/>下载采集助手</a></>}
+      {bridge!=='missing'&&status.phase==='error'&&<><Button variant="secondary" onClick={restartDetection}><RefreshCw size={16} aria-hidden="true"/>重新检测</Button><Button variant="primary" onClick={()=>request(true)}>重新尝试</Button></>}
+      {bridge!=='missing'&&status.phase==='waiting_login'&&<Button variant="primary" onClick={()=>request(true)}>再次打开 FWD</Button>}
     </WorkspaceDialogFooter>
   </WorkspaceDialog>;
 }

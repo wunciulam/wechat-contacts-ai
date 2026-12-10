@@ -42,32 +42,45 @@ async (page) => {
   await add.getByRole("button", { name: "FWD 采集", exact: true }).click();
   await add.getByRole("button", { name: "打开 FWD 并采集", exact: true }).click();
   const guide = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
-  await guide.getByText("需要安装一次采集助手", { exact: true }).waitFor();
+  await guide.getByText("未检测到 FWD 采集助手", { exact: true }).waitFor();
   const downloadLinks = guide.getByRole("link", { name: /下载.*采集助手/, exact: false });
   if (await downloadLinks.count() < 2) throw Error("FWD guide must offer direct and fixed download actions");
   for (let i = 0; i < await downloadLinks.count(); i++) {
-    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.0.5.zip")) throw Error("FWD download must use v1.0.5");
+    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.0.6.zip")) throw Error("FWD download must use v1.0.6");
   }
   if (await guide.getByRole("listitem").count() !== 3) throw Error("FWD guide must show three installation steps");
   await page.evaluate(() => { window.__fwdDialogKept = true; });
   await guide.getByRole("button", { name: "安装好了，重新检测", exact: true }).click();
   await Promise.race([
-    guide.getByText("需要安装一次采集助手", { exact: true }).waitFor(),
+    guide.getByText("未检测到 FWD 采集助手", { exact: true }).waitFor(),
     guide.getByText("采集已准备", { exact: true }).waitFor()
   ]);
   if (!(await page.evaluate(() => window.__fwdDialogKept))) throw Error("recheck must not reload the whole page");
   await page.keyboard.press("Escape");
 
-  await page.evaluate(() => { document.documentElement.dataset.fwdBridge = "1"; });
+  // A leftover marker from a removed extension must not count as installed.
+  await page.evaluate(() => {
+    window.__testBridgeRespond = false;
+    document.documentElement.dataset.fwdBridge = "1";
+    window.addEventListener("message", event => {
+      if (event.source !== window || event.origin !== window.location.origin || !window.__testBridgeRespond) return;
+      if (event.data?.type === "FWD_BRIDGE_PING") window.postMessage({type: "FWD_BRIDGE_PONG"}, window.location.origin);
+      if (event.data?.type === "FWD_CAPTURE_REQUEST" || event.data?.type === "FWD_CAPTURE_RETRY")
+        window.postMessage({type: "FWD_CAPTURE_STATUS", status: {phase: "waiting_login", message: "请在 FWD 完成登录"}}, window.location.origin);
+    });
+  });
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
   const bridgeAdd = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
   await bridgeAdd.getByRole("button", { name: "FWD 采集", exact: true }).click();
   await bridgeAdd.getByRole("button", { name: "打开 FWD 并采集", exact: true }).click();
-  const ready = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
-  await ready.getByText("采集已准备", { exact: true }).waitFor();
-  if (await ready.getByText("需要安装一次采集助手", { exact: true }).count()) throw Error("installed bridge must not show the install guide");
+  const stale = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
+  await stale.getByText("未检测到 FWD 采集助手", { exact: true }).waitFor();
+  if (await stale.getByText("采集已准备", { exact: true }).count()) throw Error("stale bridge marker must not count as installed");
+  await page.evaluate(() => { window.__testBridgeRespond = true; });
+  await stale.getByRole("button", { name: "安装好了，重新检测", exact: true }).click();
+  await stale.getByText("采集已准备", { exact: true }).waitFor();
+  if (await stale.getByText("未检测到 FWD 采集助手", { exact: true }).count()) throw Error("installed bridge must not show the install guide");
   await page.keyboard.press("Escape");
-  await page.evaluate(() => { delete document.documentElement.dataset.fwdBridge; });
 
   await page.evaluate(data => window.postMessage({ type: "FWD_IMPORT_PREVIEW", payload: data }, window.location.origin), payload);
   const preview = page.getByRole("dialog", { name: "FWD 保单导入", exact: true });
@@ -127,7 +140,7 @@ async (page) => {
   await mobileAdd.getByRole("button", { name: "FWD 采集", exact: true }).click();
   await mobileAdd.getByRole("button", { name: "打开 FWD 并采集", exact: true }).click();
   const mobileGuide = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
-  await mobileGuide.getByText("需要安装一次采集助手", { exact: true }).waitFor();
+  await mobileGuide.getByText("未检测到 FWD 采集助手", { exact: true }).waitFor();
   const box = await mobileGuide.boundingBox();
   if (!box || Math.abs(box.x) > 1 || Math.abs(box.y) > 1 || Math.abs(box.width - 375) > 1 || Math.abs(box.height - 812) > 1)
     throw Error("mobile FWD guide is not a fullscreen sheet");

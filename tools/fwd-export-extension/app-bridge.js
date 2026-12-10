@@ -7,14 +7,33 @@
   mark();
   document.addEventListener('DOMContentLoaded', mark, {once: true});
   const relay = data => window.postMessage(data, window.location.origin);
+  // The page must verify the extension is really alive: a stale dataset flag from a
+  // removed extension must never be trusted. Only answer while this context is valid.
+  const alive = () => {
+    try { return Boolean(chrome.runtime?.id); } catch { return false; }
+  };
   window.addEventListener('message', event => {
     if (event.source !== window || event.origin !== window.location.origin) return;
     const type = event.data?.type;
+    if (type === 'FWD_BRIDGE_PING') {
+      if (alive()) relay({type: 'FWD_BRIDGE_PONG'});
+      return;
+    }
     if (!['FWD_CAPTURE_REQUEST', 'FWD_CAPTURE_RETRY'].includes(type)) return;
-    chrome.runtime.sendMessage({type}).then(response => {
-      if (response?.status) relay({type: 'FWD_CAPTURE_STATUS', status: response.status});
-      if (!response?.ok) relay({type: 'FWD_CAPTURE_STATUS', status: {phase: 'error', message: response?.error || '无法连接 FWD 采集助手。'}});
-    }).catch(error => relay({type: 'FWD_CAPTURE_STATUS', status: {phase: 'error', message: error?.message || '无法连接 FWD 采集助手。'}}));
+    if (!alive()) {
+      relay({type: 'FWD_CAPTURE_STATUS', status: {phase: 'error', message: 'FWD 采集助手已断开，请重新安装或刷新页面。'}});
+      return;
+    }
+    try {
+      const pending = chrome.runtime.sendMessage({type});
+      if (!pending?.then) throw new Error('无法连接 FWD 采集助手。');
+      pending.then(response => {
+        if (response?.status) relay({type: 'FWD_CAPTURE_STATUS', status: response.status});
+        if (!response?.ok) relay({type: 'FWD_CAPTURE_STATUS', status: {phase: 'error', message: response?.error || '无法连接 FWD 采集助手。'}});
+      }).catch(error => relay({type: 'FWD_CAPTURE_STATUS', status: {phase: 'error', message: error?.message || '无法连接 FWD 采集助手。'}}));
+    } catch (error) {
+      relay({type: 'FWD_CAPTURE_STATUS', status: {phase: 'error', message: 'FWD 采集助手已断开，请重新安装或刷新页面。'}});
+    }
   });
   chrome.runtime.onMessage.addListener(message => {
     if (message?.type === 'FWD_CAPTURE_STATUS' && message.status) {
