@@ -177,6 +177,27 @@ async (page) => {
     timeout: 30000,
     path: "output/ui-regression/audio-review-mobile.png",
   });
+  {
+    const dialogBox = await dialog.boundingBox();
+    const footerButtons = await dialog
+      .locator(".followup-import-footer button")
+      .evaluateAll((buttons) =>
+        buttons
+          .filter((button) => button.getBoundingClientRect().width > 0)
+          .map((button) => ({
+            text: button.textContent.trim(),
+            w: button.getBoundingClientRect().width,
+            h: button.getBoundingClientRect().height,
+          })),
+      );
+    if (!dialogBox || footerButtons.length < 2)
+      throw Error("audio import footer lost its actions");
+    if (footerButtons.some((button) => button.h < 44))
+      throw Error("audio footer buttons below 44px: " + JSON.stringify(footerButtons));
+    const totalWidth = footerButtons.reduce((sum, button) => sum + button.w, 0);
+    if (totalWidth < dialogBox.width * 0.8)
+      throw Error("audio footer buttons are not stretched: " + JSON.stringify(footerButtons));
+  }
   await page.setViewportSize({ width: 1304, height: 880 });
   await dialog.getByRole("button", { name: "生成每日梗概" }).click();
   const summary = dialog.getByLabel("2026-11-20每日梗概");

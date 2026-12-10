@@ -45,9 +45,9 @@ const QuickFollowUpModal: React.FC<QuickFollowUpModalProps> = ({
         value={method}
         onChange={(id) => setMethod(id as FollowUpMethod)}
         options={[
-          { id: 'manual', label: '手动' },
-          { id: 'audio', label: '录音' },
-          { id: 'chat', label: '聊天记录' },
+          { id: 'audio', label: '导入录音' },
+          { id: 'chat', label: '导入聊天' },
+          { id: 'manual', label: '写跟进' },
         ]}
       />
     )}

@@ -655,7 +655,7 @@ export default function AudioFollowUpDialog({
           </section>
         </div>
       </fieldset>
-      <WorkspaceDialogFooter>
+      <WorkspaceDialogFooter className="followup-import-footer">
         <div className="w-full">
           {error && (
             <p role="alert" className="mb-2 text-sm text-danger-600">

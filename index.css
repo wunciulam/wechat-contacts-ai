@@ -1898,6 +1898,17 @@ select.input { padding-right: 32px; }
     /* 快速记录跟进：切到录音/聊天导入时不显示手动表单的底部保存栏 */
 .quick-followup-import-mode .workspace-dialog-footer {display:none !important;}
 
+/* 导入录音/导入聊天：手机底部操作按钮拉长等分，说明文字独占一行 */
+@media (max-width:767px){
+  .workspace-dialog-footer>div.followup-import-footer,
+  .followup-import-footer .flex {width:100%;}
+  .followup-import-footer .flex.flex-wrap {row-gap:8px;}
+  .followup-import-footer .flex>.text-xs,
+  .followup-import-footer .flex>p {flex:1 1 100% !important;margin-right:0 !important;}
+  .followup-import-footer .flex>div.flex {flex:1 1 100%;}
+  .followup-import-footer button {flex:1 1 0 !important;width:auto !important;min-width:0 !important;height:44px !important;min-height:44px !important;padding-inline:12px !important;white-space:nowrap;}
+}
+
 .mobile-quick-add-body {
       padding:8px 12px calc(28px + env(safe-area-inset-bottom)) !important;
     }
