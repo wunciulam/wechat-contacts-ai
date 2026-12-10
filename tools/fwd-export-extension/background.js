@@ -68,7 +68,11 @@ async function openFwd(job) {
   } else {
     await focusTab(tab);
     // Jump straight to the remembered filtered list instead of stopping on the portal home.
-    if (!current && filterUrl && !isLoginUrl(tab.url)) await chrome.tabs.update(tab.id, {url: filterUrl});
+    if (!current && filterUrl && !isLoginUrl(tab.url)) {
+      // A rejected navigation must not abort the job: focus the tab and let the
+      // next tick retry instead of leaving the user on a dead error screen.
+      await chrome.tabs.update(tab.id, {url: filterUrl}).catch(() => null);
+    }
   }
   const query = isQueryUrl(tab.url || filterUrl);
   job.fwdTabId = tab.id;
@@ -203,18 +207,26 @@ async function tick() {
   ticking = true;
   try {
     const job = await getJob();
-    if (!job || job.phase === 'done' || job.phase === 'error') return;
+    if (!job || job.phase === 'done') return;
     const tab = await chrome.tabs.get(job.fwdTabId).catch(() => null);
     if (!tab) {
-      await updateJob(job, {phase: 'error', message: 'FWD 页面已关闭，请重新尝试。'});
+      if (job.phase !== 'error') await updateJob(job, {phase: 'error', message: 'FWD 页面已关闭，请重新尝试。'});
       return;
+    }
+    if (job.phase === 'error') {
+      // The user may have applied the filter manually; if the page is now a valid
+      // policy list, resume instead of staying on the error screen forever.
+      if (!isQueryUrl(tab.url)) return;
+      const snapshot = await collectorSnapshot(tab.id);
+      if (!snapshot?.ready || !snapshot.status) return;
+      await updateJob(job, {phase: 'opening', message: '已进入筛选后的保单页，正在继续采集…'});
     }
     if (isQueryUrl(tab.url)) {
       await rememberQuery(tab.url);
       if (!hasInForceFilters(tab.url)) {
         const next = filteredQueryUrl(tab.url);
         if (next !== tab.url) {
-          await chrome.tabs.update(tab.id, {url: next});
+          await chrome.tabs.update(tab.id, {url: next}).catch(() => null);
           return updateJob(job, {
             phase: 'opening',
             collectorStarted: false,
@@ -238,7 +250,7 @@ async function tick() {
         ? filteredQueryUrl(baseUrl, navigation.agentId)
         : navigation.href && String(navigation.href).includes(QUERY_PATH) ? filteredQueryUrl(navigation.href) : '';
       if (href && href !== tab.url) {
-        await chrome.tabs.update(tab.id, {url: href});
+        await chrome.tabs.update(tab.id, {url: href}).catch(() => null);
         return updateJob(job, {
           filterUrl: href,
           phase: 'opening',
@@ -288,7 +300,11 @@ async function tick() {
     return updateJob(job, {...progress, phase: 'error', message: status.message || '没有读到保单，请确认已进入 FWD「保單及客戶」查询页。'});
   } catch (error) {
     const job = await getJob();
-    if (job) await updateJob(job, {phase: 'error', message: error?.message || '采集连接中断，请重新尝试。'});
+    const raw = error?.message || '';
+    const message = /navigation rejected/i.test(raw)
+      ? 'FWD 页面跳转被浏览器拦截，请保持 FWD 标签页打开后点“重新尝试”。'
+      : raw || '采集连接中断，请重新尝试。';
+    if (job) await updateJob(job, {phase: 'error', message});
   } finally {
     ticking = false;
   }

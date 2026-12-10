@@ -19,7 +19,7 @@ test('remembered filtered list forces policyholder while keeping the other filte
   assert.equal(query.get('policy_status'), '1,2,3,4,V,X,Z,W,X,V');
   assert.equal(query.get('location'), 'HK');
   assert.equal(query.get('offset'), '0');
-  assert.equal(query.get('searchSubmitTriggerOn'), null);
+  assert.match(query.get('searchSubmitTriggerOn'), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
   assert.equal(hasInForceFilters(href), true);
 });
 

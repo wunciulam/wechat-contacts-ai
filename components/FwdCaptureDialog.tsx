@@ -6,7 +6,7 @@ import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
 type Phase = 'checking' | 'opening' | 'waiting_login' | 'collecting' | 'error';
 type CaptureStatus = {phase?: Phase; message?: string; count?: number; total?: number; detailDone?: number; failed?: number};
 const EXTENSIONS_URL = 'chrome://extensions';
-const DOWNLOAD_URL = '/downloads/fwd-capture-extension-v1.0.6.zip';
+const DOWNLOAD_URL = '/downloads/fwd-capture-extension-v1.0.7.zip';
 const DETECT_TIMEOUT = 1500;
 const STATUS_TIMEOUT = 45000;
 
@@ -131,7 +131,7 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
           <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${status.phase==='error'?'bg-red-50 text-danger-600':collecting?'bg-blue-50 text-blue-600':'bg-gray-100 text-gray-700'}`}>
             {status.phase==='error'?<AlertCircle size={18} aria-hidden="true"/>:collecting?<LoaderCircle size={18} className="animate-spin" aria-hidden="true"/>:<Check size={18} aria-hidden="true"/>}
           </span>
-          <div className="min-w-0"><p className="font-medium text-gray-900">{collecting?'正在读取 FWD 保单':'采集已准备'}</p><p role="status" aria-live="polite" className="mt-1 leading-relaxed text-gray-600">{status.message||'正在连接 FWD…'}</p></div>
+          <div className="min-w-0"><p className="font-medium text-gray-900">{status.phase==='error'?'采集遇到问题':collecting?'正在读取 FWD 保单':'采集已准备'}</p><p role="status" aria-live="polite" className="mt-1 leading-relaxed text-gray-600">{status.message||'正在连接 FWD…'}</p></div>
         </div>
         {(collecting||status.total!=null)&&<p className="mt-4 text-xs text-gray-500"><strong className="text-lg font-semibold tabular-nums text-gray-900">{status.count||0}</strong> / {status.total??'—'} 份正式保单{status.detailDone!=null?`，详情 ${status.detailDone} 份`:''}{status.failed?`，失败 ${status.failed} 份`:''}</p>}
       </div>

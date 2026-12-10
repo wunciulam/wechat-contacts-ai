@@ -35,6 +35,11 @@
     }
     if (!query.get('limit')) query.set('limit', '25');
     query.set('offset', '0');
+    // The portal's Angular list only submits the search when this timestamp is
+    // present; without it the page spins forever until the user filters manually.
+    const now = new Date();
+    const pad = value => String(value).padStart(2, '0');
+    query.set('searchSubmitTriggerOn', `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`);
     return target.href;
   }
 
