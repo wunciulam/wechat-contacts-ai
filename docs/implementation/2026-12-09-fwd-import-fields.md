@@ -66,6 +66,14 @@
 - 验证：新增浏览器用例“残留标记不算已安装”；`npm run check:release` 通过；正式域名完整回归通过（导航 `domcontentloaded`，120 秒超时）。
 - 发布：提交 `0c903ea`，扩展 1.0.6（340,295 字节，SHA-256 `3fc239df39633fd45adced6c3ca81faf012df024361880be254044c42f34b2a8`），预览 `https://40f31f37.baobao-46d.pages.dev`，生产 `https://159dbcb8.baobao-46d.pages.dev`。
 
+## 2026-12-10 补充：列表自动搜索与任务恢复（1.0.7）
+
+- 用户现象：能跳到 FWD 保单搜索页但一直转圈；手动筛选出内容后保宝仍不采集，弹窗报 `Navigation rejected.`。
+- 根因：筛选链接删除了 `searchSubmitTriggerOn`，FWD 列表页不自动提交搜索；跳转被拒后任务进入 error，而 `tick` 对 error 直接退出，后续页面可用也不恢复。
+- 修复：每次生成新的 `searchSubmitTriggerOn`；`tabs.update` 失败不终止任务、下次 tick 重试；error 状态下检测到有效保单列表自动恢复采集；错误态标题与中文提示修正。
+- 验证：本地 `check:release` 通过；正式域名完整回归 71 步通过（含 FWD 专项）。
+- 发布：提交 `621b4e0`，扩展 1.0.7（340,777 字节，SHA-256 `ef8486ebd6aedb6d39ee06f958bf2a186b65a8be04422f0e8e9aa40f4d7126b6`），预览 `https://695e1d28.baobao-46d.pages.dev`，生产 `https://3159e462.baobao-46d.pages.dev`。
+
 ## 待办
 
 - 尚未发布到 baobao 正式域名。
