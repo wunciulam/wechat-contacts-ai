@@ -153,7 +153,7 @@ async (page) => {
   await contactDialog.waitFor();
   await contactDialog.getByText("备注名", { exact: false }).first().waitFor();
   assert(
-    await contactDialog.getByRole("button", { name: "手动录入", exact: true }).isVisible(),
+    await contactDialog.getByRole("tab", { name: "手动录入", exact: true }).isVisible(),
     "manual customer entry is unavailable",
   );
   await page.screenshot({

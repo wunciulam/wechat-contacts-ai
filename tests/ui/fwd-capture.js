@@ -35,7 +35,7 @@ async (page) => {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
   const add = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
-  await add.getByRole("button", { name: "FWD 采集", exact: true }).click();
+  await add.getByRole("tab", { name: "FWD 采集", exact: true }).click();
   await add.getByRole("button", { name: "打开 FWD 并采集", exact: true }).click();
   const guide = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
   await guide.getByText("需要安装一次采集助手", { exact: true }).waitFor();
@@ -50,7 +50,7 @@ async (page) => {
   await page.evaluate(() => { document.documentElement.dataset.fwdBridge = "1"; });
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
   const bridgeAdd = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
-  await bridgeAdd.getByRole("button", { name: "FWD 采集", exact: true }).click();
+  await bridgeAdd.getByRole("tab", { name: "FWD 采集", exact: true }).click();
   await bridgeAdd.getByRole("button", { name: "打开 FWD 并采集", exact: true }).click();
   const ready = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
   await ready.getByText("采集已准备", { exact: true }).waitFor();
@@ -70,7 +70,7 @@ async (page) => {
   await page.getByRole("button", { name: "筛选与添加", exact: true }).click();
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
   const mobileAdd = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
-  await mobileAdd.getByRole("button", { name: "FWD 采集", exact: true }).click();
+  await mobileAdd.getByRole("tab", { name: "FWD 采集", exact: true }).click();
   await mobileAdd.getByRole("button", { name: "打开 FWD 并采集", exact: true }).click();
   const mobileGuide = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
   await mobileGuide.getByText("需要安装一次采集助手", { exact: true }).waitFor();

@@ -6,7 +6,7 @@ async (page) => {
   await page.keyboard.press("Escape");
   await page.getByRole("button",{name:"筛选与添加",exact:true}).click();
   await page.getByRole("button",{name:/添加 \/ 导入/}).click();
-  await page.getByRole("dialog",{name:"添加 / 导入",exact:true}).getByRole("button",{name:"手动录入",exact:true}).click();
+  await page.getByRole("dialog",{name:"添加 / 导入",exact:true}).getByRole("tab",{name:"手动录入",exact:true}).click();
   const d = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
   const scroll = d.locator("[data-contact-scroll]");
   await scroll.evaluate((e) => (e.scrollTop = 0));

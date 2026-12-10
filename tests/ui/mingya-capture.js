@@ -8,7 +8,7 @@ async (page) => {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
   const add = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
-  await add.getByRole("button", { name: "明亚采集", exact: true }).click();
+  await add.getByRole("tab", { name: "明亚采集", exact: true }).click();
   await add.getByRole("button", { name: "打开明亚并采集", exact: true }).click();
   const capture = page.getByRole("dialog", { name: "明亚保单采集", exact: true });
   await capture.getByText("需要安装一次采集助手", { exact: true }).waitFor();
@@ -26,7 +26,7 @@ async (page) => {
   await page.evaluate(() => { document.documentElement.dataset.mingyaBridge = "1"; });
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
   const addAgain = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
-  await addAgain.getByRole("button", { name: "明亚采集", exact: true }).click();
+  await addAgain.getByRole("tab", { name: "明亚采集", exact: true }).click();
   await addAgain.getByRole("button", { name: "打开明亚并采集", exact: true }).click();
   const ready = page.getByRole("dialog", { name: "明亚保单采集", exact: true });
   await ready.waitFor();
@@ -92,7 +92,7 @@ async (page) => {
     .click();
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
   const mobileAdd = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
-  await mobileAdd.getByRole("button", { name: "明亚采集", exact: true }).click();
+  await mobileAdd.getByRole("tab", { name: "明亚采集", exact: true }).click();
   await mobileAdd.getByRole("button", { name: "打开明亚并采集", exact: true }).click();
   const mobileGuide = page.getByRole("dialog", { name: "明亚保单采集", exact: true });
   await mobileGuide.getByText("需要安装一次采集助手", { exact: true }).waitFor();

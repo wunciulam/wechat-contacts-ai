@@ -4,7 +4,7 @@ async (page) => {
 
   await page.keyboard.press("Escape");
   await page.getByRole("button",{name:/添加 \/ 导入/}).click();
-  await page.getByRole("dialog",{name:"添加 / 导入",exact:true}).getByRole("button",{name:"手动录入",exact:true}).click();
+  await page.getByRole("dialog",{name:"添加 / 导入",exact:true}).getByRole("tab",{name:"手动录入",exact:true}).click();
   const d = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
   await d.getByRole("button", { name: "添加保单", exact: true }).click();
   const date = d.getByLabel("生效日期", { exact: true });

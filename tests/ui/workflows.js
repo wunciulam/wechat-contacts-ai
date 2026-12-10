@@ -107,7 +107,7 @@ async (page) => {
   const add = page.getByRole("dialog", { name: "添加 / 导入", exact: true });
   if (await add.getByText("选择表格", { exact: true }).count())
     throw Error("legacy import entry returned");
-  await add.getByRole("button", { name: "明亚采集", exact: true }).click();
+  await add.getByRole("tab", { name: "明亚采集", exact: true }).click();
   await add.getByRole("button", { name: "打开明亚并采集", exact: true }).click();
   const mingya = page.getByRole("dialog", {
     name: "明亚保单采集",

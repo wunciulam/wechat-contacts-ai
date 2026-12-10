@@ -284,7 +284,7 @@
 |---|---|---|
 | 标签 | `components/ui/Tag.tsx` | 20px 高、4px 圆角、8px 内距；六色 tone + inverse；同一业务标签全站同色，客户标签走 `customerTagTone` |
 | 一级 Tab | `components/ui/Tabs.tsx` | 页面/模块切换；16px、选中黑字 + 2px 下划线；手机 15px |
-| 分段筛选 | `components/ui/Segmented.tsx` | 同页筛选；灰槽 + 白底选中；`sm` 28 / `md` 32（手机 40）；`fill` 等分撑满 |
+| 分段筛选 / 弹窗模式切换 | `components/ui/Segmented.tsx` | 同页筛选与弹窗内模式切换（如添加/导入的 5 种导入方式）；灰槽 + 白底选中；`sm` 28 / `md` 32（手机 40）；`fill` 等分撑满 |
 | 勾选 | `components/ui/Checkbox.tsx` | 16px 原生 + accent 黑；44px 用容器撑，不用对象充当勾选框 |
 | 按钮 | `Button` | 主/次/幽灵三变体；页面头部与表单用默认 36px，`btn-sm` 只用于表格内的紧凑动作 |
 | 输入 | `Input / SearchInput / Select / Field` | 38px 高，日期走共享日历，不出现浏览器原生日期/下拉 |
@@ -298,6 +298,7 @@
 - 全部联系人：头部单行 = 全选勾选 + 标题「全部联系人」+ 共 N / 已选 N；右侧 = 视图切换 + 跟进状态筛选 + 搜索。
 - 保单管理：头部单行 = 全选勾选 + 标题「客户保单」+ 共 N；右侧 = 续期提醒 + 录入保单 + 搜索。
 - 三个页面统一走 PageHeader 的 `singleRow` 变体（默认不开启，其它页面行为不变）。
+- 弹窗内部的模式切换（如「添加 / 导入」的明亚采集 / FWD 采集 / Excel导入 / 截图识别 / 手动录入）统一使用 Segmented，不再用自绘按钮组。
 - AI 设置不进页面头部：桌面放在左下账号设置菜单，手机放在「我的」页菜单，打开同一个 `AiSettingsDialog`。
 - 头部操作按钮不收缩（`flex:none` + 不换行），窄屏或缩放时优先压缩 Tab 区，不允许按钮竖排。
 

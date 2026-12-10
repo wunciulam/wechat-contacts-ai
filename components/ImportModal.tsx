@@ -3,6 +3,7 @@ import TokenInput from './ui/TokenInput';
 import useProfileAutosave from './useProfileAutosave';
 import ChatFollowUpDetails from "./ChatFollowUpDetails";
 import Button, { IconButton } from "./ui/Button";
+import Segmented from "./ui/Segmented";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import Field from "./ui/Field";
 import Input, { Textarea } from "./ui/Input";
@@ -761,42 +762,22 @@ const ImportModal: React.FC<ImportModalProps> = ({
       bodyClassName="min-h-0 flex flex-1 flex-col overflow-hidden"
     >
       {!initialData && (
-        <div className="px-5 pt-4 pb-0 flex shrink-0 gap-2 overflow-x-auto">
-          <Button
-            onClick={() => setActiveTab("policies")}
-            className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors whitespace-nowrap ${activeTab === "policies" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"}`}
-            variant="plain"
-          >
-            明亚采集
-          </Button>
-          <Button
-            onClick={() => setActiveTab("fwd")}
-            className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors whitespace-nowrap ${activeTab === "fwd" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"}`}
-            variant="plain"
-          >
-            FWD 采集
-          </Button>
-          <Button
-            onClick={() => setActiveTab("ai")}
-            className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors ${activeTab === "ai" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"} cursor-pointer`}
-            variant="plain"
-          >
-            Excel导入
-          </Button>
-          <Button
-            onClick={() => setActiveTab("table")}
-            className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors ${activeTab === "table" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"} cursor-pointer`}
-            variant="plain"
-          >
-            截图识别
-          </Button>
-          <Button
-            onClick={() => setActiveTab("manual")}
-            className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors ${activeTab === "manual" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"} cursor-pointer`}
-            variant="plain"
-          >
-            手动录入
-          </Button>
+        <div className="px-5 pt-4 pb-0 shrink-0">
+          <Segmented
+            fill
+            kind="tab"
+            size="md"
+            ariaLabel="导入方式"
+            value={activeTab}
+            onChange={(id) => setActiveTab(id as typeof activeTab)}
+            options={[
+              { id: "policies", label: "明亚采集" },
+              { id: "fwd", label: "FWD 采集" },
+              { id: "ai", label: "Excel导入" },
+              { id: "table", label: "截图识别" },
+              { id: "manual", label: "手动录入" },
+            ]}
+          />
         </div>
       )}
       <div
