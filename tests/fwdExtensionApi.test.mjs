@@ -44,3 +44,11 @@ test('guide can ask the extension to open chrome://extensions', () => {
   assert.ok(background.includes('FWD_OPEN_EXTENSIONS'));
   assert.ok(background.includes("chrome://extensions"));
 });
+
+test('agent id comes from the identity endpoint, never from page HTML placeholders', () => {
+  const background = read('tools/fwd-export-extension/background.js');
+  const query = read('tools/fwd-export-extension/query-url.js');
+  assert.ok(background.includes('login_agent_id'));
+  assert.ok(!background.includes('documentElement.innerHTML'));
+  assert.ok(query.includes('policy_id'), 'placeholder deny-list must stay in query-url');
+});

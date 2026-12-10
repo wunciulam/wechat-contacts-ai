@@ -98,6 +98,14 @@
 - 验证：`npm run check:release` 通过（156 项业务测试）；正式域名完整回归 71 步通过（含 FWD 专项）。
 - 发布：提交 `cb3c61c`，扩展 1.1.0（341,336 字节，SHA-256 `6a56fcbd524d9dfa9a279e8c6ffd8c29d9bacd874e95234bff7d4aa69fa529e8`），预览 `https://67fb2462.baobao-46d.pages.dev`，生产 `https://d3eeb256.baobao-46d.pages.dev`。
 
+## 2026-12-10 补充：agent_id 占位符与筛选修复（1.1.1）
+
+- 用户 URL 出现 `agent_id=policy_id`，页面转圈且筛选退回全选。
+- 根因：从页面 HTML 正则抓 agent_id，命中模板占位符 `policy_id`；无效 id 让查询页无法加载账号数据。
+- 修复：优先读 `kong-token` 的 `login_agent_id` 并校验，拒绝占位符；删除 HTML 猜测；URL 只保留 `policy_status_key=G1`，不写全部状态码；采集器内部仍按正式保单状态读取。
+- 验证：157 项业务测试通过；本地完整回归通过；预览/生产 FWD 专项通过；生产完整回归受网络 `ERR_NETWORK_CHANGED` 中断，未声称通过。
+- 发布：提交 `c103af9`，扩展 1.1.1（341,560 字节，SHA-256 `4613a4632362bda0e98abecc27237a0ab78742f4a14f133925cb8a6c39f29622`），预览 `https://cb1ace61.baobao-46d.pages.dev`，生产 `https://3f913b9b.baobao-46d.pages.dev`。
+
 ## 待办
 
 - 尚未发布到 baobao 正式域名。
