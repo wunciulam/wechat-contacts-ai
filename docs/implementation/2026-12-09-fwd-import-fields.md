@@ -58,6 +58,14 @@
 - 正式资源：`main-Maxh3Y10.js`、`index-qxlsSlM0.js`、`upload-CpC5H9Ov.js`、`index-CtKUgCrY.css` 均 200；正式域名完整回归通过（导航 `domcontentloaded`，120 秒超时）。
 - 扩展包 `/downloads/fwd-capture-extension-v1.0.5.zip`：339,994 字节，SHA-256 `4b9fa80a2209fd91c9a1238c93ecdf983ce1ed25051665d3e134dbcfa06fe43f`，正式域名实测一致。
 
+## 2026-12-10 补充：扩展探活（1.0.6）
+
+- 用户反馈：卸载扩展后保宝没有提示重新下载，而是一直等待。
+- 根因：页面里的 `data-fwd-bridge` 标记在扩展卸载或重载后仍有残留，保宝只信标记，不验证扩展是否真的在线。
+- 修复：弹窗发送 `FWD_BRIDGE_PING` 主动探活，1.5 秒内收到 `FWD_BRIDGE_PONG` 才算安装；桥接脚本只在 `chrome.runtime.id` 有效时回应；采集请求增加 45 秒看门狗，超时自动重新检测并回到下载指引。
+- 验证：新增浏览器用例“残留标记不算已安装”；`npm run check:release` 通过；正式域名完整回归通过（导航 `domcontentloaded`，120 秒超时）。
+- 发布：提交 `0c903ea`，扩展 1.0.6（340,295 字节，SHA-256 `3fc239df39633fd45adced6c3ca81faf012df024361880be254044c42f34b2a8`），预览 `https://40f31f37.baobao-46d.pages.dev`，生产 `https://159dbcb8.baobao-46d.pages.dev`。
+
 ## 待办
 
 - 尚未发布到 baobao 正式域名。
