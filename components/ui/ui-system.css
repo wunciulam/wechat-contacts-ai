@@ -109,13 +109,14 @@
   }
 
   @media (max-width: 767px) {
-    [data-radix-popper-content-wrapper]:has(> .ui-popover) {
+    /* 页面级下拉：手机改为底部选择面板；弹窗内部仍贴着触发按钮展开 */
+    [data-radix-popper-content-wrapper]:has(> .ui-popover:not(.ui-popover-inline)) {
       position: fixed !important;
       inset: 0 !important;
       transform: none !important;
       pointer-events: none;
     }
-    [data-radix-popper-content-wrapper]:has(> .ui-popover) > .ui-popover {
+    [data-radix-popper-content-wrapper]:has(> .ui-popover:not(.ui-popover-inline)) > .ui-popover {
       position: fixed !important;
       left: 12px !important;
       right: 12px !important;
@@ -127,6 +128,10 @@
       transform: none !important;
       pointer-events: auto;
       box-shadow: 0 16px 48px rgb(23 23 23 / .18);
+    }
+    /* 弹窗内的下拉贴在触发按钮下方，并压在弹窗内容之上 */
+    [data-radix-popper-content-wrapper]:has(> .ui-popover) {
+      z-index: 60 !important;
     }
     .ui-calendar {
       padding: 16px;

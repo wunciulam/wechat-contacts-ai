@@ -20,13 +20,15 @@ async (page) => {
   const select = page.locator(".ui-select-options");
   await select.waitFor();
   const selectBox = await select.boundingBox();
+  const triggerBox = await status.boundingBox();
   if (
     !selectBox ||
-    Math.abs(selectBox.x - 12) > 1 ||
-    Math.abs(selectBox.x + selectBox.width - 363) > 1 ||
-    Math.abs(selectBox.y + selectBox.height - 800) > 1
+    !triggerBox ||
+    Math.abs(selectBox.x - triggerBox.x) > 8 ||
+    selectBox.y < triggerBox.y + triggerBox.height - 1 ||
+    selectBox.y > triggerBox.y + triggerBox.height + 12
   )
-    throw Error("mobile select is not a stable bottom sheet: " + JSON.stringify(selectBox));
+    throw Error("mobile dialog select is not anchored to its trigger: " + JSON.stringify({ selectBox, triggerBox }));
   await page.screenshot({
     timeout: 30000,
     path: "output/ui-regression/component-select-mobile.png",

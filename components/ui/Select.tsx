@@ -52,6 +52,7 @@ export default function Select({
   ...props
 }: Props) {
   const allOptions = optionsFrom(children);
+const [popoverInline, setPopoverInline] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const options = allOptions.filter(
     (x) =>
@@ -196,6 +197,9 @@ export default function Select({
             type="button"
             id={id}
             ref={trigger}
+            onPointerDown={() =>
+              setPopoverInline(Boolean(trigger.current?.closest("dialog[open]")))
+            }
             role="combobox"
             aria-label={props["aria-label"]}
             aria-labelledby={props["aria-labelledby"]}
@@ -225,7 +229,7 @@ export default function Select({
           <Popover.Content
             data-ui-popover
             id={searchable ? `${listId}-panel` : listId}
-            className="ui-popover ui-select-options"
+            className={'ui-popover ui-select-options' + (popoverInline ? ' ui-popover-inline' : '')}
             side="bottom"
             align="start"
             sideOffset={6}
