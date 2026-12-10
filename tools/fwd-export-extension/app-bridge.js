@@ -16,7 +16,16 @@
     if (event.source !== window || event.origin !== window.location.origin) return;
     const type = event.data?.type;
     if (type === 'FWD_BRIDGE_PING') {
-      if (alive()) relay({type: 'FWD_BRIDGE_PONG'});
+      if (alive()) relay({type: 'FWD_BRIDGE_PONG', version: chrome.runtime.getManifest?.().version || ''});
+      return;
+    }
+    if (type === 'FWD_OPEN_EXTENSIONS') {
+      if (!alive()) return;
+      try {
+        const pending = chrome.runtime.sendMessage({type: 'FWD_OPEN_EXTENSIONS'});
+        pending?.then?.(() => relay({type: 'FWD_EXTENSIONS_OPENED'}));
+        pending?.catch?.(() => {});
+      } catch { /* Extension is gone. */ }
       return;
     }
     if (!['FWD_CAPTURE_REQUEST', 'FWD_CAPTURE_RETRY'].includes(type)) return;

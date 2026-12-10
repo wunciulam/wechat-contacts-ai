@@ -377,6 +377,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     tick();
     sendResponse({ok: true});
   }
+  if (message?.type === 'FWD_OPEN_EXTENSIONS') {
+    chrome.tabs.create({url: 'chrome://extensions'}).then(() => sendResponse({ok: true})).catch(error => sendResponse({ok: false, error: error.message}));
+    return true;
+  }
   return false;
 });
 

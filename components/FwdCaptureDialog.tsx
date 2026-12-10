@@ -1,12 +1,12 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {AlertCircle, Check, Copy, Download, LoaderCircle, Puzzle, RefreshCw, ShieldCheck} from 'lucide-react';
+import {AlertCircle, Check, Download, ExternalLink, LoaderCircle, Puzzle, RefreshCw, ShieldCheck} from 'lucide-react';
 import Button from './ui/Button';
 import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
 
 type Phase = 'checking' | 'opening' | 'waiting_login' | 'collecting' | 'error';
 type CaptureStatus = {phase?: Phase; message?: string; count?: number; total?: number; detailDone?: number; failed?: number};
 const EXTENSIONS_URL = 'chrome://extensions';
-const DOWNLOAD_URL = '/downloads/fwd-capture-extension-v1.0.9.zip';
+const DOWNLOAD_URL = '/downloads/fwd-capture-extension-v1.1.0.zip';
 const DETECT_TIMEOUT = 1500;
 const STATUS_TIMEOUT = 45000;
 
@@ -17,8 +17,9 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
 }) {
   const [bridge,setBridge]=useState<'checking'|'ready'|'missing'>('checking');
   const [status,setStatus]=useState<CaptureStatus>({phase:'checking',message:'正在检测 FWD 采集助手…'});
-  const [copied,setCopied]=useState(false);
+  const [extensionsHint,setExtensionsHint]=useState('');
   const [detectionRound,setDetectionRound]=useState(0);
+  const extensionsRequest=useRef(0);
   const requested=useRef(false);
   const watchdog=useRef<number|undefined>(undefined);
 
@@ -47,13 +48,18 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
 
   useEffect(()=>{
     if(!open)return;
-    setCopied(false);setBridge('checking');
+    setExtensionsHint('');setBridge('checking');
     setStatus({phase:'checking',message:'正在检测 FWD 采集助手…'});
     let active=true,pong=false;
     let interval:number|undefined,timeout:number|undefined;
     const receive=(event:MessageEvent)=>{
       if(!active||event.source!==window||event.origin!==window.location.origin)return;
       const type=event.data?.type;
+      if(type==='FWD_EXTENSIONS_OPENED'){
+        extensionsRequest.current++;
+        setExtensionsHint('已在新标签页打开扩展管理页。');
+        return;
+      }
       if(type==='FWD_BRIDGE_PONG'){
         if(pong)return;
         pong=true;
@@ -91,9 +97,21 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
 
   useEffect(()=>()=>clearWatchdog(),[]);
 
-  async function copyExtensions(){
-    try{await navigator.clipboard.writeText(EXTENSIONS_URL);setCopied(true);window.setTimeout(()=>setCopied(false),1800);}
-    catch{/* The address remains visible and selectable. */}
+  function openExtensions(){
+    const request=++extensionsRequest.current;
+    setExtensionsHint('正在打开扩展管理页…');
+    window.postMessage({type:'FWD_OPEN_EXTENSIONS'},window.location.origin);
+    window.setTimeout(async()=>{
+      if(extensionsRequest.current!==request)return;
+      // Chrome blocks ordinary web pages from opening chrome:// URLs, so fall back to
+      // copying the address when no live extension confirms it opened a new tab.
+      try{
+        await navigator.clipboard.writeText(EXTENSIONS_URL);
+        setExtensionsHint('Chrome 不允许网页直接打开扩展管理页；地址已复制，请粘贴到地址栏（Ctrl/⌘+L）打开。');
+      }catch{
+        setExtensionsHint('Chrome 不允许网页直接打开扩展管理页，请在地址栏输入 chrome://extensions。');
+      }
+    },500);
   }
 
   if(!open)return null;
@@ -122,7 +140,8 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
         </li>
       </ol>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" onClick={copyExtensions}><Copy size={16} aria-hidden="true"/>{copied?'已复制':'复制扩展管理地址'}</Button>
+        <Button variant="secondary" onClick={openExtensions} aria-label="打开扩展管理页"><ExternalLink size={16} aria-hidden="true"/>打开扩展管理页</Button>
+        {extensionsHint?<p role="status" className="text-xs leading-relaxed text-gray-600">{extensionsHint}</p>:null}
       </div>
       <details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer text-xs text-gray-500">已经有以前导出的文件</summary><Button className="mt-3" variant="secondary" onClick={onLegacyImport}>导入采集文件</Button></details>
     </div>:<div className="space-y-5 text-sm">

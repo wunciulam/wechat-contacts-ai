@@ -34,3 +34,13 @@ test('import preview is relayed through the bridge before falling back', () => {
   assert.ok(background.includes("type: 'FWD_IMPORT_PREVIEW'"), 'background must request the bridge relay');
   assert.ok(background.includes('injectCollector'), 'injections must fall back when a frame is restricted');
 });
+
+test('guide can ask the extension to open chrome://extensions', () => {
+  const dialog = read('components/FwdCaptureDialog.tsx');
+  const bridge = read('tools/fwd-export-extension/app-bridge.js');
+  const background = read('tools/fwd-export-extension/background.js');
+  assert.ok(dialog.includes('FWD_OPEN_EXTENSIONS'));
+  assert.ok(bridge.includes('FWD_OPEN_EXTENSIONS'));
+  assert.ok(background.includes('FWD_OPEN_EXTENSIONS'));
+  assert.ok(background.includes("chrome://extensions"));
+});
