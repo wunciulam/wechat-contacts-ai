@@ -2258,6 +2258,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onSave={handleQuickAddProgress}
         initialContactId={quickFollowUpContactId}
         initialRecord={editingRecord?.record}
+        allowMethodSwitch
+        onImportAudio={openAudioImport}
+        onImportChat={openChatImport}
       />
 
       <ManualPolicyModal

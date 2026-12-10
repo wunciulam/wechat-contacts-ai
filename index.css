@@ -891,6 +891,7 @@ body {
   .followup-header-actions {margin-left:auto;}
   .followup-header-row .followup-mobile-action {width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px;}
   .followup-header-row .ui-tabs {flex:1 1 auto;min-width:0;gap:12px;}
+  .followup-header-row .followup-mobile-actions {margin-left:auto;}
   .followup-header-row .ui-tabs-item {font-size:14px;min-height:40px;padding:8px 0;}
 }
 .followup-mobile-menu-button {width:40px;height:40px;flex:0 0 40px;padding:0;}
@@ -1876,8 +1877,11 @@ select.input { padding-right: 32px; }
     .workspace-dialog.mobile-quick-add-dialog>div {
       max-height:min(420px,80dvh) !important;
     }
-    .mobile-quick-add-body {
-      padding:8px 12px calc(12px + env(safe-area-inset-bottom)) !important;
+    /* 快速记录跟进：切到录音/聊天导入时不显示手动表单的底部保存栏 */
+.quick-followup-import-mode .workspace-dialog-footer {display:none !important;}
+
+.mobile-quick-add-body {
+      padding:8px 12px calc(28px + env(safe-area-inset-bottom)) !important;
     }
     .mobile-quick-add-actions {display:flex;flex-direction:column;gap:8px;}
     .mobile-quick-add-action {

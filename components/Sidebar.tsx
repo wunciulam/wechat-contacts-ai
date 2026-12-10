@@ -153,7 +153,9 @@ const Sidebar: React.FC<SidebarProps> = ({
                 <div key={tag} role="group" aria-label={tag} onClick={() => onSelectTag(tag)} className={`sidebar-tag-row group w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer
                   ${selectedTags.has(tag) ? 'bg-gray-100 text-gray-900' : 'text-gray-600 hover:bg-gray-50'}`}>
                   <div className="flex items-center gap-2 truncate">
-                    <Checkbox aria-label={'筛选标签：'+tag} checked={selectedTags.has(tag)} onClick={e=>e.stopPropagation()} onChange={()=>onSelectTag(tag)}/>
+                    <span className="ui-checkbox-target">
+                      <Checkbox aria-label={'筛选标签：'+tag} checked={selectedTags.has(tag)} onClick={e=>e.stopPropagation()} onChange={()=>onSelectTag(tag)}/>
+                    </span>
                     {editingTag===tag?<Input ref={editInputRef} aria-label="标签名称" value={editValue} onChange={e=>setEditValue(e.target.value)} onClick={e=>e.stopPropagation()} onBlur={saveEditing} onKeyDown={e=>{e.stopPropagation();if(e.key==='Enter')saveEditing();if(e.key==='Escape')setEditingTag(null);}} className="input-sm"/>:<span className="truncate">{tag}</span>}
                   </div>
                   <div className="sidebar-tag-actions flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -175,7 +177,9 @@ const Sidebar: React.FC<SidebarProps> = ({
               <div className="space-y-1">
                 {categories.map(category=>
                   <label key={category.id} className={`sidebar-category-filter-row flex items-center gap-2 px-3 text-sm rounded-md cursor-pointer ${selectedCategories.has(category.id) ? "bg-gray-100 text-gray-900" : "text-gray-600 hover:bg-gray-50"}`}>
-                    <Checkbox aria-label={"筛选分类："+category.name} checked={selectedCategories.has(category.id)} onChange={()=>onSelectCategory(category.id)}/>
+                    <span className="ui-checkbox-target">
+                      <Checkbox aria-label={"筛选分类："+category.name} checked={selectedCategories.has(category.id)} onChange={()=>onSelectCategory(category.id)}/>
+                    </span>
                     <span className="flex-1">{category.name}</span>
                   </label>
                 )}
