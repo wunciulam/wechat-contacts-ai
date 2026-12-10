@@ -145,6 +145,8 @@ function command(args) {
   await run("invite code and linked registration", "invite-links.js");
   await run("fixture reset", "setup.js");
   await run("business entry regression", "workflows.js");
+  await run("fixture reset", "setup.js");
+  await run("task row action layout (no overlap, hover-only)", "task-actions.js");
   await run("Mingya automatic capture and install guide", "mingya-capture.js");
   await run("fixture reset", "setup.js");
   await run("FWD automatic capture and install guide", "fwd-capture.js");
