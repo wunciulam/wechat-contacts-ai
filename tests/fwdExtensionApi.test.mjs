@@ -26,3 +26,11 @@ test('page and bridge both implement the liveness ping', () => {
     assert.ok(dialog.includes(token), `dialog missing ${token}`);
   }
 });
+
+test('import preview is relayed through the bridge before falling back', () => {
+  const bridge = read('tools/fwd-export-extension/app-bridge.js');
+  const background = read('tools/fwd-export-extension/background.js');
+  assert.ok(bridge.includes('FWD_IMPORT_PREVIEW'), 'bridge must relay the import preview');
+  assert.ok(background.includes("type: 'FWD_IMPORT_PREVIEW'"), 'background must request the bridge relay');
+  assert.ok(background.includes('injectCollector'), 'injections must fall back when a frame is restricted');
+});

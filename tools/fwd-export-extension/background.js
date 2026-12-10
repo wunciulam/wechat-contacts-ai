@@ -162,9 +162,24 @@ async function resolveFwdNavigation(tabId) {
   return results[0]?.result || {agentId: '', href: ''};
 }
 
+function withTimeout(promise, ms, message) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+// Some FWD pages contain restricted iframes; injecting into every frame can reject
+// the whole call. Fall back to the main frame so one bad frame cannot stall capture.
+async function injectCollector(tabId, injection) {
+  try {
+    return await chrome.scripting.executeScript({target: {tabId, allFrames: true}, world: 'MAIN', ...injection});
+  } catch {
+    return chrome.scripting.executeScript({target: {tabId}, world: 'MAIN', ...injection});
+  }
+}
 async function collectorSnapshot(tabId) {
-  const results = await chrome.scripting.executeScript({
-    target: {tabId, allFrames: true}, world: 'MAIN',
+  const results = await injectCollector(tabId, {
     func: () => {
       if (!window.__fwdExport) return null;
       try { return {ready: true, status: window.__fwdExport.status()}; }
@@ -174,30 +189,28 @@ async function collectorSnapshot(tabId) {
   return results.map(r => r.result).find(Boolean) || null;
 }
 async function startCollector(tabId) {
-  await chrome.scripting.executeScript({
-    target: {tabId, allFrames: true}, world: 'MAIN',
-    func: () => window.__fwdExport?.start()
-  });
+  await injectCollector(tabId, {func: () => window.__fwdExport?.start()});
 }
 async function exportCollector(tabId) {
-  const results = await chrome.scripting.executeScript({
-    target: {tabId, allFrames: true}, world: 'MAIN',
-    func: () => window.__fwdExport?.export() || null
-  });
+  const results = await injectCollector(tabId, {func: () => window.__fwdExport?.export() || null});
   return results.map(r => r.result).find(Boolean) || null;
 }
 async function sendPreview(job, payload) {
   if (!job.appTabId) return updateJob(job, {phase: 'error', message: '找不到保宝页面，请重新尝试。'});
+  let delivered = false;
   try {
+    // The bridge relays the payload inside the page; avoids serialising a large
+    // payload through scripting.executeScript arguments.
     await chrome.tabs.sendMessage(job.appTabId, {type: 'FWD_IMPORT_PREVIEW', payload});
-  } catch {
-    // App bridge on BaoBao relays status only; preview is sent directly via page message below.
+    delivered = true;
+  } catch { /* Bridge missing; fall back to a direct page message. */ }
+  if (!delivered) {
+    await chrome.scripting.executeScript({
+      target: {tabId: job.appTabId}, world: 'MAIN',
+      func: payload => window.postMessage({type: 'FWD_IMPORT_PREVIEW', payload}, window.location.origin),
+      args: [payload]
+    });
   }
-  await chrome.scripting.executeScript({
-    target: {tabId: job.appTabId}, world: 'MAIN',
-    func: payload => window.postMessage({type: 'FWD_IMPORT_PREVIEW', payload}, window.location.origin),
-    args: [payload]
-  });
   await chrome.tabs.update(job.appTabId, {active: true});
   return updateJob(job, {phase: 'done', message: '采集完成，已回到保宝预览。'});
 }
@@ -217,7 +230,7 @@ async function tick() {
       // The user may have applied the filter manually; if the page is now a valid
       // policy list, resume instead of staying on the error screen forever.
       if (!isQueryUrl(tab.url)) return;
-      const snapshot = await collectorSnapshot(tab.id);
+      const snapshot = await withTimeout(collectorSnapshot(tab.id), 15000, '读取 FWD 页面状态超时，请点重新尝试。');
       if (!snapshot?.ready || !snapshot.status) return;
       await updateJob(job, {phase: 'opening', message: '已进入筛选后的保单页，正在继续采集…'});
     }
@@ -291,8 +304,8 @@ async function tick() {
       return updateJob(job, {...progress, phase: 'collecting', collectorStarted: true, message: status.message || '正在读取 FWD 正式保单和详情…'});
     }
     if (status.complete || status.count > 0) {
-      const payload = await exportCollector(tab.id);
-      if (payload?.records?.length) return sendPreview(job, payload);
+      const payload = await withTimeout(exportCollector(tab.id), 20000, '导出 FWD 采集结果超时，请点重新尝试。');
+      if (payload?.records?.length) return await withTimeout(sendPreview(job, payload), 30000, '回传 FWD 预览超时，请点重新尝试。');
     }
     if (/登录|失效|401|403/.test(status.message || '')) {
       return updateJob(job, {...progress, phase: 'waiting_login', message: '登录已失效，请在 FWD 页面重新登录；进入查询页后会继续采集。'});

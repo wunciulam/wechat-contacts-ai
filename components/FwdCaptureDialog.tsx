@@ -6,7 +6,7 @@ import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
 type Phase = 'checking' | 'opening' | 'waiting_login' | 'collecting' | 'error';
 type CaptureStatus = {phase?: Phase; message?: string; count?: number; total?: number; detailDone?: number; failed?: number};
 const EXTENSIONS_URL = 'chrome://extensions';
-const DOWNLOAD_URL = '/downloads/fwd-capture-extension-v1.0.8.zip';
+const DOWNLOAD_URL = '/downloads/fwd-capture-extension-v1.0.9.zip';
 const DETECT_TIMEOUT = 1500;
 const STATUS_TIMEOUT = 45000;
 

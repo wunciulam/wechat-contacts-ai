@@ -46,7 +46,7 @@ async (page) => {
   const downloadLinks = guide.getByRole("link", { name: /下载.*采集助手/, exact: false });
   if (await downloadLinks.count() < 2) throw Error("FWD guide must offer direct and fixed download actions");
   for (let i = 0; i < await downloadLinks.count(); i++) {
-    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.0.8.zip")) throw Error("FWD download must use v1.0.8");
+    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.0.9.zip")) throw Error("FWD download must use v1.0.9");
   }
   if (await guide.getByRole("listitem").count() !== 3) throw Error("FWD guide must show three installation steps");
   await page.evaluate(() => { window.__fwdDialogKept = true; });

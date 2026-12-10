@@ -39,5 +39,8 @@
     if (message?.type === 'FWD_CAPTURE_STATUS' && message.status) {
       relay({type: 'FWD_CAPTURE_STATUS', status: message.status});
     }
+    if (message?.type === 'FWD_IMPORT_PREVIEW' && message.payload) {
+      relay({type: 'FWD_IMPORT_PREVIEW', payload: message.payload});
+    }
   });
 })();
