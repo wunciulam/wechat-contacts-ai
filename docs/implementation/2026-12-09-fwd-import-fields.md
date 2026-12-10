@@ -90,6 +90,14 @@
 - 验证：`npm run check:release` 通过（154 项业务测试）；正式域名完整回归 71 步通过（含 FWD 专项）。
 - 发布：提交 `b07250d`，扩展 1.0.9（341,192 字节，SHA-256 `479cbb5243856669e07c8dd48ee0c7c6252dada9d9eba292977c3dc111131faf`），预览 `https://c5de3d1e.baobao-46d.pages.dev`，生产 `https://17a76db2.baobao-46d.pages.dev`。
 
+## 2026-12-10 补充：安装指引打开扩展页（1.1.0）
+
+- 用户反馈：希望点击 `chrome://extensions` 直接新页签跳转，并移除“复制扩展管理地址”。
+- 浏览器限制：实测网页无法打开 `chrome://`（链接与 `window.open` 均被拦截）。
+- 实现：改为「打开扩展管理页」；扩展在线时由扩展开新页签，未检测到时复制地址并提示粘贴到地址栏；移除复制按钮。
+- 验证：`npm run check:release` 通过（156 项业务测试）；正式域名完整回归 71 步通过（含 FWD 专项）。
+- 发布：提交 `cb3c61c`，扩展 1.1.0（341,336 字节，SHA-256 `6a56fcbd524d9dfa9a279e8c6ffd8c29d9bacd874e95234bff7d4aa69fa529e8`），预览 `https://67fb2462.baobao-46d.pages.dev`，生产 `https://d3eeb256.baobao-46d.pages.dev`。
+
 ## 待办
 
 - 尚未发布到 baobao 正式域名。
