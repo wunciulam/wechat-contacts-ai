@@ -164,7 +164,7 @@ async function resolveFwdNavigation(tabId) {
 
 async function collectorSnapshot(tabId) {
   const results = await chrome.scripting.executeScript({
-    target: {tabId, allFrames: true, world: 'MAIN'},
+    target: {tabId, allFrames: true}, world: 'MAIN',
     func: () => {
       if (!window.__fwdExport) return null;
       try { return {ready: true, status: window.__fwdExport.status()}; }
@@ -175,13 +175,13 @@ async function collectorSnapshot(tabId) {
 }
 async function startCollector(tabId) {
   await chrome.scripting.executeScript({
-    target: {tabId, allFrames: true, world: 'MAIN'},
+    target: {tabId, allFrames: true}, world: 'MAIN',
     func: () => window.__fwdExport?.start()
   });
 }
 async function exportCollector(tabId) {
   const results = await chrome.scripting.executeScript({
-    target: {tabId, allFrames: true, world: 'MAIN'},
+    target: {tabId, allFrames: true}, world: 'MAIN',
     func: () => window.__fwdExport?.export() || null
   });
   return results.map(r => r.result).find(Boolean) || null;
@@ -194,7 +194,7 @@ async function sendPreview(job, payload) {
     // App bridge on BaoBao relays status only; preview is sent directly via page message below.
   }
   await chrome.scripting.executeScript({
-    target: {tabId: job.appTabId, world: 'MAIN'},
+    target: {tabId: job.appTabId}, world: 'MAIN',
     func: payload => window.postMessage({type: 'FWD_IMPORT_PREVIEW', payload}, window.location.origin),
     args: [payload]
   });
