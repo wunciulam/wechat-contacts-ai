@@ -74,6 +74,14 @@
 - 验证：本地 `check:release` 通过；正式域名完整回归 71 步通过（含 FWD 专项）。
 - 发布：提交 `621b4e0`，扩展 1.0.7（340,777 字节，SHA-256 `ef8486ebd6aedb6d39ee06f958bf2a186b65a8be04422f0e8e9aa40f4d7126b6`），预览 `https://695e1d28.baobao-46d.pages.dev`，生产 `https://3159e462.baobao-46d.pages.dev`。
 
+## 2026-12-10 补充：注入参数修复（1.0.8）
+
+- 用户现象：FWD 页面可打开，但弹窗报 `scripting.executeScript ... Unexpected property: 'world'`。
+- 根因：`chrome.scripting.executeScript` 的 `world` 必须是顶层参数，历史代码放在 `target` 内；新 Chrome 直接拒绝。
+- 修复：修正 `collectorSnapshot`、`startCollector`、`exportCollector`、`sendPreview`；新增 `tests/fwdExtensionApi.test.mjs` 防止回归（world 位置、版本与下载包一致、探活协议）。
+- 验证：`npm run check:release` 通过（153 项业务测试）；正式域名完整回归 71 步通过（含 FWD 专项）。
+- 发布：提交 `23d540a`，扩展 1.0.8（340,775 字节，SHA-256 `23939cdc381c13231784e6f9b48cf470de1011340e299cfdca866a0836039fe2`），预览 `https://aac54008.baobao-46d.pages.dev`，生产 `https://0c1868a2.baobao-46d.pages.dev`。
+
 ## 待办
 
 - 尚未发布到 baobao 正式域名。
