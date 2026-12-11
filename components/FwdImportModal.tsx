@@ -64,6 +64,18 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
   if(!open)return null;
   async function choose(file?:File){if(!file)return;setError('');setDone(false);setResolutions({});setExpanded(new Set());try{if(file.size>64*1024*1024)throw new Error('文件超过 64 MB，请分批导出。');setPayload(parseFwdPayload(JSON.parse(await file.text())));}catch(e){setError((e as Error).message);}if(input.current)input.current.value='';}
   async function apply(){if(!plan||!snapshot||unresolved)return;setBusy(true);setError('');try{await onApply(snapshot,plan,payload!);setDone(true);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+  async function applySkippingUnresolved(){
+    if(!plan||!snapshot||!payload||unresolvedCount===0)return;
+    const next={...resolutions};
+    for(const issue of plan.issues) if(!next[issue.key]) next[issue.key]='skip';
+    setBusy(true);setError('');
+    try{
+      const nextPlan=planFwdImport(snapshot.contacts,payload,next,mode);
+      await onApply(snapshot,nextPlan,payload);
+      setResolutions(next);setDone(true);
+    }catch(e){setError((e as Error).message);}
+    finally{setBusy(false);}
+  }
   return <WorkspaceDialog title="FWD 保单导入" size="import" closeDisabled={busy} className="fwd-dialog" onClose={()=>{if(!busy)onClose();}}>
     <div className="space-y-4 text-sm">
       {(error||result.error)&&<p className="flex items-start gap-2 text-danger-600" role="alert"><AlertCircle size={16} className="mt-0.5 shrink-0"/>{error||result.error}</p>}
@@ -118,9 +130,11 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
     </div>
     <WorkspaceDialogFooter>
       {done ? <Button className="" onClick={onClose} variant="primary">查看客户保单</Button> : <>
-        {unresolvedCount>0&&!done&&<p className="mr-auto text-xs leading-relaxed text-amber-700">还有 {unresolvedCount} 位客户未选择归属，处理完才能导入</p>}
+        {unresolvedCount>0&&!done&&<p className="mr-auto text-xs leading-relaxed text-amber-700">还有 {unresolvedCount} 位客户未选择归属</p>}
         <Button className="" disabled={busy} onClick={onClose} variant="secondary">取消</Button>
-        {payload&&<><Button className="" disabled={busy} onClick={()=>input.current?.click()} variant="secondary">更换文件</Button><Button className="" disabled={busy||!plan||unresolved||!plan.addedPolicies&&!plan.updatedPolicies&&!plan.updatedContacts} onClick={apply} variant="primary" validate>{busy?'正在保存…':'确认合并导入'}</Button></>}
+        {payload&&<><Button className="" disabled={busy} onClick={()=>input.current?.click()} variant="secondary">更换文件</Button>
+          {unresolvedCount>0&&<Button className="" disabled={busy} onClick={applySkippingUnresolved} variant="secondary">跳过剩余并导入</Button>}
+          <Button className="" disabled={busy||!plan||unresolved||!plan.addedPolicies&&!plan.updatedPolicies&&!plan.updatedContacts} onClick={apply} variant="primary" validate>{busy?'正在保存…':'确认合并导入'}</Button></>}
       </>}
     </WorkspaceDialogFooter>
   </WorkspaceDialog>;

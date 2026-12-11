@@ -99,6 +99,7 @@ import {
   addMonths,
   projectContacts,
   normalizedFrequency,
+  migrate,
 } from "../services/renewal.ts";
 test("annual next payment is estimated and stops at payment term", () => {
   const a = {
@@ -256,4 +257,15 @@ test('imported English frequency and FWD next due date still produce the next pa
   assert.equal(nextPayment(policy, '2026-09-01')?.date, '2027-07-06');
   const legacy: any = {...p, effectiveDate: '2026-07-06', paymentFrequency: 'Annually', paymentYears: '20年', payments: [], fwd: {nextPayDate: '2027-07-06'}};
   assert.equal(nextPayment(legacy, '2026-09-01')?.date, '2027-07-06');
+});
+
+test('a new FWD policy merged into an existing contact survives the save projection', () => {
+  const fwd: any = {id: 'fwd-87040455', policyNumber: '87040455', company: 'FWD', productName: '危疾應援保 - 20年繳款', premium: '1637', effectiveDate: '2026-07-06', status: '正式保单', applicant: '高搏', insured: '李佳澍', paymentYears: '20年', paymentFrequency: '期交-年'};
+  const contact: any = {id: 'c-high', wxid: '', nickname: '高搏', remarkName: '高搏', remarkInfo: '', tags: [], addedAt: 1, dealProducts: [], intentProducts: [], followUpStatus: 'idle', progressHistory: [], policies: [{...fwd, id: 'old-1', policyNumber: '87000000'}]};
+  const planContacts = [{...contact, policies: [...contact.policies, fwd]}];
+  const renewalPolicies = mergePolicies([], migrate(planContacts));
+  assert.equal(renewalPolicies.length, 2);
+  const projected = projectContacts(planContacts, renewalPolicies);
+  assert.equal(projected[0].policies.length, 2);
+  assert.ok(projected[0].policies.some(p => p.policyNumber === '87040455'));
 });
