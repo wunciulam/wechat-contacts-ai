@@ -43,6 +43,20 @@ export const normalizedPolicyNumber=policyNumberKey;
 const legacyKey=(p:Partial<ManagedPolicy>)=>policyBaseKey(p)?`${policyBaseKey(p)}|${policyTermKey(p.effectiveDate)}|${String(p.applicant||'').replace(/\s/g,'').toLowerCase()}|${String(p.insured||'').replace(/\s/g,'').toLowerCase()}`:`manual:${p.id}`;
 export const key = (p: Partial<ManagedPolicy>) => p.mingya?.key ? `mingya:${p.mingya.key}` : legacyKey(p);
 const text = (v: unknown) => String(v ?? "").trim();
+// Imported sources still contain English frequencies ("Annually"); normalise them so
+// existing policies can calculate the next instalment without a re-import.
+export function normalizedFrequency(value: unknown): string {
+  const raw = text(value);
+  if (!raw) return "";
+  if (/^(期交-(?:年|半年|季|月)|趸交)$/.test(raw)) return raw;
+  const key = raw.toLowerCase().replace(/[\s_\-./]/g, "");
+  if (/^(singlepremium|singlepay|lumpsum|oneoff|整付|一次繳|一次缴|一次性|趸交|躉交|趸缴|躉繳)$/.test(key)) return "趸交";
+  if (/(semiannual|halfyear|半年)/.test(key)) return "期交-半年";
+  if (/(quarter|季)/.test(key)) return "期交-季";
+  if (/(monthly|month|月)/.test(key)) return "期交-月";
+  if (/(annually|annual|yearly|year|年)/.test(key)) return "期交-年";
+  return raw;
+}
 export function date(v: unknown) {
   if (typeof v === "number") {
     const d = XLSX.SSF.parse_date_code(v);
@@ -270,6 +284,8 @@ export function nextPayment(p: ManagedPolicy,asOf=today()): Payment | undefined 
   if (inactive(p.status) || p.status.includes('明亚状态')) return;
   const end=paymentTermEnd(p);
   const detail=detailNextPayment(p,p.payments||[]);if(detail&&(!end||detail.date<end)&&!(paymentTermEnded(p,asOf)&&detail.amountReference))return detail;
+  const explicitNext = p.nextPayDate || p.fwd?.nextPayDate;
+  if (explicitNext && date(explicitNext)) return {date: explicitNext, amount: p.premium, status: "未缴费", estimated: true};
   const latest = [...reconcileMingyaPayments(p.payments||[],p)].sort((a, b) =>
     b.date.localeCompare(a.date),
   )[0];
@@ -277,7 +293,7 @@ export function nextPayment(p: ManagedPolicy,asOf=today()): Payment | undefined 
   if (latest && latest.status !== "已缴费") return;
   if(paymentTermEnded(p,asOf))return;
   if(!latest&&date(p.effectiveDate)&&p.effectiveDate<asOf)return;
-  const frequency = p.paymentFrequency || "";
+  const frequency = normalizedFrequency(p.paymentFrequency);
   if (/趸|一次/.test(frequency) || /趸/.test(p.paymentYears || "")) return;
   const months = /半年/.test(frequency)
     ? 6
@@ -340,7 +356,7 @@ export function projectContacts(
 
 // Remaining contractual installments, including the next unpaid installment.
 export function remainingInstallments(p: ManagedPolicy): number | undefined {
-  const frequency = p.paymentFrequency || '';
+  const frequency = normalizedFrequency(p.paymentFrequency);
   const months = /半年/.test(frequency) ? 6 : /季/.test(frequency) ? 3 : /月/.test(frequency) ? 1 : /年/.test(frequency) ? 12 : 0;
   const years = /^(\d+)年$/.exec(p.paymentYears || '');
   if (!months || !date(p.effectiveDate) || (!date(p.paymentEndDate) && !years)) return;

@@ -99,13 +99,25 @@ export function paymentTermFromName(value: unknown): string {
   return match ? paymentTermLabel(match[0]) : '';
 }
 
+export function coveragePeriodLabel(value: unknown): string {
+  const raw = text(value);
+  if (!raw) return '';
+  if (/(?:終身|lifetime|whole\s*life)/i.test(raw)) return '终身';
+  const years = raw.match(/(\d{1,3})\s*(?:年|years?|yrs?)/i);
+  if (years) return `${Number(years[1])}年`;
+  if (/^\d{1,3}$/.test(raw)) return `${Number(raw)}年`;
+  return raw;
+}
+
 // The detail endpoint nests the same information under different section names per
 // product, so read it by field alias instead of assuming one fixed shape.
 const CURRENCY_FIELDS = ['currency','coveragecurrency','policycurrency','currencycode','coin','幣種','幣別','保单货币','保單貨幣','货币'] as const;
 const PAYMENT_TERM_FIELDS = ['paymentterm','paymentterms','paymentperiod','paymentperiods','premiumterm','premiumterms','premiumpaymentterm','paymentyears','numberofpremium','noofpremium','instalmentterm','payterm','繳費年期','缴费年限','交费年限','供款年期','供款期','繳費期','缴费期间','交费期间'] as const;
 const PAYMENT_MODE_FIELDS = ['paymentmode','paymentfrequency','premiumfrequency','premiummode','modeofpayment','繳費方式','缴费方式','交費方式'] as const;
-const PAYMENT_END_FIELDS = ['paymentenddate','premiumpaidto','premiumpaidtodate','paidtodate','premiumenddate','paymenttodate','繳費完結日','繳費至','缴费至','缴费结束日期'] as const;
-const COVERAGE_PERIOD_FIELDS = ['coverageperiod','insuranceperiod','policytterm','policyterm','coverageterm','insuranceterm','保障年期','保險年期','保障期間','保障期间','保险期间','保险年期'] as const;
+const PAYMENT_END_FIELDS = ['paymentenddate','premiumenddate','paymenttermdate','premiumtermdate','lastpremiumdate','繳費完結日','繳費終期','繳費至','缴费至','缴费结束日期','缴费完结日'] as const;
+const NEXT_PAY_FIELDS = ['nextpolicyanniversarydate','nextbillingdate','paiddate','nextpremiumdate','nextduedate','下次繳費日','下次缴费日','應繳日期','应缴日期'] as const;
+const APPLICATION_NUMBER_FIELDS = ['applicationnumber','applicationno','application_no','proposalnumber','proposalno','proposal_no','policynumber','policyapplicationnumber','投保單號','投保单号','保單申請編號','保单申请编号'] as const;
+const COVERAGE_PERIOD_FIELDS = ['coverageperiod','insuranceperiod','policytterm','policyterm','coverageterm','insuranceterm','保障年期','保險年期','保障期間','保障期间','保险期间','保险年期','保障期限'] as const;
 const LEVY_FIELDS = ['insurancelevy','insurancelevyamount','levy','levyamount','premiumlevy','premiumlevyamount','currentpremiumlevy','currentpremiumlevyamount','currentlevy','currentlevyamount','currentpremiumlevyfee','ialevey','ia_levy','levyfee','保險徵費','保险征费','徵費','征费','保費徵費','保费征费','當前保費徵費','当前保费征费','當期保費徵費','当期保费征费'] as const;
 const LEVY_LABELS = ['當前保費徵費','当前保费征费','當期保費徵費','当期保费征费','保險徵費','保险征费','保費徵費','保费征费','徵費','征费','Current Premium Levy','Insurance Levy','Premium Levy','Levy'] as const;
 const PAYMENT_TERM_LABELS = ['繳費年期','缴费年期','繳費期限','缴费期限','保費繳付年期','保费缴付年期','供款年期','供款期限','繳費期','缴费期','交費年期','交费年期','交费年限','缴费年限','Premium Payment Term','Payment Term','Premium Term'] as const;
@@ -636,14 +648,18 @@ export function normalizeFwd(payload: FwdPayload): { items: IncomingPolicy[]; du
     const detailTerm = findLabeledValue(detail, PAYMENT_TERM_LABELS) ?? findNested(detail, PAYMENT_TERM_FIELDS) ?? detailInfo.payment_period ?? detailInfo.payment_term ?? detailInfo.payment_years;
     const terms = [...new Set((rowTerms.length ? rowTerms : detailTerm ? [detailTerm] : []).map(paymentTermLabel).filter(Boolean))];
     const paymentYears = terms.join('、') || paymentTermFromName(productName);
-    const detailCoveragePeriod = findNested(detail, COVERAGE_PERIOD_FIELDS) ?? detailInfo.coverage_period ?? detailInfo.insurance_period ?? detailInfo.insurancePeriod;
-    const coveragePeriod = [...new Set(source.coverages.map(x => x.insurancePeriod).filter(Boolean))].join('、') || text(detailCoveragePeriod);
-    const paymentEndDate = text(findNested(detail, PAYMENT_END_FIELDS) ?? detailInfo.payment_end_date ?? coverage.paid_to_date ?? '');
+    const detailCoveragePeriod = findNested(detail, COVERAGE_PERIOD_FIELDS) ?? findLabeledValue(detail, ['保障期間','保障期间','保障年期','保險年期','保险年期','保障期限','Coverage Period','Insurance Period','Policy Term']) ?? detailInfo.coverage_period ?? detailInfo.insurance_period ?? detailInfo.insurancePeriod;
+    const coveragePeriod = coveragePeriodLabel([...new Set(source.coverages.map(x => x.insurancePeriod).filter(Boolean))].join('、') || detailCoveragePeriod) || (source.expiryDate ? `至 ${source.expiryDate}` : '');
+    // paid_to_date / next anniversary are the next billing date, never the term end.
+    const paymentEndDate = text(findNested(detail, PAYMENT_END_FIELDS) ?? detailInfo.payment_end_date ?? '');
+    const nextPayDate = dateKey(source.nextPayDate || coverage.next_policy_anniversary_date || coverage.next_billing_date || coverage.paid_to_date || findNested(detail, NEXT_PAY_FIELDS) || '');
+    const applicationNumber = text(coverage.application_number || coverage.application_no || coverage.proposal_no || coverage.proposal_number || findNested(detail, APPLICATION_NUMBER_FIELDS) || '');
     const levy = source.levy || extractLevy(detail, coverage);
     if (levy) source.levy = levy;
     const policy: Policy = {
       id: `fwd-${encodeURIComponent(key)}`,
       policyNumber: number,
+      applicationNumber,
       productName,
       company: 'FWD',
       premium,
@@ -657,6 +673,7 @@ export function normalizeFwd(payload: FwdPayload): { items: IncomingPolicy[]; du
       paymentFrequency,
       insuranceLevy: levy,
       paymentEndDate,
+      nextPayDate,
       coveragePeriod,
       expiryDate: source.expiryDate,
       fwd: source,
@@ -747,9 +764,20 @@ export function planFwdImport(existing: Contact[], payload: FwdPayload, resoluti
     if (matches.length === 1) {
       const old = matches[0].policy; const merged = { ...old };
       if (policyNumberKey(old.policyNumber) === policyNumberKey(p.policyNumber)) merged.policyNumber = p.policyNumber;
-      for (const key of ['policyNumber', 'productName', 'company', 'premium', 'effectiveDate', 'status', 'applicant', 'insured', 'paymentYears', 'paymentFrequency', 'insuranceLevy', 'paymentEndDate', 'coveragePeriod', 'expiryDate', 'insuranceType', 'coverage'] as const) {
-        const value = p[key]; if (has(old[key]) && has(value) && text(old[key]) !== text(value)) { plan.fieldConflicts++; plan.conflicts.push({ number: p.policyNumber, field: key, existing: text(old[key]), incoming: text(value) }); }
-        if (has(value) && (mode === 'source' || !has(old[key]))) merged[key] = value;
+      // Earlier versions stored FWD paid_to_date as the payment end date; that value is
+      // really the next due date. Drop it so the corrected import can fill it properly.
+      const oldPaidToDate = dateKey((old.fwd?.rawCoverage as Json | undefined)?.paid_to_date);
+      if (old.paymentEndDate && oldPaidToDate && dateKey(old.paymentEndDate) === oldPaidToDate) delete (merged as Json).paymentEndDate;
+      for (const key of ['policyNumber', 'applicationNumber', 'productName', 'company', 'premium', 'effectiveDate', 'status', 'applicant', 'insured', 'paymentYears', 'paymentFrequency', 'insuranceLevy', 'paymentEndDate', 'nextPayDate', 'coveragePeriod', 'expiryDate', 'insuranceType', 'coverage'] as const) {
+        const value = p[key];
+        const canonical = (v: unknown) => key === 'paymentFrequency' ? paymentFrequencyLabel(v) : key === 'paymentYears' ? paymentTermLabel(v) : text(v);
+        const oldText = text(old[key]), newText = text(value), oldCanonical = canonical(old[key]), newCanonical = canonical(value);
+        if (has(old[key]) && has(value) && oldCanonical !== newCanonical) { plan.fieldConflicts++; plan.conflicts.push({ number: p.policyNumber, field: key, existing: oldText, incoming: newText }); }
+        if (has(value)) {
+          if (mode === 'source' || !has(old[key])) merged[key] = value;
+          // English "Annually" and Chinese "期交-年" mean the same thing: keep one Chinese value.
+          else if (oldCanonical && newCanonical && oldCanonical === newCanonical && oldText !== newText) merged[key] = newCanonical as Policy[typeof key];
+        }
       }
       merged.fwd = p.fwd;
       if (old.fwd && JSON.stringify({ ...old.fwd, capturedAt: '', captureId: undefined }) === JSON.stringify({ ...p.fwd, capturedAt: '', captureId: undefined })) merged.fwd = old.fwd;

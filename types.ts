@@ -76,6 +76,7 @@ export interface Policy {
   paymentFrequency?: string;
   insuranceLevy?: string;
   paymentEndDate?: string;
+  nextPayDate?: string;
   coveragePeriod?: string;
   expiryDate?: string;
   insuranceType?: string;

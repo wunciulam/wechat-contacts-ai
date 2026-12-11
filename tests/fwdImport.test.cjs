@@ -135,3 +135,27 @@ test('reads 當前保費徵費 and payment term from labelled detail rows',()=>{
   assert.equal(policy.paymentYears,'6年');
   assert.equal(policy.fwd.currency,'USD');
 });
+
+
+test('re-import replaces English frequency with the Chinese equivalent and clears the wrong end date',()=>{
+  const p=payload([record()]);
+  const incoming=planFwdImport([],p).contacts[0].policies[0];
+  const existing=contact({nickname:'程伟康',remarkName:'程伟康',policies:[{
+    ...incoming,
+    paymentFrequency:'Annually',
+    paymentEndDate:'2027-11-13',
+    fwd:{...incoming.fwd,rawCoverage:{...incoming.fwd.rawCoverage,paid_to_date:'2027-11-13'}}
+  }]});
+  const plan=planFwdImport([existing],p);
+  const merged=plan.contacts[0].policies[0];
+  assert.equal(merged.paymentFrequency,'期交-年');
+  assert.equal(merged.paymentEndDate,undefined);
+  assert.equal(merged.nextPayDate,'2027-11-13');
+});
+test('missing coverage period falls back to the expiry date and application number is imported',()=>{
+  const rich=record();
+  rich.detail={info:{currency:'USD',application_number:'APP-7788'}};
+  const policy=planFwdImport([],payload([rich])).contacts[0].policies[0];
+  assert.equal(policy.coveragePeriod,'至 2130-11-13');
+  assert.equal(policy.applicationNumber,'APP-7788');
+});

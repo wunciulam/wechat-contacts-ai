@@ -13,10 +13,10 @@ interface Props {
   onLoad:()=>Promise<ContactImportSnapshot>;
   onApply:(snapshot:ContactImportSnapshot,plan:ImportPlan,payload:FwdPayload)=>Promise<void>;
 }
-const labels:Record<string,string>={policyNumber:'保单号',productName:'产品名称',company:'保险公司',premium:'保费',insuranceLevy:'保险征费',effectiveDate:'生效日期',status:'状态',applicant:'投保人',insured:'被保人',paymentYears:'缴费期间',insuranceType:'险种',coverage:'保额',coveragePeriod:'保障期间',expiryDate:'保障到期日',paymentFrequency:'缴费方式'};
+const labels:Record<string,string>={policyNumber:'保单号',applicationNumber:'投保单号',productName:'产品名称',company:'保险公司',premium:'保费',insuranceLevy:'保险征费',effectiveDate:'生效日期',status:'状态',applicant:'投保人',insured:'被保人',paymentYears:'缴费期间',nextPayDate:'下次缴费',insuranceType:'险种',coverage:'保额',coveragePeriod:'保障期间',expiryDate:'保障到期日',paymentFrequency:'缴费方式'};
 // Basic fields always visible; the rest are revealed when a row expands.
 const basicFields = ['policyNumber','productName','company','effectiveDate','status','applicant','insured','premium'] as const;
-const fullFields = ['paymentYears','paymentFrequency','insuranceLevy','paymentEndDate','coveragePeriod','expiryDate','insuranceType','coverage'] as const;
+const fullFields = ['applicationNumber','paymentYears','paymentFrequency','insuranceLevy','nextPayDate','paymentEndDate','coveragePeriod','expiryDate','insuranceType','coverage'] as const;
 const moneyFields = new Set(['premium','insuranceLevy','coverage']);
 function FieldValue({policy,field}:{policy:any;field:string}) {
   const value = policy?.[field];
@@ -53,6 +53,12 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
   const plan=result.plan;
   const rows=plan?.rows.filter(r=>!query||`${r.name} ${r.number} ${r.product} ${r.contact}`.toLowerCase().includes(query.toLowerCase()))||[];
   const unresolved = !!plan && plan.issues.some(i => !resolutions[i.key]);
+  const bulkMergeTargets = plan?.issues.filter(i => i.candidates.length === 1 && i.allowNew) || [];
+  const mergeAllCandidates = () => {
+    const next = {...resolutions};
+    for (const issue of bulkMergeTargets) next[issue.key] = issue.candidates[0].id;
+    setResolutions(next);
+  };
   const toggle=(key:string)=>setExpanded(prev=>{const next=new Set(prev);next.has(key)?next.delete(key):next.add(key);return next;});
   if(!open)return null;
   async function choose(file?:File){if(!file)return;setError('');setDone(false);setResolutions({});setExpanded(new Set());try{if(file.size>64*1024*1024)throw new Error('文件超过 64 MB，请分批导出。');setPayload(parseFwdPayload(JSON.parse(await file.text())));}catch(e){setError((e as Error).message);}if(input.current)input.current.value='';}
@@ -83,7 +89,10 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
           </Field>
           <details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer text-gray-600">合并规则</summary><p className="mt-3 text-xs leading-relaxed text-gray-500">客户按投保人归属，姓名繁体与系统简体匹配去重；保留微信备注、标签和跟进记录。同号续保按生效日期区分。新增保单缺少的字段用 FWD 字段补充。</p></details>
           {plan.issues.length>0&&<section className="space-y-4 border-t border-gray-100 pt-4">
-            <h3 className="font-semibold">需要核对的客户（{plan.issues.length}）</h3>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-semibold">需要核对的客户（{plan.issues.length}）</h3>
+              {bulkMergeTargets.length>0&&<Button disabled={busy} onClick={mergeAllCandidates} variant="secondary">全部合并到已有客户（{bulkMergeTargets.length}）</Button>}
+            </div>
             {plan.issues.map(issue=><div key={issue.key} className="grid items-start gap-x-6 gap-y-3 border-b border-gray-100 pb-4 sm:grid-cols-2">
               <div><h4 className="font-medium">{issue.name||'未提供姓名'}</h4><p className="mt-1.5 text-xs leading-relaxed text-gray-500">{issue.reason}</p></div>
               <label className="min-w-0"><span className="sr-only">{issue.name}的归属</span><Select className="" disabled={busy} value={resolutions[issue.key]||''} onValueChange={selectedValue => setResolutions({...resolutions,[issue.key]:selectedValue})}>

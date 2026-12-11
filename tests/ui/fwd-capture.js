@@ -138,6 +138,11 @@ async (page) => {
   await page.getByRole("option", { name: /合并到 陈女士（手机尾号 8000）/, exact: true }).waitFor();
   if (await page.getByRole("option", { name: /138 0013 8000/, exact: false }).count()) throw Error("resolver must not append the full phone number");
   await page.keyboard.press("Escape");
+  await issuePreview.getByRole("button", { name: /全部合并到已有客户/, exact: false }).click();
+  await page.waitForFunction(() => {
+    const button = Array.from(document.querySelectorAll("button")).find(node => node.textContent?.includes("确认合并导入"));
+    return Boolean(button && !button.disabled);
+  });
   await page.keyboard.press("Escape");
 
   await page.setViewportSize({ width: 375, height: 812 });

@@ -98,6 +98,7 @@ import {
   nextPayment,
   addMonths,
   projectContacts,
+  normalizedFrequency,
 } from "../services/renewal.ts";
 test("annual next payment is estimated and stops at payment term", () => {
   const a = {
@@ -247,3 +248,12 @@ test('Mingya workbook status codes use the verified cancellation mapping',()=>{
 test('expired payment term with no billing history cannot invent an overdue first installment',()=>{const old={...p,effectiveDate:'2009-05-19',paymentEndDate:'2023-05-19',paymentYears:'15年',paymentFrequency:'期交-年',payments:[]};assert.equal(nextPayment(old,'2026-11-23'),undefined);assert.equal(dueItems([old],'2026-11-23').length,0);assert.equal(nextPayment({...old,paymentEndDate:''},'2026-11-23'),undefined);});
 test('term end does not erase a real unpaid historical installment',()=>{const old={...p,effectiveDate:'2009-05-19',paymentEndDate:'2023-05-19',paymentYears:'15年',paymentFrequency:'期交-年',payments:[{date:'2022-05-19',amount:'4491',status:'未缴费'}]};assert.equal(nextPayment(old,'2026-11-23')?.date,'2022-05-19');assert.equal(nextPayment({...old,payments:[{...old.payments[0],date:'2023-05-19'}]},'2026-11-23'),undefined);});
 test('missing billing history is not proof of an unpaid first premium in an ongoing term',()=>{const current={...p,effectiveDate:'2024-01-01',paymentFrequency:'期交-年',paymentYears:'20年',payments:[]};assert.equal(nextPayment(current,'2026-11-23'),undefined);});
+
+test('imported English frequency and FWD next due date still produce the next payment', () => {
+  const policy: any = {...p, effectiveDate: '2026-07-06', paymentFrequency: 'Annually', paymentYears: '20年', nextPayDate: '2027-07-06', payments: []};
+  assert.equal(normalizedFrequency('Annually'), '期交-年');
+  assert.equal(normalizedFrequency('Quarterly'), '期交-季');
+  assert.equal(nextPayment(policy, '2026-09-01')?.date, '2027-07-06');
+  const legacy: any = {...p, effectiveDate: '2026-07-06', paymentFrequency: 'Annually', paymentYears: '20年', payments: [], fwd: {nextPayDate: '2027-07-06'}};
+  assert.equal(nextPayment(legacy, '2026-09-01')?.date, '2027-07-06');
+});
