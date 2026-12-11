@@ -106,6 +106,14 @@
 - 验证：157 项业务测试通过；本地完整回归通过；预览/生产 FWD 专项通过；生产完整回归受网络 `ERR_NETWORK_CHANGED` 中断，未声称通过。
 - 发布：提交 `c103af9`，扩展 1.1.1（341,560 字节，SHA-256 `4613a4632362bda0e98abecc27237a0ab78742f4a14f133925cb8a6c39f29622`），预览 `https://cb1ace61.baobao-46d.pages.dev`，生产 `https://3f913b9b.baobao-46d.pages.dev`。
 
+## 2026-12-11 补充：采集完成回传兜底（1.1.2）
+
+- 用户现象：18/18 保单与详情读完后，弹窗一直转圈不结束；agent_id 已正确、筛选为「保單生效」。
+- 根因：预览回传依赖后台轮询，轮询卡住时弹窗永远停在 collecting。
+- 修复：弹窗检测到 count=total=detailDone 且 4 秒无结束时，主动发 `FWD_EXPORT_NOW` 让扩展直接导出回传；桥接/后台新增通道并加互斥与超时；状态优先取 ready 主 frame。
+- 验证：158 项业务测试通过；正式域名完整回归 71 步通过（含 FWD 专项）。
+- 发布：提交 `51d124a`，扩展 1.1.2（341,839 字节，SHA-256 `d1d5778c59e8486e0d73298686b6ed25e478e0861041c03aca0dd138e4e061c9`），预览 `https://f01e7976.baobao-46d.pages.dev`，生产 `https://a2e1f40d.baobao-46d.pages.dev`。
+
 ## 待办
 
 - 尚未发布到 baobao 正式域名。
