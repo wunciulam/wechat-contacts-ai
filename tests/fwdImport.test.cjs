@@ -159,3 +159,14 @@ test('missing coverage period falls back to the expiry date and application numb
   assert.equal(policy.coveragePeriod,'至 2130-11-13');
   assert.equal(policy.applicationNumber,'APP-7788');
 });
+
+
+test('pending rows still carry the incoming policy for preview details',()=>{
+  const p=payload([record()]);
+  const plan=planFwdImport([contact({nickname:'程伟康',remarkName:'程伟康',phoneNumber:'13900000000'})],p);
+  const row=plan.rows.find(x=>x.number==='86313005');
+  assert.equal(row.action,'待核对');
+  assert.equal(row.policy.policyNumber,'86313005');
+  assert.equal(row.policy.premium,'10000');
+  assert.equal(row.policy.paymentFrequency,'期交-年');
+});

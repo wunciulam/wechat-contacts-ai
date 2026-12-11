@@ -134,6 +134,7 @@ async (page) => {
   await page.evaluate(data => window.postMessage({ type: "FWD_IMPORT_PREVIEW", payload: data }, window.location.origin), sameNamePayload);
   const issuePreview = page.getByRole("dialog", { name: "FWD 保单导入", exact: true });
   await issuePreview.getByText("同名联系人已存在，请确认归属", { exact: true }).waitFor();
+  await issuePreview.getByText(/还有 1 位客户未选择归属/).waitFor();
   await issuePreview.getByRole("combobox").last().click();
   await page.getByRole("option", { name: /合并到 陈女士（手机尾号 8000）/, exact: true }).waitFor();
   if (await page.getByRole("option", { name: /138 0013 8000/, exact: false }).count()) throw Error("resolver must not append the full phone number");

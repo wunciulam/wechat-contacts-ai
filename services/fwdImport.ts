@@ -16,7 +16,7 @@ export interface ImportPlan {
   contacts: Contact[]; addedContacts: number; updatedContacts: number; addedPolicies: number; updatedPolicies: number;
   unchangedPolicies: number; skippedPolicies: number; filteredPolicies: number; duplicateRows: number; fieldConflicts: number;
   conflicts: { number:string; field:string; existing:string; incoming:string }[];
-  issues: ImportIssue[]; rows: { key:string; name:string; number:string; product:string; action:string; contact:string }[];
+  issues: ImportIssue[]; rows: { key:string; name:string; number:string; product:string; action:string; contact:string; policy?:Policy }[];
 }
 export type Resolutions = Record<string, string>;
 export type MergeMode = 'fill' | 'source';
@@ -709,7 +709,7 @@ export function planFwdImport(existing: Contact[], payload: FwdPayload, resoluti
     unchangedPolicies: 0, skippedPolicies: 0, filteredPolicies: filtered.length, duplicateRows: duplicates,
     fieldConflicts: 0, conflicts: [], issues: [], rows: [],
   };
-  plan.rows.push(...filtered.map(x => ({ key: x.key, name: x.applicant.name || '未提供投保人', number: x.policy.policyNumber, product: x.policy.productName, action: `已过滤（${x.policy.status}）`, contact: '' })));
+  plan.rows.push(...filtered.map(x => ({ key: x.key, name: x.applicant.name || '未提供投保人', number: x.policy.policyNumber, product: x.policy.productName, action: `已过滤（${x.policy.status}）`, contact: '', policy: x.policy })));
   const anchors = new Map<string, Set<string>>();
   const multipleTerms = new Set(items.filter((x, _, arr) => arr.filter(y => policyKey(x.policy) === policyKey(y.policy)).length > 1).map(x => policyKey(x.policy)));
   const ambiguousTerm = (p: Policy, incoming: IncomingPolicy) => !dateKey(p.effectiveDate) && multipleTerms.has(policyKey(incoming.policy));
@@ -722,7 +722,7 @@ export function planFwdImport(existing: Contact[], payload: FwdPayload, resoluti
   const newOwners = new Map<string, string>();
   for (const incoming of items) {
     const p = incoming.policy, a = incoming.applicant, selection = resolutions[incoming.personKey];
-    const row = { key: incoming.key, name: a.name || '未提供投保人', number: p.policyNumber, product: p.productName, action: '', contact: '' }; plan.rows.push(row);
+    const row = { key: incoming.key, name: a.name || '未提供投保人', number: p.policyNumber, product: p.productName, action: '', contact: '', policy: p }; plan.rows.push(row);
     if (selection === 'skip') { plan.skippedPolicies++; row.action = '跳过'; continue; }
     const matches = contacts.flatMap(c => (c.policies || []).filter(x => policyMatches(x, incoming) && !ambiguousTerm(x, incoming)).map(x => ({ contact: c, policy: x })));
     let owner: Contact | undefined, issue = ''; let candidates: Contact[] = []; let allowNew = true;
