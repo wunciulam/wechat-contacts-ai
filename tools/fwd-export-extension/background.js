@@ -2,7 +2,7 @@
 
 importScripts('query-url.js');
 const PORTAL_TABS = 'https://irisplus.fwd.com.hk/*';
-const { QUERY_PATH, isQueryUrl, filteredQueryUrl, hasInForceFilters } = FwdQueryUrl;
+const { isQueryUrl } = FwdQueryUrl;
 const JOB_KEY = 'fwdAutoCaptureJob';
 let ticking = false, exporting = false;
 
@@ -12,23 +12,6 @@ async function getJob() {
 }
 async function saveJob(job) {
   await chrome.storage.session.set({[JOB_KEY]: job});
-}
-const LAST_QUERY_KEY = 'fwdLastQueryUrl';
-async function rememberQuery(url) {
-  if (!isQueryUrl(url)) return '';
-  try {
-    const target = new URL(url);
-    target.searchParams.delete('offset');
-    target.searchParams.delete('searchSubmitTriggerOn');
-    await chrome.storage.session.set({[LAST_QUERY_KEY]: target.href});
-    return target.href;
-  } catch { return ''; }
-}
-async function rememberedQuery() {
-  try {
-    const stored = await chrome.storage.session.get(LAST_QUERY_KEY);
-    return stored[LAST_QUERY_KEY] || '';
-  } catch { return ''; }
 }
 function publicStatus(job) {
   if (!job) return {phase: 'error', message: '采集任务已结束，请重新打开。'};
@@ -55,107 +38,23 @@ function isLoginUrl(url) {
   return /\/login(?:[/?]|$)/.test(value) || /logout/.test(value) || /^https:\/\/irisplus\.fwd\.com\.hk\/login\//.test(value);
 }
 async function openFwd(job) {
-  const storedQuery = await rememberedQuery();
-  const remembered = isQueryUrl(storedQuery) ? storedQuery : '';
   let tab = null;
   try {
     const tabs = await chrome.tabs.query({url: PORTAL_TABS});
     tab = tabs.find(item => isQueryUrl(item.url)) || tabs.find(item => !isLoginUrl(item.url)) || tabs[0] || null;
   } catch { /* Host permission still lets us create the page. */ }
-  const current = isQueryUrl(tab?.url) ? tab.url : '';
-  const filterUrl = current || remembered;
-  if (!tab) {
-    tab = await chrome.tabs.create({url: filterUrl || ('https://irisplus.fwd.com.hk' + QUERY_PATH), active: true});
-  } else {
-    await focusTab(tab);
-    // Jump straight to the remembered filtered list instead of stopping on the portal home.
-    if (!current && filterUrl && !isLoginUrl(tab.url)) {
-      // A rejected navigation must not abort the job: focus the tab and let the
-      // next tick retry instead of leaving the user on a dead error screen.
-      await chrome.tabs.update(tab.id, {url: filterUrl}).catch(() => null);
-    }
-  }
-  const query = isQueryUrl(tab.url || filterUrl);
+  if (!tab) tab = await chrome.tabs.create({url: 'https://irisplus.fwd.com.hk/', active: true});
+  else await focusTab(tab);
   job.fwdTabId = tab.id;
+  const onQueryPage = isQueryUrl(tab.url);
   return updateJob(job, {
-    filterUrl: filterUrl || '',
-    phase: query ? 'opening' : 'waiting_login',
+    phase: onQueryPage ? 'opening' : 'waiting_login',
     collectorStarted: false,
-    queryOpenedAt: query ? Date.now() : null,
-    message: query
-      ? '已打开 FWD 筛选后的保单页，正在读取正式保单…'
-      : '正在打开 FWD；登录后会自动进入筛选后的保单页并采集。'
+    queryOpenedAt: onQueryPage ? Date.now() : null,
+    message: onQueryPage
+      ? '已找到 FWD 查询页，正在读取保单…'
+      : '请在 FWD「保單/客戶查詢」页面自己筛选（如保單生效、投保人）并点「搜尋」；结果出来后会自动读取。'
   });
-}
-
-async function resolveFwdNavigation(tabId) {
-  const results = await chrome.scripting.executeScript({
-    target: {tabId},
-    world: 'MAIN',
-    func: async queryPath => {
-      const reserved = new Set(['policy_id','agent_id','agent_id_selected','id','null','undefined','string','number','true','false','none']);
-      const valid = value => {
-        const id = String(value || '').trim();
-        if (!id || id.length > 40 || reserved.has(id.toLowerCase())) return '';
-        return /^[A-Za-z0-9_-]+$/.test(id) ? id : '';
-      };
-      const fromUrl = candidate => {
-        try {
-          const url = new URL(candidate, location.href);
-          return {agentId: valid(url.searchParams.get('agent_id')), selectedId: valid(url.searchParams.get('agent_id_selected'))};
-        } catch { return {agentId: '', selectedId: ''}; }
-      };
-      // The identity endpoint is authoritative. Reading "agent_id" out of the page HTML
-      // used to pick up the template placeholder "policy_id" and broke the query page.
-      try {
-        const response = await fetch('/wp-json/tgo/kong-token?responseType=api', {credentials: 'include'});
-        if (response.ok) {
-          const data = (await response.json())?.data || {};
-          const agentId = valid(data.login_agent_id);
-          const selectedId = valid(data.login_agent_id_selected) || agentId;
-          if (agentId) return {agentId, selectedId, href: ''};
-          const token = data.jwtToken;
-          if (token) {
-            const encoded = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-            const claims = JSON.parse(decodeURIComponent(Array.from(atob(encoded), character =>
-              '%' + character.charCodeAt(0).toString(16).padStart(2, '0')).join('')));
-            const found = [];
-            const walk = node => {
-              if (!node || found.length || typeof node !== 'object') return;
-              for (const [key, item] of Object.entries(node)) {
-                if (/^(agent_id|agentid|agent_code|login_agent_id)$/i.test(key) && item != null) found.push(valid(item));
-                else walk(item);
-              }
-            };
-            walk(claims);
-            if (found[0]) return {agentId: found[0], selectedId: found[0], href: ''};
-          }
-        }
-      } catch { /* Fall through to links and storage. */ }
-      const current = fromUrl(location.href);
-      if (current.agentId) return {...current, href: location.href};
-      for (const element of document.querySelectorAll('a[href],[data-agent-id],[data-agent-id-selected]')) {
-        const href = element.getAttribute('href') || '';
-        const attrAgent = valid(element.getAttribute('data-agent-id'));
-        const attrSelected = valid(element.getAttribute('data-agent-id-selected'));
-        if (attrAgent) return {agentId: attrAgent, selectedId: attrSelected || attrAgent, href: href ? new URL(href, location.href).href : ''};
-        const target = fromUrl(href);
-        if (target.agentId) return {...target, href: new URL(href, location.href).href};
-      }
-      for (const storage of [sessionStorage, localStorage]) {
-        for (let index = 0; index < storage.length; index++) {
-          const item = String(storage.getItem(storage.key(index)) || '');
-          const match = item.match(/agent_id(?:%3D|=|"\s*:\s*")([A-Za-z0-9_-]+)/i);
-          const id = valid(match?.[1]);
-          if (id) return {agentId: id, selectedId: id, href: ''};
-        }
-      }
-      return {agentId: '', selectedId: '', href: ''};
-    },
-    args: [QUERY_PATH]
-  });
-  const result = results[0]?.result || {};
-  return {agentId: result.agentId || '', selectedId: result.selectedId || result.agentId || '', href: result.href || ''};
 }
 
 function withTimeout(promise, ms, message) {
@@ -231,50 +130,29 @@ async function tick() {
       if (!snapshot?.ready || !snapshot.status) return;
       await updateJob(job, {phase: 'opening', message: '已进入筛选后的保单页，正在继续采集…'});
     }
-    if (isQueryUrl(tab.url)) {
-      await rememberQuery(tab.url);
-      if (!hasInForceFilters(tab.url)) {
-        const next = filteredQueryUrl(tab.url);
-        if (next !== tab.url) {
-          await chrome.tabs.update(tab.id, {url: next}).catch(() => null);
-          return updateJob(job, {
-            phase: 'opening',
-            collectorStarted: false,
-            queryOpenedAt: Date.now(),
-            message: '已进入 FWD 查询页，正在应用正式保单和投保人筛选…'
-          });
-        }
-      }
-      if (!job.queryOpenedAt) {
-        await updateJob(job, {
-          phase: 'opening',
-          collectorStarted: false,
-          queryOpenedAt: Date.now(),
-          message: '已进入 FWD 查询页，正在读取正式保单…'
-        });
-      }
-    } else {
-      const navigation = await resolveFwdNavigation(tab.id).catch(() => ({agentId: '', href: ''}));
-      const baseUrl = job.filterUrl || navigation.href || tab.url;
-      const href = navigation.agentId
-        ? filteredQueryUrl(baseUrl, navigation.agentId, navigation.selectedId)
-        : '';
-      if (href && href !== tab.url) {
-        await chrome.tabs.update(tab.id, {url: href}).catch(() => null);
-        return updateJob(job, {
-          filterUrl: href,
-          phase: 'opening',
-          collectorStarted: false,
-          queryOpenedAt: null,
-          message: '已登录 FWD，正在进入筛选后的保单页…'
-        });
-      }
+    if (!isQueryUrl(tab.url)) {
       const phase = 'waiting_login';
       const message = isLoginUrl(tab.url)
-        ? '请在 FWD 完成登录；登录后会自动打开正式保单查询页并采集。'
-        : '正在识别当前 FWD 账号；如停留在首页，请打开「保單及客戶」入口。';
+        ? '请在 FWD 完成登录；登录后打开「保單/客戶查詢」，筛选（如保單生效、投保人）并点「搜尋」。'
+        : '请在 FWD「保單/客戶查詢」页面筛选（如保單生效、投保人）并点「搜尋」；结果出来后会自动读取。';
       if (job.phase !== phase || job.message !== message) await updateJob(job, {phase, message});
       return;
+    }
+    // Do not read default filters on page load: wait until the user clicks 搜尋.
+    if (!job.searchedAt) {
+      const phase = 'waiting_login';
+      const message = '请在 FWD 完成筛选（如保單生效、投保人），点击「搜尋」后会自动读取。';
+      if (job.phase !== phase || job.message !== message) await updateJob(job, {phase, message});
+      return;
+    }
+    // The representative filtered and searched manually; read whatever the page shows.
+    if (!job.queryOpenedAt || job.phase === 'waiting_login') {
+      await updateJob(job, {
+        phase: 'opening',
+        collectorStarted: false,
+        queryOpenedAt: Date.now(),
+        message: '已进入 FWD 查询页，正在读取保单…'
+      });
     }
     const snapshot = await collectorSnapshot(tab.id);
     const status = snapshot?.status;
@@ -378,6 +256,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === 'FWD_AUTO_TICK') {
     tick();
     sendResponse({ok: true});
+  }
+  if (message?.type === 'FWD_SEARCH_CLICKED') {
+    getJob().then(async job => {
+      if (job) {
+        await updateJob(job, {searchedAt: Date.now()});
+        setTimeout(tick, 300);
+      }
+      sendResponse({ok: true});
+    }).catch(() => sendResponse({ok: false}));
+    return true;
   }
   if (message?.type === 'FWD_EXPORT_NOW') {
     (async () => {
