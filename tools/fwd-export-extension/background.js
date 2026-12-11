@@ -4,7 +4,7 @@ importScripts('query-url.js');
 const PORTAL_TABS = 'https://irisplus.fwd.com.hk/*';
 const { QUERY_PATH, isQueryUrl, filteredQueryUrl, hasInForceFilters } = FwdQueryUrl;
 const JOB_KEY = 'fwdAutoCaptureJob';
-let ticking = false;
+let ticking = false, exporting = false;
 
 async function getJob() {
   const stored = await chrome.storage.session.get(JOB_KEY);
@@ -182,7 +182,8 @@ async function collectorSnapshot(tabId) {
       catch { return null; }
     }
   });
-  return results.map(r => r.result).find(Boolean) || null;
+  const statuses = results.map(r => r.result).filter(Boolean);
+  return statuses.find(item => item.status?.ready) || statuses[0] || null;
 }
 async function startCollector(tabId) {
   await injectCollector(tabId, {func: () => window.__fwdExport?.start()});
@@ -299,9 +300,14 @@ async function tick() {
     if (status.running) {
       return updateJob(job, {...progress, phase: 'collecting', collectorStarted: true, message: status.message || '正在读取 FWD 正式保单和详情…'});
     }
-    if (status.complete || status.count > 0) {
-      const payload = await withTimeout(exportCollector(tab.id), 20000, '导出 FWD 采集结果超时，请点重新尝试。');
-      if (payload?.records?.length) return await withTimeout(sendPreview(job, payload), 30000, '回传 FWD 预览超时，请点重新尝试。');
+    if (!exporting && (status.complete || status.count > 0)) {
+      exporting = true;
+      try {
+        const payload = await withTimeout(exportCollector(tab.id), 20000, '导出 FWD 采集结果超时，请点重新尝试。');
+        if (payload?.records?.length) return await withTimeout(sendPreview(job, payload), 30000, '回传 FWD 预览超时，请点重新尝试。');
+      } finally {
+        exporting = false;
+      }
     }
     if (/登录|失效|401|403/.test(status.message || '')) {
       return updateJob(job, {...progress, phase: 'waiting_login', message: '登录已失效，请在 FWD 页面重新登录；进入查询页后会继续采集。'});
@@ -372,6 +378,25 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === 'FWD_AUTO_TICK') {
     tick();
     sendResponse({ok: true});
+  }
+  if (message?.type === 'FWD_EXPORT_NOW') {
+    (async () => {
+      if (exporting) return sendResponse({ok: true});
+      const job = await getJob();
+      if (!job || !job.fwdTabId) return sendResponse({ok: false});
+      exporting = true;
+      try {
+        const payload = await withTimeout(exportCollector(job.fwdTabId), 20000, '导出 FWD 采集结果超时，请点重新尝试。');
+        if (!payload?.records?.length) throw new Error('没有可回传的采集结果，请点重新尝试。');
+        await withTimeout(sendPreview(job, payload), 30000, '回传 FWD 预览超时，请点重新尝试。');
+        sendResponse({ok: true, status: publicStatus(job)});
+      } catch (error) {
+        const message = error?.message || '回传预览失败，请点重新尝试。';
+        await updateJob(job, {phase: 'error', message});
+        sendResponse({ok: false, error: message});
+      } finally { exporting = false; }
+    })();
+    return true;
   }
   if (message?.type === 'FWD_OPEN_EXTENSIONS') {
     chrome.tabs.create({url: 'chrome://extensions'}).then(() => sendResponse({ok: true})).catch(error => sendResponse({ok: false, error: error.message}));

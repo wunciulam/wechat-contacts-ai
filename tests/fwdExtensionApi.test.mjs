@@ -52,3 +52,10 @@ test('agent id comes from the identity endpoint, never from page HTML placeholde
   assert.ok(!background.includes('documentElement.innerHTML'));
   assert.ok(query.includes('policy_id'), 'placeholder deny-list must stay in query-url');
 });
+
+test('stalled capture can force the preview export from the page', () => {
+  const dialog = read('components/FwdCaptureDialog.tsx');
+  const bridge = read('tools/fwd-export-extension/app-bridge.js');
+  const background = read('tools/fwd-export-extension/background.js');
+  for (const source of [dialog, bridge, background]) assert.ok(source.includes('FWD_EXPORT_NOW'));
+});

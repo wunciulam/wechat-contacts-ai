@@ -6,7 +6,7 @@ import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
 type Phase = 'checking' | 'opening' | 'waiting_login' | 'collecting' | 'error';
 type CaptureStatus = {phase?: Phase; message?: string; count?: number; total?: number; detailDone?: number; failed?: number};
 const EXTENSIONS_URL = 'chrome://extensions';
-const DOWNLOAD_URL = '/downloads/fwd-capture-extension-v1.1.1.zip';
+const DOWNLOAD_URL = '/downloads/fwd-capture-extension-v1.1.2.zip';
 const DETECT_TIMEOUT = 1500;
 const STATUS_TIMEOUT = 45000;
 
@@ -22,13 +22,34 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
   const extensionsRequest=useRef(0);
   const requested=useRef(false);
   const watchdog=useRef<number|undefined>(undefined);
+  const forcedExport=useRef<number|undefined>(undefined);
+  const forcedKey=useRef('');
+  const forcedSent=useRef(false);
 
   function clearWatchdog(){
     if(watchdog.current!==undefined){window.clearTimeout(watchdog.current);watchdog.current=undefined;}
   }
   function restartDetection(){
     requested.current=false;
+    forcedKey.current='';
+    forcedSent.current=false;
+    if(forcedExport.current!==undefined){window.clearTimeout(forcedExport.current);forcedExport.current=undefined;}
     setDetectionRound(round=>round+1);
+  }
+  // Background polling may stall after the collector finishes (count == total == detailDone).
+  // Ask the extension to export directly instead of waiting for the next background tick.
+  function scheduleForcedExport(next:CaptureStatus){
+    if(next.phase!=='collecting'||forcedSent.current)return;
+    if(next.total==null||next.count==null||next.count<next.total)return;
+    if(next.detailDone!=null&&next.detailDone<next.total)return;
+    const key=`${next.count}/${next.total}/${next.detailDone}`;
+    if(forcedKey.current===key)return;
+    forcedKey.current=key;
+    if(forcedExport.current!==undefined)window.clearTimeout(forcedExport.current);
+    forcedExport.current=window.setTimeout(()=>{
+      forcedSent.current=true;
+      window.postMessage({type:'FWD_EXPORT_NOW'},window.location.origin);
+    },4000);
   }
   function armWatchdog(){
     clearWatchdog();
@@ -49,6 +70,7 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
   useEffect(()=>{
     if(!open)return;
     setExtensionsHint('');setBridge('checking');
+    forcedKey.current='';forcedSent.current=false;
     setStatus({phase:'checking',message:'正在检测 FWD 采集助手…'});
     let active=true,pong=false;
     let interval:number|undefined,timeout:number|undefined;
@@ -73,8 +95,13 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
         const next=event.data.status as CaptureStatus|undefined;
         if(!next||typeof next!=='object')return;
         setStatus(next);
-        if(next.phase==='error'||next.phase==='waiting_login')clearWatchdog();
-        else armWatchdog();
+        if(next.phase==='error'||next.phase==='waiting_login'){
+          clearWatchdog();
+          if(forcedExport.current!==undefined){window.clearTimeout(forcedExport.current);forcedExport.current=undefined;}
+        }else{
+          armWatchdog();
+          scheduleForcedExport(next);
+        }
       }
     };
     window.addEventListener('message',receive);
@@ -95,7 +122,7 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
     };
   },[open,detectionRound]);
 
-  useEffect(()=>()=>clearWatchdog(),[]);
+  useEffect(()=>()=>{clearWatchdog();if(forcedExport.current!==undefined)window.clearTimeout(forcedExport.current);},[]);
 
   function openExtensions(){
     const request=++extensionsRequest.current;

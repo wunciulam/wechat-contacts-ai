@@ -19,6 +19,16 @@
       if (alive()) relay({type: 'FWD_BRIDGE_PONG', version: chrome.runtime.getManifest?.().version || ''});
       return;
     }
+    if (type === 'FWD_EXPORT_NOW') {
+      if (!alive()) return;
+      try {
+        chrome.runtime.sendMessage({type: 'FWD_EXPORT_NOW'}).then(response => {
+          if (response?.status) relay({type: 'FWD_CAPTURE_STATUS', status: response.status});
+          if (!response?.ok) relay({type: 'FWD_CAPTURE_STATUS', status: {phase: 'error', message: response?.error || '回传预览失败，请点重新尝试。'}});
+        }).catch(error => relay({type: 'FWD_CAPTURE_STATUS', status: {phase: 'error', message: error?.message || '回传预览失败，请点重新尝试。'}}));
+      } catch { /* Extension is gone. */ }
+      return;
+    }
     if (type === 'FWD_OPEN_EXTENSIONS') {
       if (!alive()) return;
       try {

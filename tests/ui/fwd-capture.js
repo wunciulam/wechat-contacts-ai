@@ -46,7 +46,7 @@ async (page) => {
   const downloadLinks = guide.getByRole("link", { name: /下载.*采集助手/, exact: false });
   if (await downloadLinks.count() < 2) throw Error("FWD guide must offer direct and fixed download actions");
   for (let i = 0; i < await downloadLinks.count(); i++) {
-    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.1.1.zip")) throw Error("FWD download must use v1.1.1");
+    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.1.2.zip")) throw Error("FWD download must use v1.1.2");
   }
   if (await guide.getByRole("listitem").count() !== 3) throw Error("FWD guide must show three installation steps");
   if (await guide.getByRole("button", { name: "复制扩展管理地址", exact: true }).count()) throw Error("copy-address button must be removed");
@@ -70,8 +70,11 @@ async (page) => {
     window.addEventListener("message", event => {
       if (event.source !== window || event.origin !== window.location.origin || !window.__testBridgeRespond) return;
       if (event.data?.type === "FWD_BRIDGE_PING") window.postMessage({type: "FWD_BRIDGE_PONG"}, window.location.origin);
-      if (event.data?.type === "FWD_CAPTURE_REQUEST" || event.data?.type === "FWD_CAPTURE_RETRY")
+      if (event.data?.type === "FWD_CAPTURE_REQUEST" || event.data?.type === "FWD_CAPTURE_RETRY") {
         window.postMessage({type: "FWD_CAPTURE_STATUS", status: {phase: "waiting_login", message: "请在 FWD 完成登录"}}, window.location.origin);
+        window.setTimeout(() => window.postMessage({type: "FWD_CAPTURE_STATUS", status: {phase: "collecting", message: "读取完成", count: 1, total: 1, detailDone: 1, failed: 0}}, window.location.origin), 300);
+      }
+      if (event.data?.type === "FWD_EXPORT_NOW") window.__testForcedExport = true;
     });
   });
   await page.getByRole("button", { name: /添加 \/ 导入/ }).click();
@@ -84,6 +87,7 @@ async (page) => {
   await page.evaluate(() => { window.__testBridgeRespond = true; });
   await stale.getByRole("button", { name: "安装好了，重新检测", exact: true }).click();
   await stale.getByText("采集已准备", { exact: true }).waitFor();
+  await page.waitForFunction(() => window.__testForcedExport === true, { timeout: 10000 });
   if (await stale.getByText("未检测到 FWD 采集助手", { exact: true }).count()) throw Error("installed bridge must not show the install guide");
   await page.keyboard.press("Escape");
 
