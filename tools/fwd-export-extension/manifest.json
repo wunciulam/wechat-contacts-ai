@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FWD 保单采集助手",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "minimum_chrome_version": "111",
   "description": "从保宝打开 FWD，登录后读取当前账号的正式保单并回到保宝预览；也可导出本地文件。不调用 AI，不保存登录凭证。",
   "permissions": ["activeTab", "scripting", "storage"],

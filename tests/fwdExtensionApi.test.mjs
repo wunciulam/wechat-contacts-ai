@@ -48,9 +48,12 @@ test('guide can ask the extension to open chrome://extensions', () => {
 test('capture waits for the user to search instead of rewriting the portal URL', () => {
   const background = read('tools/fwd-export-extension/background.js');
   assert.ok(!background.includes('filteredQueryUrl'));
-  assert.ok(!background.includes('searchSubmitTriggerOn'));
+  assert.ok(!background.includes("searchParams.set('policy_status'"));
   assert.ok(background.includes('搜尋'));
   assert.ok(background.includes('FWD_SEARCH_CLICKED'));
+  assert.ok(background.includes('QUERY_PATH'), 'must open the enquiry page directly');
+  assert.ok(read('tools/fwd-export-extension/query-url.js').includes('policy-and-customer-v2'));
+  assert.ok(background.includes('ensureFwdAssist'), 'must inject helpers into reused tabs');
   const auto = read('tools/fwd-export-extension/auto.js');
   assert.ok(auto.includes('FWD_SEARCH_CLICKED'));
 });

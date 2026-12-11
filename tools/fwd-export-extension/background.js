@@ -2,7 +2,7 @@
 
 importScripts('query-url.js');
 const PORTAL_TABS = 'https://irisplus.fwd.com.hk/*';
-const { isQueryUrl } = FwdQueryUrl;
+const { QUERY_PATH, isQueryUrl } = FwdQueryUrl;
 const JOB_KEY = 'fwdAutoCaptureJob';
 let ticking = false, exporting = false;
 
@@ -37,23 +37,41 @@ function isLoginUrl(url) {
   const value = String(url || '');
   return /\/login(?:[/?]|$)/.test(value) || /logout/.test(value) || /^https:\/\/irisplus\.fwd\.com\.hk\/login\//.test(value);
 }
+const QUERY_URL = 'https://irisplus.fwd.com.hk' + QUERY_PATH;
+async function ensureFwdAssist(tabId) {
+  // Reused tabs may predate an extension update, so their content scripts can be
+  // orphaned. Inject again; both scripts guard against duplicate installation.
+  await chrome.scripting.executeScript({target: {tabId, allFrames: true}, world: 'MAIN', files: ['collector.js']}).catch(() => null);
+  await chrome.scripting.executeScript({target: {tabId}, world: 'ISOLATED', files: ['auto.js']}).catch(() => null);
+}
 async function openFwd(job) {
   let tab = null;
   try {
     const tabs = await chrome.tabs.query({url: PORTAL_TABS});
     tab = tabs.find(item => isQueryUrl(item.url)) || tabs.find(item => !isLoginUrl(item.url)) || tabs[0] || null;
   } catch { /* Host permission still lets us create the page. */ }
-  if (!tab) tab = await chrome.tabs.create({url: 'https://irisplus.fwd.com.hk/', active: true});
-  else await focusTab(tab);
-  job.fwdTabId = tab.id;
+  if (!tab) {
+    tab = await chrome.tabs.create({url: QUERY_URL, active: true});
+  } else {
+    await focusTab(tab);
+    // Always land on the policy enquiry page itself, without composing any filters.
+    if (!isQueryUrl(tab.url) && !isLoginUrl(tab.url)) await chrome.tabs.update(tab.id, {url: QUERY_URL}).catch(() => null);
+  }
+  await ensureFwdAssist(tab.id);
   const onQueryPage = isQueryUrl(tab.url);
+  const alreadySearched = onQueryPage && /[?&]searchSubmitTriggerOn=/.test(tab.url);
+  job.fwdTabId = tab.id;
   return updateJob(job, {
     phase: onQueryPage ? 'opening' : 'waiting_login',
     collectorStarted: false,
+    assistInjected: true,
     queryOpenedAt: onQueryPage ? Date.now() : null,
-    message: onQueryPage
-      ? '已找到 FWD 查询页，正在读取保单…'
-      : '请在 FWD「保單/客戶查詢」页面自己筛选（如保單生效、投保人）并点「搜尋」；结果出来后会自动读取。'
+    searchedAt: alreadySearched ? Date.now() : (job.searchedAt || null),
+    message: alreadySearched
+      ? '已找到筛选后的查询结果，正在读取保单…'
+      : onQueryPage
+        ? '已打开 FWD 保单查询页，请筛选（如保單生效、投保人）并点「搜尋」。'
+        : '正在打开 FWD 保单查询页…'
   });
 }
 
@@ -132,13 +150,24 @@ async function tick() {
     }
     if (!isQueryUrl(tab.url)) {
       const phase = 'waiting_login';
+      const bareQuery = String(tab.url || '').includes(QUERY_PATH);
       const message = isLoginUrl(tab.url)
         ? '请在 FWD 完成登录；登录后打开「保單/客戶查詢」，筛选（如保單生效、投保人）并点「搜尋」。'
-        : '请在 FWD「保單/客戶查詢」页面筛选（如保單生效、投保人）并点「搜尋」；结果出来后会自动读取。';
+        : bareQuery
+          ? '页面还没有识别到账号。请从 FWD 菜单重新进入「保單/客戶查詢」，筛选并点「搜尋」。'
+          : '请在 FWD「保單/客戶查詢」页面筛选（如保單生效、投保人）并点「搜尋」；结果出来后会自动读取。';
       if (job.phase !== phase || job.message !== message) await updateJob(job, {phase, message});
       return;
     }
-    // Do not read default filters on page load: wait until the user clicks 搜尋.
+    if (!job.assistInjected) {
+      await ensureFwdAssist(tab.id);
+      await updateJob(job, {assistInjected: true});
+    }
+    if (!job.searchedAt && /[?&]searchSubmitTriggerOn=/.test(tab.url)) {
+      await updateJob(job, {searchedAt: Date.now()});
+    }
+    // Do not read default filters on page load: wait until the user clicks 搜尋
+    // or the page already carries a submitted search.
     if (!job.searchedAt) {
       const phase = 'waiting_login';
       const message = '请在 FWD 完成筛选（如保單生效、投保人），点击「搜尋」后会自动读取。';
