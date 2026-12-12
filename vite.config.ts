@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => {
             acceptance: path.resolve(__dirname, 'ui-acceptance.html'),
             modules: path.resolve(__dirname, 'module-acceptance.html'),
             styleguide: path.resolve(__dirname, 'style-guide.html'),
+            components: path.resolve(__dirname, 'style-components.html'),
           },
         },
       },
