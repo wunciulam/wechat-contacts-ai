@@ -344,6 +344,52 @@ function App() {
         </Row>
       </Section>
 
+      <Section title="用色规则" note="什么时候加底色、什么时候用白按钮；彩色卡必配白底按钮，同一层只用一种底。">
+        <Row label="彩色分类卡">
+          <div className="dsg-ccard" style={{ background: "var(--ds-emerald-50)", borderColor: "var(--ds-emerald-100)" }}>
+            <div className="dsg-ccard-top">
+              <span className="dsg-av" style={{ color: "var(--ds-emerald-600)", background: "#fff" }}>陈</span>
+              <b>陈女士</b>
+            </div>
+            <p>核对团险保障表，回复重复与缺口。</p>
+            <Button variant="secondary" size="sm" className="dsg-full">安排跟进</Button>
+          </div>
+          <div className="dsg-ccard" style={{ background: "var(--ds-coral-50)", borderColor: "var(--ds-coral-100)" }}>
+            <div className="dsg-ccard-top">
+              <span className="dsg-av" style={{ color: "var(--ds-coral-600)", background: "#fff" }}>王</span>
+              <b>王女士</b>
+            </div>
+            <p>月底前必须给出方案。</p>
+            <Button variant="secondary" size="sm" className="dsg-full">安排跟进</Button>
+          </div>
+        </Row>
+        <Row label="白卡 + 内嵌块">
+          <div className="dsg-kpi">
+            <div className="dsg-kpi-body">
+              <div className="dsg-kpi-label">值得跟进</div>
+              <div className="dsg-kpi-value">0<span>人</span></div>
+              <div className="dsg-kpi-hint">近 7 天无记录</div>
+            </div>
+            <div className="dsg-kpi-ic" style={{ color: "var(--ds-emerald-600)", background: "var(--ds-emerald-50)" }}>
+              <Users size={20} />
+            </div>
+          </div>
+          <div className="dsg-inner">
+            <div className="dsg-inner-top">
+              <span className="dsg-av" style={{ color: "var(--ds-emerald-600)", background: "var(--ds-emerald-100)" }}>陈</span>
+              <b>陈女士</b>
+            </div>
+            <p>内嵌块用 inner 底 + 7% 描边，不叠第二种彩色。</p>
+          </div>
+        </Row>
+        <Row label="状态列">
+          <span className="dsg-chip">12-10</span>
+          <span className="dsg-chip-red">12-08</span>
+          <span className="dsg-chip" style={{ color: "var(--ds-slate-600)" }}>今天</span>
+          <span className="dsg-chip" style={{ color: "var(--ds-slate-600)" }}>待安排</span>
+        </Row>
+      </Section>
+
       <Section title="规范符合性" note="按设计规范（间距 4/6/8/12/16/20/24/32、圆角 6/8/9/12/15、控件高 30/36/38/44、描边与阴影同源于墨色 #101828）实测当前组件。">
         <table className="spec-table">
           <thead>
