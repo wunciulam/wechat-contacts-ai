@@ -25,6 +25,25 @@
   --ds-radius-inner: 12px;
   --ds-radius-control: 9px;
   --ds-radius-tag: 6px;
+  /* 间距标尺 */
+  --ds-space-1: 4px;
+  --ds-space-2: 6px;
+  --ds-space-3: 8px;
+  --ds-space-4: 12px;
+  --ds-space-5: 16px;
+  --ds-space-6: 20px;
+  --ds-space-7: 24px;
+  --ds-space-8: 32px;
+  /* 圆角标尺 */
+  --ds-radius-tag: 6px;
+  --ds-radius-control: 9px;
+  --ds-radius-inner: 12px;
+  --ds-radius-card: 15px;
+  --ds-radius-pill: 999px;
+  /* 控件高度 */
+  --ds-height-sm: 30px;
+  --ds-height-control: 38px;
+  --ds-height-touch: 44px;
   --ds-primary: #111318;
   --ds-primary-hover: #000000;
   /* 8 支分类色（7 阶） */
@@ -62,6 +81,12 @@
   .btn-primary:hover {
     background: var(--ds-primary-hover);
     border-color: var(--ds-primary-hover);
+    box-shadow: 0 6px 16px -8px rgba(16, 24, 40, .55);
+    transform: translateY(-1px);
+  }
+  .btn-primary:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .18);
   }
   .btn-secondary {
     background: var(--ds-surface);
@@ -71,15 +96,23 @@
   }
   .btn-secondary:hover {
     background: var(--ds-inner);
-    border-color: var(--ds-edge-strong);
+    border-color: var(--ds-muted-2);
+    box-shadow: var(--ds-shadow-sm);
+  }
+  .btn-secondary:active {
+    background: var(--ds-slate-100);
+    border-color: var(--ds-muted);
   }
   .btn-ghost {
     background: transparent;
     color: var(--ds-muted);
   }
   .btn-ghost:hover {
-    background: var(--ds-inner);
+    background: var(--ds-slate-100);
     color: var(--ds-ink);
+  }
+  .btn-ghost:active {
+    background: var(--ds-slate-200);
   }
   .btn-danger {
     background: var(--ds-coral-600);
@@ -89,6 +122,12 @@
   .btn-danger:hover {
     background: var(--ds-coral-700);
     border-color: var(--ds-coral-700);
+    box-shadow: 0 6px 16px -8px rgba(225, 29, 72, .55);
+    transform: translateY(-1px);
+  }
+  .btn-danger:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 2px rgba(225, 29, 72, .25);
   }
   .ui-text-button {
     color: var(--ds-ink);
@@ -100,6 +139,10 @@
     color: var(--ds-ink);
     text-decoration: underline;
     text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+  }
+  .ui-text-button:active {
+    opacity: .7;
   }
   .ui-action {
     color: var(--ds-ink);
@@ -111,8 +154,11 @@
     transition: background-color 150ms ease, color 150ms ease;
   }
   .icon-btn:hover {
-    background: var(--ds-inner);
+    background: var(--ds-slate-100);
     color: var(--ds-ink);
+  }
+  .icon-btn:active {
+    background: var(--ds-slate-200);
   }
 
   /* ---------------- 输入 ---------------- */
@@ -137,6 +183,16 @@
     min-height: 32px;
     padding: 0 10px;
     border-radius: 8px;
+  }
+  textarea.input {
+    padding: 10px 12px;
+    min-height: 88px;
+    line-height: 1.6;
+    resize: vertical;
+  }
+  textarea.input-sm {
+    min-height: 64px;
+    padding: 8px 10px;
   }
   .ui-input-shell {
     display: flex;
@@ -168,10 +224,17 @@
     flex-direction: column;
     gap: 7px;
   }
+  .ui-field {
+    gap: var(--ds-space-2);
+  }
   .ui-field > label {
     color: var(--ds-muted);
     font-size: 12px;
     font-weight: 550;
+  }
+  .ui-field-error {
+    margin-top: var(--ds-space-2);
+    color: var(--ds-coral-700);
   }
 
   .input[aria-invalid="true"] {

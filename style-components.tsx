@@ -67,6 +67,102 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+
+type AuditRow = { item: string; rule: string; measured: string; pass: boolean };
+
+function useAudit(): AuditRow[] {
+  const [rows, setRows] = React.useState<AuditRow[]>([]);
+  React.useEffect(() => {
+    const px = (v: string) => Math.round(parseFloat(v) || 0);
+    const probe = (
+      selector: string,
+      rule: string,
+      read: (el: Element, cs: CSSStyleDeclaration) => { measured: string; pass: boolean },
+    ) => {
+      const el = document.querySelector(selector);
+      if (!el) return { item: selector, rule, measured: "未找到", pass: false };
+      const cs = getComputedStyle(el);
+      const r = read(el, cs);
+      return { item: selector, rule, ...r };
+    };
+    const hasHoverRule = (cls: string) => {
+      for (const sheet of Array.from(document.styleSheets)) {
+        let rules: CSSRuleList;
+        try { rules = sheet.cssRules; } catch { continue; }
+        const walk = (list: CSSRuleList) => {
+          for (const rule of Array.from(list)) {
+            if (rule instanceof CSSStyleRule && rule.selectorText?.includes(cls) && rule.selectorText.includes(":hover")) return true;
+            const nested = (rule as CSSGroupingRule).cssRules;
+            if (nested && walk(nested)) return true;
+          }
+          return false;
+        };
+        if (walk(rules)) return true;
+      }
+      return false;
+    };
+    const out: AuditRow[] = [];
+    out.push(probe(".btn-primary", "底色 #111318 / 圆角 9px / 高 36px", (el, cs) => ({
+      measured: `${cs.backgroundColor} · r${px(cs.borderTopLeftRadius)} · h${px(cs.height)}`,
+      pass: cs.backgroundColor === "rgb(17, 19, 24)" && px(cs.borderTopLeftRadius) === 9 && px(cs.height) === 36,
+    })));
+    out.push(probe(".btn-secondary", "描边 rgba(16,24,40,.09) / 高 36px", (el, cs) => ({
+      measured: `${cs.borderTopColor} · h${px(cs.height)}`,
+      pass: cs.borderTopColor === "rgba(16, 24, 40, 0.09)" && px(cs.height) === 36,
+    })));
+    out.push({ item: ".btn-primary / .btn-secondary", rule: "有 hover 反馈", measured: hasHoverRule(".btn-primary") && hasHoverRule(".btn-secondary") ? "已定义 :hover" : "缺少 :hover", pass: hasHoverRule(".btn-primary") && hasHoverRule(".btn-secondary") });
+    out.push(probe(".input", "高 38px / 圆角 9px / 描边 .16", (el, cs) => ({
+      measured: `h${px(cs.height)} · r${px(cs.borderTopLeftRadius)} · ${cs.borderTopColor}`,
+      pass: px(cs.height) === 38 && px(cs.borderTopLeftRadius) === 9,
+    })));
+    out.push(probe("textarea.input", "上下 10px / 左右 12px", (el, cs) => ({
+      measured: `${cs.paddingTop}/${cs.paddingBottom} · ${cs.paddingLeft}/${cs.paddingRight}`,
+      pass: px(cs.paddingTop) === 10 && px(cs.paddingBottom) === 10 && px(cs.paddingLeft) === 12,
+    })));
+    out.push(probe(".ui-field", "标签与控件间距 6px", (el, cs) => ({
+      measured: `gap ${cs.rowGap}`,
+      pass: px(cs.rowGap) === 6,
+    })));
+    out.push(probe(".ui-select-trigger", "高 38px / 圆角 9px", (el, cs) => ({
+      measured: `h${px(cs.height)} · r${px(cs.borderTopLeftRadius)}`,
+      pass: px(cs.height) === 38 && px(cs.borderTopLeftRadius) === 9,
+    })));
+    out.push(probe(".ui-checkbox", "16 × 16", (el, cs) => ({
+      measured: `${px(cs.width)} × ${px(cs.height)}`,
+      pass: px(cs.width) === 16 && px(cs.height) === 16,
+    })));
+    out.push(probe(".ui-tag", "高 22px / 圆角 6px", (el, cs) => ({
+      measured: `h${px(cs.height)} · r${px(cs.borderTopLeftRadius)}`,
+      pass: px(cs.height) === 22 && px(cs.borderTopLeftRadius) === 6,
+    })));
+    out.push(probe(".ui-segmented-item[aria-pressed=\"true\"], .ui-segmented-item[aria-selected=\"true\"]", "白底选中 / 圆角 7px", (el, cs) => ({
+      measured: `${cs.backgroundColor} · r${px(cs.borderTopLeftRadius)}`,
+      pass: cs.backgroundColor === "rgb(255, 255, 255)" && px(cs.borderTopLeftRadius) === 7,
+    })));
+    out.push(probe(".ui-tabs-item[aria-selected=true]", "选中下划线 2px", (el, cs) => ({
+      measured: `after ${getComputedStyle(el, "::after").height}`,
+      pass: px(getComputedStyle(el, "::after").height) === 2,
+    })));
+    out.push({ item: ".workspace-dialog [data-dialog-body]", rule: "内容内边距 ≤ 20px", measured: "打开弹窗后校验", pass: false });
+    out.push(probe(".dsg-kpi", "白卡 / 描边 .09 / 圆角 15px", (el, cs) => ({
+      measured: `${cs.backgroundColor} · r${px(cs.borderTopLeftRadius)}`,
+      pass: cs.backgroundColor === "rgb(255, 255, 255)" && px(cs.borderTopLeftRadius) === 15,
+    })));
+    setRows(out);
+    const openBtn = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "打开弹窗");
+    openBtn?.click();
+    window.setTimeout(() => {
+      const body = document.querySelector(".workspace-dialog [data-dialog-body]");
+      if (!body) return;
+      const cs = getComputedStyle(body);
+      const pass = px(cs.paddingTop) <= 20 && px(cs.paddingBottom) <= 20 && px(cs.paddingLeft) <= 20 && px(cs.paddingRight) <= 20;
+      setRows((prev) => prev.map((row) => row.item === ".workspace-dialog [data-dialog-body]"
+        ? { ...row, measured: `${cs.paddingTop}/${cs.paddingBottom} · ${cs.paddingLeft}/${cs.paddingRight}`, pass }
+        : row));
+    }, 500);
+  }, []);
+  return rows;
+}
 function App() {
   const [tab, setTab] = useState("clues");
   const [seg, setSeg] = useState("all");
@@ -75,6 +171,7 @@ function App() {
   const [indeterminate, setIndeterminate] = useState(true);
   const [value, setValue] = useState("wechat");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const auditRows = useAudit();
 
   return (
     <div className="dsg-page">
@@ -245,6 +342,24 @@ function App() {
         <Row label="标准弹窗">
           <Button variant="secondary" onClick={() => setDialogOpen(true)}>打开弹窗</Button>
         </Row>
+      </Section>
+
+      <Section title="规范符合性" note="按设计规范（间距 4/6/8/12/16/20/24/32、圆角 6/8/9/12/15、控件高 30/36/38/44、描边与阴影同源于墨色 #101828）实测当前组件。">
+        <table className="spec-table">
+          <thead>
+            <tr><th>组件</th><th>规范</th><th>实测</th><th>结论</th></tr>
+          </thead>
+          <tbody>
+            {auditRows.map((row) => (
+              <tr key={row.item + row.rule}>
+                <td><code>{row.item}</code></td>
+                <td>{row.rule}</td>
+                <td>{row.measured}</td>
+                <td className={row.pass ? "dsg-ok" : "dsg-bad"}>{row.pass ? "符合" : "不符合"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </Section>
 
       <Section title="数据与表面" note="KPI 白卡 + 右上角图标；列表行与内嵌块统一墨色描边。">
