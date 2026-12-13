@@ -12,6 +12,7 @@ import StatusBadge from "./components/ui/StatusBadge";
 import Tabs from "./components/ui/Tabs";
 import Segmented from "./components/ui/Segmented";
 import Field from "./components/ui/Field";
+import TokenInput from "./components/ui/TokenInput";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./components/WorkspaceDialog";
 import {
   Search,
@@ -188,6 +189,14 @@ function useAudit(): AuditRow[] {
       pass: px(getComputedStyle(el, "::after").height) === 2,
     })));
     out.push({ item: ".workspace-dialog [data-dialog-body]", rule: "内容内边距 ≤ 20px", measured: "打开弹窗后校验", pass: false });
+    out.push(probe(".ui-token-field", "多选容器圆角 12px / 最小高 44px", (el, cs) => ({
+      measured: `r${px(cs.borderTopLeftRadius)} · h${px(cs.minHeight)}`,
+      pass: px(cs.borderTopLeftRadius) === 12 && px(cs.minHeight) === 44,
+    })));
+    out.push(probe(".ui-token-field .ui-tag", "多选内标签圆角 6px", (el, cs) => ({
+      measured: `r${px(cs.borderTopLeftRadius)} · h${px(cs.height)}`,
+      pass: px(cs.borderTopLeftRadius) === 6 && px(cs.height) === 22,
+    })));
     out.push(probe(".dsg-kpi", "白卡 / 描边 .09 / 圆角 16px", (el, cs) => ({
       measured: `${cs.backgroundColor} · r${px(cs.borderTopLeftRadius)}`,
       pass: cs.backgroundColor === "rgb(255, 255, 255)" && px(cs.borderTopLeftRadius) === 16,
@@ -215,6 +224,16 @@ function App() {
   const [indeterminate, setIndeterminate] = useState(true);
   const [value, setValue] = useState("wechat");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [tags, setTags] = useState<{ id: string; label: string; tone: "blue" | "green" | "rose" }[]>([
+    { id: "t1", label: "重点跟进", tone: "blue" },
+    { id: "t2", label: "已剪辑", tone: "green" },
+  ]);
+  const tagOptions = [
+    { id: "t1", label: "重点跟进", tone: "blue" as const },
+    { id: "t2", label: "已剪辑", tone: "green" as const },
+    { id: "t3", label: "高优先", tone: "rose" as const },
+    { id: "t4", label: "待补资料", tone: "green" as const },
+  ];
   const auditRows = useAudit();
 
   return (
@@ -609,6 +628,27 @@ function App() {
           <span className="dsg-chip-red">12-08</span>
           <span className="dsg-chip" style={{ color: "var(--ds-slate-600)" }}>今天</span>
           <span className="dsg-chip" style={{ color: "var(--ds-slate-600)" }}>待安排</span>
+        </Row>
+      </Section>
+
+      <Section title="多选（标签输入）" note="容器按内嵌块处理：12px 圆角、44px 最小高度；内部标签 6px 圆角；下拉面板 12px 圆角与统一阴影。">
+        <Row label="客户分类">
+          <div style={{ width: 420 }}>
+            <TokenInput
+              label="客户分类"
+              items={tags}
+              options={tagOptions}
+              onAdd={async (text) => {
+                const match = tagOptions.find((o) => o.label === text.trim());
+                setTags((prev) =>
+                  prev.some((t) => t.id === (match?.id ?? text))
+                    ? prev
+                    : [...prev, { id: match?.id ?? text, label: text.trim(), tone: match?.tone ?? "blue" }],
+                );
+              }}
+              onRemove={(id) => setTags((prev) => prev.filter((t) => t.id !== id))}
+            />
+          </div>
         </Row>
       </Section>
 

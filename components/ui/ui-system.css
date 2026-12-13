@@ -178,6 +178,37 @@
   }
 }
 
+/* 多选（标签输入）：容器按内嵌块处理，内部标签用标签圆角 */
+@layer components {
+  .ui-token-field {
+    min-height: 44px;
+    padding: 10px 12px;
+    gap: 6px;
+    flex-wrap: wrap;
+    background: #ffffff;
+    border: 1px solid rgba(16, 24, 40, .16);
+    border-radius: 12px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .ui-token-field:focus-within {
+    border-color: #111318;
+    box-shadow: 0 0 0 3px rgba(16, 24, 40, .08);
+    outline: none;
+  }
+  .ui-token-dropdown {
+    margin-top: 6px;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid rgba(16, 24, 40, .09);
+    border-radius: 12px;
+    box-shadow: 0 16px 48px rgba(16, 24, 40, .18);
+  }
+  .ui-token-dropdown .ui-action {
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+}
+
 /* 分段切换：Tab 与列表筛选共用一套语法（灰槽 + 白底选中） */
 @layer components {
   .ui-segmented {
@@ -346,4 +377,3 @@
     cursor: not-allowed;
   }
 }
-

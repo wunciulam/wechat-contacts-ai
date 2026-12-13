@@ -303,6 +303,30 @@
   .ui-tag-rose { background: var(--ds-coral-50); color: var(--ds-coral-700); }
   .ui-tag-inverse { background: var(--ds-primary); color: #fff; }
 
+  /* 多选（标签输入）容器按内嵌块处理：12px 圆角，内部标签 6px */
+  .ui-token-field {
+    border-radius: var(--ds-radius-inner);
+    border-color: var(--ds-edge-strong);
+    background: var(--ds-surface);
+    padding: 10px 12px;
+    gap: 6px;
+    min-height: 44px;
+  }
+  .ui-token-field .ui-input-embedded {
+    min-height: 26px;
+  }
+  .ui-token-dropdown {
+    border-radius: var(--ds-radius-inner);
+    border-color: var(--ds-edge);
+    box-shadow: var(--ds-shadow);
+    padding: 6px;
+    margin-top: 6px;
+  }
+  .ui-token-dropdown .ui-action {
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+
   /* ---------------- 分段 / Tab ---------------- */
   .ui-segmented {
     background: var(--ds-slate-100);
