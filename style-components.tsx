@@ -29,6 +29,50 @@ import {
 } from "lucide-react";
 
 
+
+const AUDIT_STATS = [
+  { label: "扫描文件", value: "70" },
+  { label: "手写卡片（bg+rounded+border）", value: "26", warn: true },
+  { label: "圆角工具类（5 种混用）", value: "161", warn: true },
+  { label: "装饰性阴影", value: "31", warn: true },
+  { label: "原始灰阶 gray-*", value: "453", warn: true },
+  { label: "硬编码色值（组件内）", value: "66", warn: true },
+  { label: "原生 button", value: "32", warn: true },
+  { label: "原生 input（含允许例外）", value: "15" },
+];
+
+const AUDIT_NOT_COMPONENTIZED = [
+  { file: "components/ProductSpecModal.tsx", issue: "344 行，34 圆角 + 25 阴影，完全不引用 components/ui，自拼弹窗", priority: "P0" },
+  { file: "components/ContactDetailSidebar.tsx", issue: "602 行，103 灰阶，10+ 原生 button，原生 input", priority: "P0" },
+  { file: "components/ImportModal.tsx", issue: "1902 行，91 灰阶，19 圆角（file input 属允许例外）", priority: "P1" },
+  { file: "components/ContactList.tsx", issue: "79 灰阶，15 圆角，4 处手写卡片", priority: "P1" },
+  { file: "components/FollowUpDashboard.tsx", issue: "69 灰阶，14 圆角，旧版仪表盘", priority: "P1" },
+  { file: "components/PolicyDashboard.tsx", issue: "53 灰阶，7 圆角", priority: "P1" },
+  { file: "components/Sidebar.tsx", issue: "42 灰阶，10 圆角，未走 token", priority: "P1" },
+  { file: "components/ComponentAcceptancePage.tsx", issue: "61 处硬编码色值（演示页）", priority: "P2" },
+];
+
+const AUDIT_DEVIATIONS = [
+  { item: "圆角", now: "rounded-md 61 / rounded-lg 46 / rounded-xl 31 / rounded-2xl 11 / rounded-full 11 同时存在", target: "只用 6 / 8 / 12 / 16 / 999" },
+  { item: "阴影", now: "31 处 shadow-sm/md/lg/xl 装饰性阴影", target: "只两档：card / popover" },
+  { item: "颜色", now: "组件内 66 处 hex + 453 处 gray-*", target: "全部走 ink / muted / edge token" },
+  { item: "描边", now: "border-gray-100/200 与 border-soft 并存", target: "rgba(16,24,40,.06/.07/.09/.16/.22)" },
+  { item: "动效", now: "107 transition-* + 19 animate-*（含 AI 光斑）", target: "hover 150ms 变色 + 弹层进出 + 已确认 AI 光斑" },
+  { item: "按钮", now: "公共 Button 与 32 处原生 button 并存", target: "一律 Button / IconButton" },
+];
+
+const AUDIT_SKIN_GAPS = [
+  { place: "index.css", reason: "178 处写死 hex，未走 @theme token", fix: "提炼为颜色/描边/阴影 token" },
+  { place: "components/**", reason: "453 处 gray-* 工具类不读 token", fix: "映射到 ink / muted / edge" },
+  { place: "components/ProductSpecModal.tsx", reason: "手写 34 圆角 + 25 阴影", fix: "重写为 WorkspaceDialog + 公共控件" },
+  { place: "components/ContactDetailSidebar.tsx", reason: "原生 button/input + 灰阶", fix: "换用 Button / Input / Tag" },
+  { place: "components/ComponentAcceptancePage.tsx", reason: "61 处 hex", fix: "改 token 或标注非生产" },
+  { place: "styles.css", reason: "旧蓝色主题，入口未引入", fix: "删除或标记废弃" },
+  { place: "ui-acceptance.css", reason: "非分层样式", fix: "并入 @layer 或限定作用域" },
+  { place: "tools/*/popup.css", reason: "扩展弹窗独立样式", fix: "换肤时单独处理" },
+  { place: "assets/*.css / assets/*.js", reason: "构建产物提交进仓库", fix: "清理，不参与换肤" },
+];
+
 const HUE_RAMPS: Record<string, { name: string; steps: string; values: string[] }> = {
   berry: { name: "莓果粉", steps: "重点跟进 / 提醒", values: ["#FDF2F8", "#FCE7F3", "#FBCFE8", "#F9A8D4", "#F472B6", "#DB2777", "#BE185D"] },
   blue: { name: "亮蓝", steps: "主要辅助色 / 选中态", values: ["#EDF6FF", "#DBE9FF", "#BDD8FF", "#93C1FF", "#5AA6FF", "#0A84FF", "#0668CC"] },
@@ -650,6 +694,59 @@ function App() {
             />
           </div>
         </Row>
+      </Section>
+
+      <Section title="系统现状与待迁移" note="2026-12-13 全量扫描：70 个 tsx/ts + App.tsx。下面是还没组件化、或不符合规范、以及换肤会被漏掉的地方。">
+        <div className="audit-stats">
+          {AUDIT_STATS.map((s) => (
+            <div className="audit-stat" key={s.label}>
+              <div className="audit-num" style={{ color: s.warn ? "var(--ds-coral-700)" : "var(--ds-ink)" }}>{s.value}</div>
+              <div className="audit-label">{s.label}</div>
+            </div>
+          ))}
+        </div>
+        <table className="tone-map">
+          <thead>
+            <tr><th>未组件化 / 绕过公共组件</th><th>现象</th><th>优先级</th></tr>
+          </thead>
+          <tbody>
+            {AUDIT_NOT_COMPONENTIZED.map((row) => (
+              <tr key={row.file}>
+                <td><code>{row.file}</code></td>
+                <td>{row.issue}</td>
+                <td>{row.priority}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <table className="tone-map">
+          <thead>
+            <tr><th>规范偏离</th><th>现状</th><th>目标</th></tr>
+          </thead>
+          <tbody>
+            {AUDIT_DEVIATIONS.map((row) => (
+              <tr key={row.item}>
+                <td>{row.item}</td>
+                <td>{row.now}</td>
+                <td>{row.target}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <table className="tone-map">
+          <thead>
+            <tr><th>换肤缺口</th><th>原因</th><th>处理</th></tr>
+          </thead>
+          <tbody>
+            {AUDIT_SKIN_GAPS.map((row) => (
+              <tr key={row.place}>
+                <td><code>{row.place}</code></td>
+                <td>{row.reason}</td>
+                <td>{row.fix}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </Section>
 
       <Section title="规范符合性" note="按设计规范（间距 4/6/8/12/16/20/24/32、圆角 6/8/9/12/15、控件高 30/36/38/44、描边与阴影同源于墨色 #101828）实测当前组件。">

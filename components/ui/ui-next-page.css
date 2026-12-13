@@ -95,3 +95,8 @@
 .tone-map th{background:var(--ds-inner);font-size:11px;color:var(--ds-muted);font-weight:600}
 .tone-map code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;background:var(--ds-slate-100);border-radius:4px;padding:1px 5px;color:var(--ds-slate-600)}
 .tone-map .sw-mini{display:inline-block;width:12px;height:12px;border-radius:4px;border:1px solid #00000012;vertical-align:-2px;margin-right:6px}
+.audit-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.audit-stat{background:var(--ds-inner);border:1px solid var(--ds-edge-inner);border-radius:var(--ds-radius-inner);padding:12px 14px}
+.audit-num{font-size:24px;font-weight:730;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.audit-label{font-size:11px;color:var(--ds-muted);margin-top:4px}
+@media (max-width:640px){.audit-stats{grid-template-columns:1fr 1fr}}
