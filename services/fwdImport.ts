@@ -699,6 +699,18 @@ function policyMatches(p: Policy, incoming: IncomingPolicy) {
     (!dateKey(p.effectiveDate) || !dateKey(incoming.policy.effectiveDate) || dateKey(p.effectiveDate) === dateKey(incoming.policy.effectiveDate));
 }
 
+// Resolve every issue that has exactly one same-name candidate; optionally skip the rest.
+// Used by the bulk button and by "skip remaining and import" so a click never imports nothing.
+export function resolveImportIssues(plan: ImportPlan, current: Resolutions, skipRemaining = false): Resolutions {
+  const next = {...current};
+  for (const issue of plan.issues) {
+    if (next[issue.key]) continue;
+    if (issue.candidates.length === 1 && issue.allowNew) next[issue.key] = issue.candidates[0].id;
+    else if (skipRemaining) next[issue.key] = 'skip';
+  }
+  return next;
+}
+
 export function planFwdImport(existing: Contact[], payload: FwdPayload, resolutions: Resolutions = {}, mode: MergeMode = 'fill'): ImportPlan {
   const normalized = normalizeFwd(payload);
   const filtered = normalized.items.filter(x => excludedPolicyImport(x.policy.status));

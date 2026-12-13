@@ -1,7 +1,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');const ts=require('typescript');const crypto=require('node:crypto').webcrypto;
 const moduleCache={};function localRequire(name){name=name.replace(/\.ts$/,'');if(moduleCache[name])return moduleCache[name];if(!['./policyIdentity','./policyImportRules','./fwdImport'].includes(name))throw Error(name);const exp={};moduleCache[name]=exp;vm.runInNewContext(ts.transpileModule(fs.readFileSync('services/'+name.slice(2)+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exp,require:localRequire,structuredClone});return exp;}
 const exportsObject={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('services/fwdImport.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exportsObject,crypto,structuredClone,console,require:localRequire});
-const {planFwdImport,parseFwdPayload,canonicalContactData,currencyCode,paymentTermLabel,paymentFrequencyLabel}=exportsObject;
+const {planFwdImport,resolveImportIssues,parseFwdPayload,canonicalContactData,currencyCode,paymentTermLabel,paymentFrequencyLabel}=exportsObject;
 const fixture=JSON.parse(fs.readFileSync(__dirname+'/fixtures/fwd_fixture.json','utf8'));
 const rec=fixture.records[0];
 const record=()=>JSON.parse(JSON.stringify({key:rec.key,customer:rec.customer,coverage:rec.coverage,detail:rec.detail}));
@@ -169,4 +169,16 @@ test('pending rows still carry the incoming policy for preview details',()=>{
   assert.equal(row.policy.policyNumber,'86313005');
   assert.equal(row.policy.premium,'10000');
   assert.equal(row.policy.paymentFrequency,'期交-年');
+});
+
+
+test('bulk skip auto-merges a single same-name candidate before skipping the rest',()=>{
+  const p=payload([record()]);
+  const contact={id:'c1',wxid:'',nickname:'程伟康',remarkName:'程伟康',remarkInfo:'',tags:[],addedAt:1,dealProducts:[],intentProducts:[],policies:[],followUpStatus:'idle',progressHistory:[]};
+  const plan=planFwdImport([contact],p);
+  assert.equal(plan.issues.length,1);
+  const resolved=resolveImportIssues(plan,{},true);
+  assert.equal(resolved[plan.issues[0].key],'c1');
+  const merged=planFwdImport([contact],p,resolved);
+  assert.equal(merged.addedPolicies,1);
 });

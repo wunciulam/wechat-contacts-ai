@@ -5,7 +5,7 @@ import Select from './ui/Select';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Upload, Check, AlertCircle, ChevronDown, ChevronRight} from 'lucide-react';
 import type {ContactImportSnapshot} from '../services/supabaseService';
-import {parseFwdPayload, planFwdImport, type FwdPayload, type Resolutions, type MergeMode, type ImportPlan} from '../services/fwdImport';
+import {parseFwdPayload, planFwdImport, resolveImportIssues, type FwdPayload, type Resolutions, type MergeMode, type ImportPlan} from '../services/fwdImport';
 import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
 import {formatMoney, policyCurrency} from './PolicyPaymentSummary';
 interface Props {
@@ -56,9 +56,8 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
   const bulkMergeTargets = plan?.issues.filter(i => i.candidates.length === 1 && i.allowNew) || [];
   const unresolvedCount = plan?.issues.filter(i => !resolutions[i.key]).length || 0;
   const mergeAllCandidates = () => {
-    const next = {...resolutions};
-    for (const issue of bulkMergeTargets) next[issue.key] = issue.candidates[0].id;
-    setResolutions(next);
+    if (!plan) return;
+    setResolutions(resolveImportIssues(plan, resolutions, false));
   };
   const toggle=(key:string)=>setExpanded(prev=>{const next=new Set(prev);next.has(key)?next.delete(key):next.add(key);return next;});
   if(!open)return null;
@@ -66,11 +65,16 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
   async function apply(){if(!plan||!snapshot||unresolved)return;setBusy(true);setError('');try{await onApply(snapshot,plan,payload!);setDone(true);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
   async function applySkippingUnresolved(){
     if(!plan||!snapshot||!payload||unresolvedCount===0)return;
-    const next={...resolutions};
-    for(const issue of plan.issues) if(!next[issue.key]) next[issue.key]='skip';
+    // Auto-merge single candidates first, then skip only the genuinely ambiguous ones.
+    const next=resolveImportIssues(plan,resolutions,true);
     setBusy(true);setError('');
     try{
       const nextPlan=planFwdImport(snapshot.contacts,payload,next,mode);
+      if(!nextPlan.addedPolicies&&!nextPlan.updatedPolicies&&!nextPlan.updatedContacts){
+        setResolutions(next);
+        setError('本次没有可保存的变更：请先为待核对客户选择归属，或确认这份采集是否已经导入过。');
+        return;
+      }
       await onApply(snapshot,nextPlan,payload);
       setResolutions(next);setDone(true);
     }catch(e){setError((e as Error).message);}
