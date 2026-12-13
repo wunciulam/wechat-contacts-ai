@@ -102,18 +102,18 @@ function useAudit(): AuditRow[] {
       return false;
     };
     const out: AuditRow[] = [];
-    out.push(probe(".btn-primary", "底色 #111318 / 圆角 9px / 高 36px", (el, cs) => ({
+    out.push(probe(".btn-primary", "底色 #111318 / 圆角 8px / 高 36px", (el, cs) => ({
       measured: `${cs.backgroundColor} · r${px(cs.borderTopLeftRadius)} · h${px(cs.height)}`,
-      pass: cs.backgroundColor === "rgb(17, 19, 24)" && px(cs.borderTopLeftRadius) === 9 && px(cs.height) === 36,
+      pass: cs.backgroundColor === "rgb(17, 19, 24)" && px(cs.borderTopLeftRadius) === 8 && px(cs.height) === 36,
     })));
     out.push(probe(".btn-secondary", "描边 rgba(16,24,40,.09) / 高 36px", (el, cs) => ({
       measured: `${cs.borderTopColor} · h${px(cs.height)}`,
       pass: cs.borderTopColor === "rgba(16, 24, 40, 0.09)" && px(cs.height) === 36,
     })));
     out.push({ item: ".btn-primary / .btn-secondary", rule: "有 hover 反馈", measured: hasHoverRule(".btn-primary") && hasHoverRule(".btn-secondary") ? "已定义 :hover" : "缺少 :hover", pass: hasHoverRule(".btn-primary") && hasHoverRule(".btn-secondary") });
-    out.push(probe(".input", "高 38px / 圆角 9px / 描边 .16", (el, cs) => ({
+    out.push(probe(".input", "高 38px / 圆角 8px / 描边 .16", (el, cs) => ({
       measured: `h${px(cs.height)} · r${px(cs.borderTopLeftRadius)} · ${cs.borderTopColor}`,
-      pass: px(cs.height) === 38 && px(cs.borderTopLeftRadius) === 9,
+      pass: px(cs.height) === 38 && px(cs.borderTopLeftRadius) === 8,
     })));
     out.push(probe("textarea.input", "上下 10px / 左右 12px", (el, cs) => ({
       measured: `${cs.paddingTop}/${cs.paddingBottom} · ${cs.paddingLeft}/${cs.paddingRight}`,
@@ -123,9 +123,9 @@ function useAudit(): AuditRow[] {
       measured: `gap ${cs.rowGap}`,
       pass: px(cs.rowGap) === 6,
     })));
-    out.push(probe(".ui-select-trigger", "高 38px / 圆角 9px", (el, cs) => ({
+    out.push(probe(".ui-select-trigger", "高 38px / 圆角 8px", (el, cs) => ({
       measured: `h${px(cs.height)} · r${px(cs.borderTopLeftRadius)}`,
-      pass: px(cs.height) === 38 && px(cs.borderTopLeftRadius) === 9,
+      pass: px(cs.height) === 38 && px(cs.borderTopLeftRadius) === 8,
     })));
     out.push(probe(".ui-checkbox", "16 × 16", (el, cs) => ({
       measured: `${px(cs.width)} × ${px(cs.height)}`,
@@ -135,18 +135,18 @@ function useAudit(): AuditRow[] {
       measured: `h${px(cs.height)} · r${px(cs.borderTopLeftRadius)}`,
       pass: px(cs.height) === 22 && px(cs.borderTopLeftRadius) === 6,
     })));
-    out.push(probe(".ui-segmented-item[aria-pressed=\"true\"], .ui-segmented-item[aria-selected=\"true\"]", "白底选中 / 圆角 7px", (el, cs) => ({
+    out.push(probe(".ui-segmented-item[aria-pressed=\"true\"], .ui-segmented-item[aria-selected=\"true\"]", "白底选中 / 圆角 8px", (el, cs) => ({
       measured: `${cs.backgroundColor} · r${px(cs.borderTopLeftRadius)}`,
-      pass: cs.backgroundColor === "rgb(255, 255, 255)" && px(cs.borderTopLeftRadius) === 7,
+      pass: cs.backgroundColor === "rgb(255, 255, 255)" && px(cs.borderTopLeftRadius) === 8,
     })));
     out.push(probe(".ui-tabs-item[aria-selected=true]", "选中下划线 2px", (el, cs) => ({
       measured: `after ${getComputedStyle(el, "::after").height}`,
       pass: px(getComputedStyle(el, "::after").height) === 2,
     })));
     out.push({ item: ".workspace-dialog [data-dialog-body]", rule: "内容内边距 ≤ 20px", measured: "打开弹窗后校验", pass: false });
-    out.push(probe(".dsg-kpi", "白卡 / 描边 .09 / 圆角 15px", (el, cs) => ({
+    out.push(probe(".dsg-kpi", "白卡 / 描边 .09 / 圆角 16px", (el, cs) => ({
       measured: `${cs.backgroundColor} · r${px(cs.borderTopLeftRadius)}`,
-      pass: cs.backgroundColor === "rgb(255, 255, 255)" && px(cs.borderTopLeftRadius) === 15,
+      pass: cs.backgroundColor === "rgb(255, 255, 255)" && px(cs.borderTopLeftRadius) === 16,
     })));
     setRows(out);
     const openBtn = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "打开弹窗");
@@ -234,16 +234,16 @@ function App() {
             <div className="cap"><b>标签 / 计数</b>6px</div>
           </div>
           <div className="ruler-swatch">
-            <div className="box" style={{ borderRadius: 9 }}>9</div>
-            <div className="cap"><b>控件</b>按钮 / 输入 / 下拉</div>
+            <div className="box" style={{ borderRadius: 8 }}>8</div>
+            <div className="cap"><b>控件</b>8px · 按钮 / 输入 / 下拉</div>
           </div>
           <div className="ruler-swatch">
             <div className="box" style={{ borderRadius: 12 }}>12</div>
             <div className="cap"><b>内嵌块</b>记录块 / 空状态</div>
           </div>
           <div className="ruler-swatch">
-            <div className="box" style={{ borderRadius: 15 }}>15</div>
-            <div className="cap"><b>卡片</b>面板 / KPI</div>
+            <div className="box" style={{ borderRadius: 16 }}>16</div>
+            <div className="cap"><b>卡片</b>16px · 面板 / KPI</div>
           </div>
           <div className="ruler-swatch">
             <div className="box" style={{ borderRadius: 999 }}>999</div>

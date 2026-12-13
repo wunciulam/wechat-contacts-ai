@@ -21,9 +21,9 @@
   --ds-edge-control: rgba(16, 24, 40, .22);
   --ds-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 24px -18px rgba(16, 24, 40, .22);
   --ds-shadow-sm: 0 1px 2px rgba(16, 24, 40, .05);
-  --ds-radius-card: 15px;
+  --ds-radius-card: 16px;
   --ds-radius-inner: 12px;
-  --ds-radius-control: 9px;
+  --ds-radius-control: 8px;
   --ds-radius-tag: 6px;
   /* 间距标尺 */
   --ds-space-1: 4px;
@@ -36,9 +36,9 @@
   --ds-space-8: 32px;
   /* 圆角标尺 */
   --ds-radius-tag: 6px;
-  --ds-radius-control: 9px;
+  --ds-radius-control: 8px;
   --ds-radius-inner: 12px;
-  --ds-radius-card: 15px;
+  --ds-radius-card: 16px;
   --ds-radius-pill: 999px;
   /* 控件高度 */
   --ds-height-sm: 30px;
@@ -146,7 +146,7 @@
   }
   .ui-action {
     color: var(--ds-ink);
-    border-radius: 7px;
+    border-radius: 8px;
   }
   .icon-btn {
     color: var(--ds-muted);
@@ -287,7 +287,7 @@
   }
   .ui-checkbox {
     accent-color: var(--ds-primary);
-    border-radius: 5px;
+    border-radius: 4px;
   }
   .ui-checkbox:focus-visible {
     outline: 2px solid var(--ds-primary);
@@ -315,12 +315,12 @@
   /* ---------------- 分段 / Tab ---------------- */
   .ui-segmented {
     background: var(--ds-slate-100);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 4px;
     gap: 2px;
   }
   .ui-segmented-item {
-    border-radius: 7px;
+    border-radius: 8px;
     color: var(--ds-muted);
     font-weight: 550;
   }
