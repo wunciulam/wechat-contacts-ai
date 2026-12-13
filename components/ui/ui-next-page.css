@@ -63,7 +63,7 @@
 .ruler-row:last-child{border-bottom:0}
 .ruler-name{font-size:12px;font-weight:650}
 .ruler-name code{display:block;font-size:10.5px;color:var(--ds-muted);font-weight:400;margin-top:2px}
-.ruler-bar{height:14px;background:var(--ds-indigo-600);border-radius:3px}
+.ruler-bar{height:14px;background:var(--ds-blue-600);border-radius:3px}
 .ruler-bar.soft{background:var(--ds-slate-200)}
 .ruler-use{font-size:11.5px;color:var(--ds-muted)}
 .ruler-swatches{display:flex;gap:14px;flex-wrap:wrap}

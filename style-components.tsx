@@ -34,7 +34,7 @@ const HUES = [
   { key: "teal", name: "深青", c: "var(--ds-teal-600)", bg: "var(--ds-teal-50)" },
   { key: "emerald", name: "翡翠", c: "var(--ds-emerald-600)", bg: "var(--ds-emerald-50)" },
   { key: "lime", name: "苔绿", c: "var(--ds-lime-600)", bg: "var(--ds-lime-50)" },
-  { key: "indigo", name: "靛蓝", c: "var(--ds-indigo-600)", bg: "var(--ds-indigo-50)" },
+  { key: "blue", name: "亮蓝", c: "var(--ds-blue-600)", bg: "var(--ds-blue-50)" },
   { key: "slate", name: "石墨", c: "var(--ds-slate-600)", bg: "var(--ds-slate-100)" },
 ];
 
