@@ -27,16 +27,39 @@ import {
   Folder,
 } from "lucide-react";
 
-const HUES = [
-  { key: "berry", name: "莓果粉", c: "var(--ds-berry-600)", bg: "var(--ds-berry-50)" },
-  { key: "coral", name: "珊瑚", c: "var(--ds-coral-600)", bg: "var(--ds-coral-50)" },
-  { key: "sky", name: "天青", c: "var(--ds-sky-600)", bg: "var(--ds-sky-50)" },
-  { key: "teal", name: "深青", c: "var(--ds-teal-600)", bg: "var(--ds-teal-50)" },
-  { key: "emerald", name: "翡翠", c: "var(--ds-emerald-600)", bg: "var(--ds-emerald-50)" },
-  { key: "lime", name: "苔绿", c: "var(--ds-lime-600)", bg: "var(--ds-lime-50)" },
-  { key: "blue", name: "亮蓝", c: "var(--ds-blue-600)", bg: "var(--ds-blue-50)" },
-  { key: "slate", name: "石墨", c: "var(--ds-slate-600)", bg: "var(--ds-slate-100)" },
+
+const HUE_RAMPS: Record<string, { name: string; steps: string; values: string[] }> = {
+  berry: { name: "莓果粉", steps: "重点跟进 / 提醒", values: ["#FDF2F8", "#FCE7F3", "#FBCFE8", "#F9A8D4", "#F472B6", "#DB2777", "#BE185D"] },
+  blue: { name: "亮蓝", steps: "主要辅助色 / 选中态", values: ["#EDF6FF", "#DBE9FF", "#BDD8FF", "#93C1FF", "#5AA6FF", "#0A84FF", "#0668CC"] },
+  coral: { name: "珊瑚", steps: "逾期 / 危险", values: ["#FFF1F2", "#FFE4E6", "#FECDD3", "#FDA4AF", "#FB7185", "#E11D48", "#BE123C"] },
+  sky: { name: "天青", steps: "待激活 / 信息", values: ["#F0F9FF", "#E0F2FE", "#BAE6FD", "#7DD3FC", "#38BDF8", "#0284C7", "#0369A1"] },
+  teal: { name: "深青", steps: "已沟通", values: ["#F0FDFA", "#CCFBF1", "#99F6E4", "#5EEAD4", "#2DD4BF", "#0D9488", "#0F766E"] },
+  emerald: { name: "翡翠", steps: "已剪辑 / 成功", values: ["#ECFDF5", "#D1FAE5", "#A7F3D0", "#6EE7B7", "#34D399", "#059669", "#047857"] },
+  lime: { name: "苔绿", steps: "待补资料 / 警示", values: ["#F7FEE7", "#ECFCCB", "#D9F99D", "#BEF264", "#A3E635", "#65A30D", "#4D7C0F"] },
+  slate: { name: "石墨", steps: "未分类 / 中性", values: ["#F8FAFC", "#F1F5F9", "#E2E8F0", "#CBD5E1", "#94A3B8", "#475467", "#334155"] },
+};
+
+const TONE_MAP = [
+  { tone: "未分类", hue: "石墨", bg: "#F1F5F9", fg: "#475467", use: "中性状态" },
+  { tone: "重点跟进", hue: "亮蓝", bg: "#EDF6FF", fg: "#0668CC", use: "主要辅助色，标签首选" },
+  { tone: "已剪辑", hue: "翡翠", bg: "#ECFDF5", fg: "#047857", use: "完成 / 成功" },
+  { tone: "待补资料", hue: "苔绿", bg: "#F7FEE7", fg: "#4D7C0F", use: "需要补充信息" },
+  { tone: "高优先", hue: "莓果粉", bg: "#FDF2F8", fg: "#BE185D", use: "重点客户" },
+  { tone: "逾期", hue: "珊瑚", bg: "#FFF1F2", fg: "#BE123C", use: "危险 / 逾期" },
 ];
+
+const HUES = Object.entries(HUE_RAMPS).map(([key, hue]) => ({
+  key,
+  name: hue.name,
+  steps: hue.steps,
+  c: hue.values[5],
+  bg: hue.values[0],
+  ramp: hue.values.map((hex, index) => ({
+    hex,
+    step: ["50", "100", "200", "300", "400", "600", "700"][index],
+    text: index >= 5 ? "#FFFFFF" : "#344054",
+  })),
+}));
 
 function Section({
   title,
@@ -85,6 +108,26 @@ function useAudit(): AuditRow[] {
       const r = read(el, cs);
       return { item: selector, rule, ...r };
     };
+
+  const hoverUsesTransform = (cls: string) => {
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList;
+      try { rules = sheet.cssRules; } catch { continue; }
+      const walk = (list: CSSRuleList): boolean => {
+        for (const rule of Array.from(list)) {
+          if (rule instanceof CSSStyleRule && rule.selectorText?.includes(cls) && rule.selectorText.includes(":hover")) {
+            if ((rule.style.getPropertyValue("transform") || "").trim()) return true;
+            if ((rule.style.getPropertyValue("translate") || "").trim()) return true;
+          }
+          const nested = (rule as CSSGroupingRule).cssRules;
+          if (nested && walk(nested)) return true;
+        }
+        return false;
+      };
+      if (walk(rules)) return true;
+    }
+    return false;
+  };
     const hasHoverRule = (cls: string) => {
       for (const sheet of Array.from(document.styleSheets)) {
         let rules: CSSRuleList;
@@ -111,6 +154,7 @@ function useAudit(): AuditRow[] {
       pass: cs.borderTopColor === "rgba(16, 24, 40, 0.09)" && px(cs.height) === 36,
     })));
     out.push({ item: ".btn-primary / .btn-secondary", rule: "有 hover 反馈", measured: hasHoverRule(".btn-primary") && hasHoverRule(".btn-secondary") ? "已定义 :hover" : "缺少 :hover", pass: hasHoverRule(".btn-primary") && hasHoverRule(".btn-secondary") });
+    out.push({ item: "按钮 hover", rule: "只变色，不位移", measured: hoverUsesTransform(".btn") ? "hover 含 transform" : "无位移，仅颜色变化", pass: !hoverUsesTransform(".btn") });
     out.push(probe(".input", "高 38px / 圆角 8px / 描边 .16", (el, cs) => ({
       measured: `h${px(cs.height)} · r${px(cs.borderTopLeftRadius)} · ${cs.borderTopColor}`,
       pass: px(cs.height) === 38 && px(cs.borderTopLeftRadius) === 8,
@@ -181,6 +225,48 @@ function App() {
           用真实组件（components/ui）套用新版设计样式：中性三级表面、墨色统一描边与阴影、纯黑主操作、分类色只用于图标块与标签。
         </p>
       </header>
+
+      <Section title="色板（8 支 × 7 阶）" note="每支颜色都是 50→700 的阶梯；标签、图标块、状态色都取自这张表，不再临时调色。">
+        <div className="palette-board">
+          {HUES.map((h) => (
+            <div className="pal-row" key={h.key}>
+              <div className="pal-name"><b>{h.name}</b><small>{h.steps}</small></div>
+              {h.ramp.map((s) => (
+                <div className="pal-step" key={s.step} style={{ background: s.hex, color: s.text }}>
+                  <b>{s.step}</b>
+                  {s.hex.toUpperCase()}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="pal-legend">
+          <span>用途</span>
+          <span>50 浅底</span>
+          <span>100 描边</span>
+          <span>200</span>
+          <span>300</span>
+          <span>400</span>
+          <span>600 图标</span>
+          <span>700 文字</span>
+        </div>
+        <table className="tone-map">
+          <thead>
+            <tr><th>标签语气</th><th>色系</th><th>底色（50）</th><th>文字（700）</th><th>用法</th></tr>
+          </thead>
+          <tbody>
+            {TONE_MAP.map((row) => (
+              <tr key={row.tone}>
+                <td><span className="sw-mini" style={{ background: row.bg }} />{row.tone}</td>
+                <td>{row.hue}</td>
+                <td><code>{row.bg.toUpperCase()}</code></td>
+                <td><code>{row.fg.toUpperCase()}</code></td>
+                <td>{row.use}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Section>
 
       <Section title="标尺（可直接核对数值）" note="以下条块按 token 实际渲染：长度、圆角、高度、描边与阴影都是真实值，不是示意图。">
         <div className="ruler">
