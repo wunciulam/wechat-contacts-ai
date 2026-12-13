@@ -182,6 +182,142 @@ function App() {
         </p>
       </header>
 
+      <Section title="标尺（可直接核对数值）" note="以下条块按 token 实际渲染：长度、圆角、高度、描边与阴影都是真实值，不是示意图。">
+        <div className="ruler">
+          <div className="ruler-row">
+            <div className="ruler-name">--ds-space-1<code>4px</code></div>
+            <div><div className="ruler-bar soft" style={{ width: 4 }} /></div>
+            <div className="ruler-use">图标与文字、标签内间隙</div>
+          </div>
+          <div className="ruler-row">
+            <div className="ruler-name">--ds-space-2<code>6px</code></div>
+            <div><div className="ruler-bar soft" style={{ width: 6 }} /></div>
+            <div className="ruler-use">标签与控件、错误提示与输入框</div>
+          </div>
+          <div className="ruler-row">
+            <div className="ruler-name">--ds-space-3<code>8px</code></div>
+            <div><div className="ruler-bar soft" style={{ width: 8 }} /></div>
+            <div className="ruler-use">控件内图标间距、紧凑分组</div>
+          </div>
+          <div className="ruler-row">
+            <div className="ruler-name">--ds-space-4<code>12px</code></div>
+            <div><div className="ruler-bar" style={{ width: 12 }} /></div>
+            <div className="ruler-use">面板内边距、卡片内边距、按钮左右</div>
+          </div>
+          <div className="ruler-row">
+            <div className="ruler-name">--ds-space-5<code>16px</code></div>
+            <div><div className="ruler-bar" style={{ width: 16 }} /></div>
+            <div className="ruler-use">卡片之间、字段之间、弹窗底部</div>
+          </div>
+          <div className="ruler-row">
+            <div className="ruler-name">--ds-space-6<code>20px</code></div>
+            <div><div className="ruler-bar" style={{ width: 20 }} /></div>
+            <div className="ruler-use">弹窗内容区（上限）、页面主区</div>
+          </div>
+          <div className="ruler-row">
+            <div className="ruler-name">--ds-space-7<code>24px</code></div>
+            <div><div className="ruler-bar" style={{ width: 24 }} /></div>
+            <div className="ruler-use">页面分区间距</div>
+          </div>
+          <div className="ruler-row">
+            <div className="ruler-name">--ds-space-8<code>32px</code></div>
+            <div><div className="ruler-bar" style={{ width: 32 }} /></div>
+            <div className="ruler-use">大区块分隔</div>
+          </div>
+        </div>
+      </Section>
+
+      <Section title="圆角与高度" note="左边是圆角标尺，右边是控件高度标尺。">
+        <div className="ruler-swatches">
+          <div className="ruler-swatch">
+            <div className="box" style={{ borderRadius: 6 }}>6</div>
+            <div className="cap"><b>标签 / 计数</b>6px</div>
+          </div>
+          <div className="ruler-swatch">
+            <div className="box" style={{ borderRadius: 9 }}>9</div>
+            <div className="cap"><b>控件</b>按钮 / 输入 / 下拉</div>
+          </div>
+          <div className="ruler-swatch">
+            <div className="box" style={{ borderRadius: 12 }}>12</div>
+            <div className="cap"><b>内嵌块</b>记录块 / 空状态</div>
+          </div>
+          <div className="ruler-swatch">
+            <div className="box" style={{ borderRadius: 15 }}>15</div>
+            <div className="cap"><b>卡片</b>面板 / KPI</div>
+          </div>
+          <div className="ruler-swatch">
+            <div className="box" style={{ borderRadius: 999 }}>999</div>
+            <div className="cap"><b>胶囊</b>仅小控件</div>
+          </div>
+        </div>
+        <div className="height-bars" style={{ marginTop: 18 }}>
+          <div className="height-bar" style={{ height: 30 }}>30 sm 按钮</div>
+          <div className="height-bar" style={{ height: 36 }}>36 默认按钮</div>
+          <div className="height-bar" style={{ height: 38 }}>38 输入 / 下拉</div>
+          <div className="height-bar" style={{ height: 44 }}>44 手机可点</div>
+        </div>
+      </Section>
+
+      <Section title="描边与阴影" note="描边全部由墨色 #101828 派生，阴影只两档。">
+        <div className="ruler-swatches">
+          <div className="ruler-swatch">
+            <div className="box" style={{ borderColor: "rgba(16,24,40,.09)" }}>.09</div>
+            <div className="cap"><b>卡片 / 面板</b>rgba(16,24,40,.09)</div>
+          </div>
+          <div className="ruler-swatch">
+            <div className="box" style={{ borderColor: "rgba(16,24,40,.07)" }}>.07</div>
+            <div className="cap"><b>内嵌块</b>rgba(16,24,40,.07)</div>
+          </div>
+          <div className="ruler-swatch">
+            <div className="box" style={{ borderColor: "rgba(16,24,40,.06)" }}>.06</div>
+            <div className="cap"><b>行分隔</b>rgba(16,24,40,.06)</div>
+          </div>
+          <div className="ruler-swatch">
+            <div className="box" style={{ borderColor: "rgba(16,24,40,.16)" }}>.16</div>
+            <div className="cap"><b>输入框</b>rgba(16,24,40,.16)</div>
+          </div>
+          <div className="ruler-swatch">
+            <div className="box" style={{ borderColor: "rgba(16,24,40,.22)" }}>.22</div>
+            <div className="cap"><b>勾选框</b>rgba(16,24,40,.22)</div>
+          </div>
+          <div className="ruler-swatch">
+            <div className="box" style={{ boxShadow: "0 1px 2px rgba(16,24,40,.05), 0 10px 24px -18px rgba(16,24,40,.22)" }}>卡片</div>
+            <div className="cap"><b>card</b>1px + 24px 两层</div>
+          </div>
+          <div className="ruler-swatch">
+            <div className="box" style={{ boxShadow: "0 16px 48px rgba(16,24,40,.18)" }}>浮层</div>
+            <div className="cap"><b>popover</b>0 16px 48px</div>
+          </div>
+        </div>
+      </Section>
+
+      <Section title="列表行对齐" note="状态列统一使用 chip：正常中性灰底、逾期珊瑚底，列宽固定、可对齐。">
+        <div className="align-demo">
+          <div className="ruler-row" style={{ gridTemplateColumns: "16px 28px 1fr 92px 24px" }}>
+            <span className="ck" style={{ width: 16, height: 16, border: "1.5px solid rgba(16,24,40,.22)", borderRadius: 5, display: "inline-block" }} />
+            <span className="dsg-av" style={{ color: "var(--ds-berry-600)", background: "var(--ds-berry-100)" }}>李</span>
+            <span style={{ fontSize: 13 }}>发两版方案比较表<span style={{ display: "block", fontSize: 11.5, color: "var(--ds-muted)" }}>周二前发我两版方案比较</span></span>
+            <span className="dsg-chip-red">12-08</span>
+            <MoreHorizontal size={16} color="var(--ds-muted-2)" />
+          </div>
+          <div className="ruler-row" style={{ gridTemplateColumns: "16px 28px 1fr 92px 24px" }}>
+            <span className="ck" style={{ width: 16, height: 16, border: "1.5px solid rgba(16,24,40,.22)", borderRadius: 5, display: "inline-block" }} />
+            <span className="dsg-av" style={{ color: "var(--ds-sky-600)", background: "var(--ds-sky-100)" }}>陈</span>
+            <span style={{ fontSize: 13 }}>整理现有保障资料<span style={{ display: "block", fontSize: 11.5, color: "var(--ds-muted)" }}>孩子有团险，再买会重复吗？</span></span>
+            <span className="dsg-chip">12-10</span>
+            <MoreHorizontal size={16} color="var(--ds-muted-2)" />
+          </div>
+          <div className="ruler-row" style={{ gridTemplateColumns: "16px 28px 1fr 92px 24px" }}>
+            <span className="ck" style={{ width: 16, height: 16, border: "1.5px solid rgba(16,24,40,.22)", borderRadius: 5, display: "inline-block" }} />
+            <span className="dsg-av" style={{ color: "var(--ds-emerald-600)", background: "var(--ds-emerald-100)" }}>赵</span>
+            <span style={{ fontSize: 13 }}>先对比两档教育金方案<span style={{ display: "block", fontSize: 11.5, color: "var(--ds-muted)" }}>月底前给答复</span></span>
+            <span className="dsg-chip">今天</span>
+            <MoreHorizontal size={16} color="var(--ds-muted-2)" />
+          </div>
+        </div>
+        <p className="align-note">状态列宽固定 92px、右对齐、等宽数字；chip 高 22px、圆角 6px、左右 7px 内边距，逾期只是换成珊瑚色，位置不变。</p>
+      </Section>
+
       <Section title="按钮" note="主操作纯黑；次级白底描边；文字与 plain 用于列表动作。">
         <Row label="变体">
           <Button variant="primary">更新线索</Button>

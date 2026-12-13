@@ -57,3 +57,25 @@
 .dsg-ccard{width:240px;background:#fff;border:1px solid var(--ds-edge);border-radius:var(--ds-radius-inner);padding:12px}
 .dsg-ccard-top{display:flex;align-items:center;gap:8px;font-size:12.5px}
 .dsg-ccard p{margin:8px 0 0;font-size:12px;line-height:1.6;color:var(--ds-muted)}
+/* ---------- 标尺可视化 ---------- */
+.ruler{margin-top:10px;border:1px solid var(--ds-edge);border-radius:var(--ds-radius-card);overflow:hidden;background:var(--ds-surface)}
+.ruler-row{display:grid;grid-template-columns:150px 1fr 220px;gap:16px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--ds-edge-soft)}
+.ruler-row:last-child{border-bottom:0}
+.ruler-name{font-size:12px;font-weight:650}
+.ruler-name code{display:block;font-size:10.5px;color:var(--ds-muted);font-weight:400;margin-top:2px}
+.ruler-bar{height:14px;background:var(--ds-indigo-600);border-radius:3px}
+.ruler-bar.soft{background:var(--ds-slate-200)}
+.ruler-use{font-size:11.5px;color:var(--ds-muted)}
+.ruler-swatches{display:flex;gap:14px;flex-wrap:wrap}
+.ruler-swatch{width:132px}
+.ruler-swatch .box{height:56px;border-radius:12px;background:var(--ds-surface);border:1px solid var(--ds-edge);display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:10px;color:var(--ds-muted)}
+.ruler-swatch .cap{margin-top:7px;font-size:11px;color:var(--ds-muted);text-align:center}
+.ruler-swatch .cap b{display:block;color:var(--ds-ink);font-size:11.5px}
+.height-bars{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.height-bar{width:92px;border-radius:8px;background:var(--ds-slate-100);border:1px solid var(--ds-edge);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ds-muted)}
+.state-demo{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+.state-col{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.state-col span{font-size:11px;color:var(--ds-muted)}
+.align-demo{display:flex;flex-direction:column;gap:0;max-width:720px;border:1px solid var(--ds-edge);border-radius:var(--ds-radius-card);overflow:hidden;background:var(--ds-surface)}
+.align-demo .ruler-row{grid-template-columns:16px 28px 1fr 92px 24px;gap:12px}
+.align-note{font-size:11.5px;color:var(--ds-muted);margin-top:10px}

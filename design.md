@@ -5,7 +5,7 @@
 ## 0. 基准与优先级
 
 1. 用户最新明确要求优先，其次本文，其次 Pen 画板与 `设计偏好.md`（在主工作区 `codex/workspace-organization` 分支）。
-2. 可视化基准页：`/style-guide.html`（token 与表面）、`/style-components.html`（组件与规范符合性）。改 token 或控件后必须回看这两页。
+2. 可视化基准页：`/style-guide.html`（token 与表面）、`/style-components.html`（组件、标尺与规范符合性自检）。间距、圆角、高度、描边与阴影的标尺都在组件预览页顶部按真实 token 渲染，可直接核对数值。改 token 或控件后必须回看这两页。
 3. 组件唯一来源 `components/ui`；页面不手写卡片、标签、Tab、勾选或弹窗。
 4. `styles.css` 是旧蓝色体系，不得引入。数值以 `index.css` 与 `components/ui/ui-next.css` 的 token 为准，页面不写死色值。
 5. 标为「标准」的是今后必须遵守的约束，不代表存量页面已全部整改。
