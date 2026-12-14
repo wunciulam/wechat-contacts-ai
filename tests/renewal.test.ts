@@ -314,3 +314,18 @@ test('stored FWD policies are corrected from raw issue/paid dates on load', () =
   assert.equal(fixed.fwd?.effectiveDate, '2025-12-24');
   assert.equal(correctStoredFwdPolicy(fixed).effectiveDate, '2025-12-24');
 });
+
+test('duplicate auto-seeded first installments collapse to one on the effective date', () => {
+  const dup: any = {
+    ...p, company: 'FWD', policyNumber: '86482513', effectiveDate: '2026-02-16', paymentYears: '20年', premium: '1536',
+    payments: [
+      {date: '2025-12-08', amount: '1536', status: '已缴费', source: 'FWD 首期'},
+      {date: '2026-02-16', amount: '1536', status: '已缴费', source: 'FWD 首期'},
+    ],
+    fwd: {key: 'k', effectiveDate: '2026-02-16', nextPayDate: '2027-12-08', expiryDate: '2122-12-08', rawCoverage: {issue_date: '2025-12-08', inforce_date: '2026-02-16', paid_to_date: '2026-12-08'}, rawDetail: null},
+  };
+  const [fixed] = mergePolicies([dup], []);
+  assert.equal(fixed.payments.length, 1);
+  assert.equal(fixed.payments[0].date, '2025-12-08');
+  assert.equal(fixed.effectiveDate, '2025-12-08');
+});

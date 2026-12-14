@@ -231,13 +231,18 @@ export function correctStoredFwdPolicy(policy: ManagedPolicy): ManagedPolicy {
   if (end && end !== policy.paymentEndDate) { nextPolicy.paymentEndDate = end; changed = true; }
   if (effective) {
     const payments = policy.payments || [];
-    const seeded = payments.find(payment => payment.source === 'FWD 首期');
-    if (seeded && seeded.date !== effective) {
-      const targetTaken = payments.some(payment => payment !== seeded && payment.date === effective);
-      nextPolicy.payments = targetTaken
-        ? payments.filter(payment => payment !== seeded)
-        : payments.map(payment => payment === seeded ? {...payment, date: effective, amount: policy.premium || payment.amount} : payment);
-      changed = true;
+    const seeded = payments.filter(payment => payment.source === 'FWD 首期');
+    if (seeded.length) {
+      // A previous correction could leave two auto-seeded first installments (one at the
+      // old signing date and one at the corrected effective date). Keep exactly one, at
+      // the effective date, unless a real payment already occupies that date.
+      const canonical = seeded.find(payment => payment.date === effective) || seeded[0];
+      const targetTaken = payments.some(payment => payment.source !== 'FWD 首期' && payment.date === effective);
+      const fixed = [
+        ...payments.filter(payment => payment.source !== 'FWD 首期'),
+        ...(targetTaken ? [] : [{...canonical, date: effective, amount: policy.premium || canonical.amount}]),
+      ].sort((a, b) => a.date.localeCompare(b.date));
+      if (JSON.stringify(fixed) !== JSON.stringify(payments)) { nextPolicy.payments = fixed; changed = true; }
     }
   }
   if (!changed) return policy;
