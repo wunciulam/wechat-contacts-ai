@@ -277,3 +277,11 @@ test('FWD policies without payment history get the first premium recorded as pai
   assert.equal(seeded.payments.length, 1);
   assert.deepEqual(seeded.payments[0], {date: '2026-02-16', amount: '1536', status: '已缴费', source: 'FWD 首期'});
 });
+
+test('a corrected FWD effective date moves the auto-seeded first installment', () => {
+  const policy: any = {...p, effectiveDate: '2025-12-24', premium: '1536', payments: [{date: '2026-03-27', amount: '1536', status: '已缴费', source: 'FWD 首期'}, {date: '2026-12-24', amount: '1536', status: '未缴费'}], fwd: {key: 'fwd-1'}};
+  const [seeded] = seedFirstFwdPayment([policy]);
+  assert.equal(seeded.payments[0].date, '2025-12-24');
+  assert.equal(seeded.payments[0].source, 'FWD 首期');
+  assert.equal(seeded.payments[1].date, '2026-12-24');
+});

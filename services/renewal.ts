@@ -254,11 +254,22 @@ export function dueItems(policies: ManagedPolicy[], now = today()) {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 // FWD in-force policies have already paid the first premium; show it in the payment
-// history instead of an empty list.
+// history instead of an empty list. If the effective date was corrected on a later
+// import, move the auto-seeded first installment to the corrected date as well.
 export function seedFirstFwdPayment(policies: ManagedPolicy[]): ManagedPolicy[] {
-  return policies.map(policy => policy.fwd && (!policy.payments || !policy.payments.length) && policy.effectiveDate && policy.premium
-    ? {...policy, payments: [{date: policy.effectiveDate, amount: policy.premium, status: "已缴费", source: "FWD 首期"}]}
-    : policy);
+  return policies.map(policy => {
+    if (!policy.fwd || !policy.effectiveDate || !policy.premium) return policy;
+    if (!policy.payments?.length) {
+      return {...policy, payments: [{date: policy.effectiveDate, amount: policy.premium, status: "已缴费", source: "FWD 首期"}]};
+    }
+    const seeded = policy.payments.find(payment => payment.source === "FWD 首期");
+    if (seeded && (seeded.date !== policy.effectiveDate || String(seeded.amount) !== String(policy.premium))) {
+      return {...policy, payments: policy.payments.map(payment => payment === seeded
+        ? {...payment, date: policy.effectiveDate, amount: policy.premium}
+        : payment)};
+    }
+    return policy;
+  });
 }
 
 export function migrate(contacts: Contact[]) {

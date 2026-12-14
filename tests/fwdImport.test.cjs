@@ -223,12 +223,23 @@ test('imported policies are re-attached when projection drops them',()=>{
 });
 
 
+test('bulk merge resolves a sole same-name candidate even when the ID card differs',()=>{
+  const p=payload([record()]);
+  const existing=contact({nickname:'程伟康',remarkName:'程伟康',idCard:'REAL-ID-123',phoneNumber:'13900000000'});
+  const first=planFwdImport([existing],p);
+  assert.equal(first.issues.length,1);
+  const resolved=resolveImportIssues(first,{},false);
+  assert.equal(resolved[first.issues[0].key],'c1');
+  const plan=planFwdImport([existing],p,resolved);
+  assert.equal(plan.issues.length,0);
+  assert.equal(plan.addedPolicies,1);
+});
+
 test('an explicit ownership choice wins over a differing ID card',()=>{
   const p=payload([record()]);
   const existing=contact({nickname:'程伟康',remarkName:'程伟康',idCard:'REAL-ID-123',phoneNumber:'13900000000'});
   const first=planFwdImport([existing],p);
   assert.equal(first.issues.length,1);
-  assert.equal(first.issues[0].auto,false); // ID differs, so not auto-merged
   const selected=planFwdImport([existing],p,{[first.issues[0].key]:'c1'});
   assert.equal(selected.issues.length,0);
   assert.equal(selected.addedPolicies,1);
@@ -243,36 +254,44 @@ test('payment end date is derived from the effective date and payment term',()=>
 });
 
 
-test('coverage effective date and premium due date win over issue date',()=>{
+test('FWD issue_date is the coverage effective date and inforce_date is the signing date',()=>{
   const rich=record();
-  rich.coverage.inforce_date='2026-02-16';
-  rich.coverage.coverage_issue_date='2026-02-16';
-  rich.coverage.risk_inforce_date='2025-12-08';
-  rich.coverage.premium_due_date='2026-12-08';
-  rich.coverage.payment_term='20年';
+  rich.detail=null;
+  rich.coverage.issue_date='2025-12-24';
+  rich.coverage.coverage_issue_date='2025-12-24';
+  rich.coverage.inforce_date='2026-03-27';
+  rich.coverage.paid_to_date='2026-12-24';
+  rich.coverage.next_policy_anniversary_date='2027-12-24';
   rich.coverage.coverage_name={name:{zh_HK:'危疾應援保 - 20年繳款'}};
   const policy=planFwdImport([],payload([rich])).contacts[0].policies[0];
-  assert.equal(policy.effectiveDate,'2025-12-08');
-  assert.equal(policy.nextPayDate,'2026-12-08');
-  assert.equal(policy.paymentEndDate,'2045-12-08');
+  assert.equal(policy.effectiveDate,'2025-12-24');
+  assert.equal(policy.nextPayDate,'2026-12-24');
+  assert.equal(policy.paymentEndDate,'2045-12-24');
 });
-test('detail coverage_effective_date overrides the list issue date',()=>{
+test('detail issue_date and paid_to_date override the list payload',()=>{
   const rich=record();
-  rich.coverage.inforce_date='2026-02-16';
-  rich.detail={info:{currency:'USD',coverage_effective_date:'2025-12-08'}};
+  rich.coverage.issue_date='2026-03-27';
+  rich.coverage.inforce_date='2026-03-27';
+  rich.coverage.paid_to_date='';
+  rich.detail={info:{currency:'USD',issue_date:'2025-12-24',inforce_date:'2026-03-27',paid_to_date:'2026-12-24'}};
   const policy=planFwdImport([],payload([rich])).contacts[0].policies[0];
-  assert.equal(policy.effectiveDate,'2025-12-08');
+  assert.equal(policy.effectiveDate,'2025-12-24');
+  assert.equal(policy.nextPayDate,'2026-12-24');
 });
-test('re-import corrects dates previously mapped from the issue date',()=>{
+test('re-import corrects dates previously mapped from inforce_date',()=>{
   const rich=record();
-  rich.coverage.risk_inforce_date='2025-12-08';
-  rich.coverage.premium_due_date='2026-12-08';
+  rich.detail=null;
+  rich.coverage.issue_date='2025-12-24';
+  rich.coverage.coverage_issue_date='2025-12-24';
+  rich.coverage.inforce_date='2026-03-27';
+  rich.coverage.paid_to_date='2026-12-24';
+  rich.coverage.coverage_name={name:{zh_HK:'危疾應援保 - 20年繳款'}};
   const p=payload([rich]);
   const incoming=planFwdImport([],p).contacts[0].policies[0];
-  const existing=contact({nickname:'程伟康',remarkName:'程伟康',policies:[{...incoming,effectiveDate:'2026-02-16',nextPayDate:'2027-12-08',paymentEndDate:'2046-02-16'}]});
+  const existing=contact({nickname:'程伟康',remarkName:'程伟康',policies:[{...incoming,effectiveDate:'2026-03-27',nextPayDate:'2027-12-24',paymentEndDate:'2046-03-27'}]});
   const plan=planFwdImport([existing],p);
   const merged=plan.contacts[0].policies[0];
-  assert.equal(merged.effectiveDate,'2025-12-08');
-  assert.equal(merged.nextPayDate,'2026-12-08');
-  assert.equal(merged.paymentEndDate,'2030-12-08');
+  assert.equal(merged.effectiveDate,'2025-12-24');
+  assert.equal(merged.nextPayDate,'2026-12-24');
+  assert.equal(merged.paymentEndDate,'2045-12-24');
 });

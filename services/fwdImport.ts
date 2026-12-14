@@ -124,8 +124,8 @@ const CURRENCY_FIELDS = ['currency','coveragecurrency','policycurrency','currenc
 const PAYMENT_TERM_FIELDS = ['paymentterm','paymentterms','paymentperiod','paymentperiods','premiumterm','premiumterms','premiumpaymentterm','paymentyears','numberofpremium','noofpremium','instalmentterm','payterm','繳費年期','缴费年限','交费年限','供款年期','供款期','繳費期','缴费期间','交费期间'] as const;
 const PAYMENT_MODE_FIELDS = ['paymentmode','paymentfrequency','premiumfrequency','premiummode','modeofpayment','繳費方式','缴费方式','交費方式'] as const;
 const PAYMENT_END_FIELDS = ['paymentenddate','premiumenddate','paymenttermdate','premiumtermdate','lastpremiumdate','繳費完結日','繳費終期','繳費至','缴费至','缴费结束日期','缴费完结日'] as const;
-const NEXT_PAY_FIELDS = ['premiumduedate','nextpremiumduedate','premiumdue','nextpremiumdue','premiumduedatecurrent','nextpolicyanniversarydate','nextbillingdate','paiddate','nextpremiumdate','nextduedate','保費到期日','保费到期日','下次繳費日','下次缴费日','應繳日期','应缴日期'] as const;
-const EFFECTIVE_DATE_FIELDS = ['coverageeffectivedate','riskstartdate','policyeffectivedate','coverageinforcedate','riskinforcedate','effective date','保障生效日期','保單生效日期','保单生效日期','生效日期'] as const;
+const NEXT_PAY_FIELDS = ['paidtodate','premiumduedate','nextpremiumduedate','premiumdue','nextpremiumdue','premiumduedatecurrent','nextpolicyanniversarydate','nextbillingdate','paiddate','nextpremiumdate','nextduedate','保費到期日','保费到期日','下次繳費日','下次缴费日','應繳日期','应缴日期'] as const;
+const EFFECTIVE_DATE_FIELDS = ['coverageissuedate','policyissuedate','issuedate','coverageeffectivedate','riskstartdate','policyeffectivedate','coverageinforcedate','riskinforcedate','effective date','保障生效日期','保單生效日期','保单生效日期','生效日期'] as const;
 const APPLICATION_NUMBER_FIELDS = ['applicationnumber','applicationno','application_no','proposalnumber','proposalno','proposal_no','policynumber','policyapplicationnumber','投保單號','投保单号','保單申請編號','保单申请编号'] as const;
 const COVERAGE_PERIOD_FIELDS = ['coverageperiod','insuranceperiod','policytterm','policyterm','coverageterm','insuranceterm','保障年期','保險年期','保障期間','保障期间','保险期间','保险年期','保障期限'] as const;
 const LEVY_FIELDS = ['insurancelevy','insurancelevyamount','levy','levyamount','premiumlevy','premiumlevyamount','currentpremiumlevy','currentpremiumlevyamount','currentlevy','currentlevyamount','currentpremiumlevyfee','ialevey','ia_levy','levyfee','保險徵費','保险征费','徵費','征费','保費徵費','保费征费','當前保費徵費','当前保费征费','當期保費徵費','当期保费征费'] as const;
@@ -574,9 +574,11 @@ function compactCoverage(customer: Json, coverage: Json, capturedAt: string, key
     companyId: text(coverage.company_id),
     currency: currencyCode(coverage.coverage_currency || coverage.currency),
     rawStatus: text(coverage.coverage_status?.id || coverage.policy_status?.id || coverage.status?.id || ''),
-    effectiveDate: dateKey(coverage.coverage_inforce_date || coverage.risk_inforce_date || coverage.coverage_effective_date || coverage.effective_date || coverage.policy_effective_date || coverage.inforce_date || coverage.coverage_issue_date || coverage.issue_date),
+    // In the FWD portal payload issue_date is the coverage effective date and
+    // inforce_date is the policy issue (sign) date, despite the names.
+    effectiveDate: dateKey(coverage.coverage_issue_date || coverage.issue_date || coverage.coverage_inforce_date || coverage.risk_inforce_date || coverage.coverage_effective_date || coverage.effective_date || coverage.policy_effective_date || coverage.inforce_date),
     expiryDate: dateKey(coverage.mat_or_exp_date || coverage.coverage_term_date || coverage.expiry_date),
-    nextPayDate: dateKey(coverage.premium_due_date || coverage.next_premium_due_date || coverage.next_billing_date || coverage.next_policy_anniversary_date || coverage.paid_to_date),
+    nextPayDate: dateKey(coverage.paid_to_date || coverage.premium_due_date || coverage.next_premium_due_date || coverage.next_billing_date || coverage.next_policy_anniversary_date),
     applicant: person(Array.isArray(coverage.policy_owner) ? coverage.policy_owner[0] : coverage.policy_owner || customer),
     insureds: (coverage.policy_insured || coverage.coverage_insured ? [coverage.coverage_insured || coverage.policy_insured?.[0]] : []).map(person),
     beneficiaries: (coverage.beneficiary || []).map(person),
@@ -606,8 +608,10 @@ function fillRawDetail(fwd: FwdPolicyData, detail: Json | null): FwdPolicyData {
   const next = { ...fwd, rawDetail: detail, levy: '' };
   const currency = currencyCode(info.currency || info.coverage_currency || findNested(detail, CURRENCY_FIELDS));
   if (currency) next.currency = currency;
-  const explicitEffective = dateKey(info.coverage_effective_date || info.risk_inforce_date || findNested(detail, EFFECTIVE_DATE_FIELDS));
-  const effectiveDate = explicitEffective || dateKey(info.inforce_date || info.issue_date || findNested(detail, ['inforcedate','issuedate']));
+  // Same inversion as the list payload: issue_date carries 保障生效日期, while
+  // inforce_date carries 保單簽發日期.
+  const explicitEffective = dateKey(info.issue_date || info.coverage_issue_date || findNested(detail, EFFECTIVE_DATE_FIELDS));
+  const effectiveDate = explicitEffective || dateKey(info.inforce_date || findNested(detail, ['inforcedate']));
   if (explicitEffective) next.effectiveDate = explicitEffective;
   else if (effectiveDate && !next.effectiveDate) next.effectiveDate = effectiveDate;
   const expiryDate = dateKey(info.mat_or_exp_date || info.expiry_date || info.coverage_term_date || info.guarantee_end_date || findNested(detail, ['matorexpdate','expirydate','coveragetermdate','coverageenddate','保障到期日','保單到期日']));
@@ -668,7 +672,7 @@ export function normalizeFwd(payload: FwdPayload): { items: IncomingPolicy[]; du
       const years = /^(\d+)年$/.exec(paymentYears);
       if (years && source.effectiveDate) paymentEndDate = addMonthsDate(source.effectiveDate, Number(years[1]) * 12);
     }
-    const nextPayDate = dateKey(findNested(detail, NEXT_PAY_FIELDS) || coverage.premium_due_date || coverage.next_premium_due_date || source.nextPayDate || coverage.next_billing_date || coverage.next_policy_anniversary_date || coverage.paid_to_date || '');
+    const nextPayDate = dateKey(coverage.paid_to_date || findNested(detail, NEXT_PAY_FIELDS) || coverage.premium_due_date || coverage.next_premium_due_date || source.nextPayDate || coverage.next_billing_date || coverage.next_policy_anniversary_date || '');
     const applicationNumber = text(coverage.application_number || coverage.application_no || coverage.proposal_no || coverage.proposal_number || findNested(detail, APPLICATION_NUMBER_FIELDS) || '');
     const levy = source.levy || extractLevy(detail, coverage);
     if (levy) source.levy = levy;
@@ -721,7 +725,9 @@ export function resolveImportIssues(plan: ImportPlan, current: Resolutions, skip
   const next = {...current};
   for (const issue of plan.issues) {
     if (next[issue.key]) continue;
-    if (issue.candidates.length === 1 && issue.allowNew && issue.auto !== false) next[issue.key] = issue.candidates[0].id;
+    // Same rule as an explicit choice: one same-name candidate is merged even when the
+    // stored ID card differs (the FWD customer id is not the ID card number).
+    if (issue.candidates.length === 1 && issue.allowNew) next[issue.key] = issue.candidates[0].id;
     else if (skipRemaining) next[issue.key] = 'skip';
   }
   return next;

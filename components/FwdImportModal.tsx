@@ -64,6 +64,8 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
     setResolutions(resolveImportIssues(plan, resolutions, false));
   };
   const bulkAutoCount = plan?.issues.filter(i => !resolutions[i.key] && i.candidates.length === 1 && i.allowNew).length || 0;
+  const bulkConflictCount = plan?.issues.filter(i => !resolutions[i.key] && !i.allowNew).length || 0;
+  const bulkAmbiguousCount = bulkMergeTargets.length - bulkAutoCount - bulkConflictCount;
   const bulkManualCount = bulkMergeTargets.length - bulkAutoCount;
   const toggle=(key:string)=>setExpanded(prev=>{const next=new Set(prev);next.has(key)?next.delete(key):next.add(key);return next;});
   if(!open)return null;
@@ -117,11 +119,12 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
                 <h3 className="font-semibold">需要核对的客户（{plan.issues.length}）</h3>
                 <p className="mt-1 text-xs leading-relaxed text-gray-500">已选择 {resolvedCount} 位，待选择 {unresolvedCount} 位。不处理则这些客户本次不会导入。</p>
               </div>
-              {bulkMergeTargets.length>0&&<Button disabled={busy} onClick={mergeAllCandidates} variant="secondary">批量合并到已有客户（{bulkMergeTargets.length}）</Button>}
-              {bulkMergeTargets.length>0&&bulkMergeTargets.some(i=>!(i.candidates.length===1&&i.allowNew))&&<p className="text-xs leading-relaxed text-gray-500">{bulkAutoCount>0?`点击后自动合并 ${bulkAutoCount} 位单一同名客户；`:''}{bulkManualCount>0?`${bulkManualCount} 位存在多个候选或保单号冲突，需要逐个选择。`:''}</p>}
+              {bulkMergeTargets.length>0&&<Button disabled={busy||bulkAutoCount===0} onClick={mergeAllCandidates} variant="secondary">批量合并到已有客户（{bulkAutoCount}）</Button>}
+                            {bulkAutoCount>0&&<p className="text-xs leading-relaxed text-gray-500">点击后合并 {bulkAutoCount} 位只有一个同名候选的客户。</p>}
+              {bulkConflictCount+bulkAmbiguousCount>0&&<p className="text-xs leading-relaxed text-amber-700">{bulkAutoCount===0?"这些客户无法自动合并，请逐个选择归属。":"其余 "}{bulkAutoCount>0?`${bulkConflictCount+bulkAmbiguousCount} 位`:null}需逐个处理：{[bulkAmbiguousCount>0?`${bulkAmbiguousCount} 位有多个同名客户`:null,bulkConflictCount>0?`${bulkConflictCount} 位的保单号与已有保单冲突`:null].filter(Boolean).join("，")}。</p>}
             </div>
             {plan.issues.map(issue=><div key={issue.key} className="grid items-start gap-x-6 gap-y-3 border-b border-gray-100 pb-4 sm:grid-cols-2">
-              <div><h4 className="font-medium">{issue.name||'未提供姓名'}</h4><p className="mt-1.5 text-xs leading-relaxed text-gray-500">{issue.reason}</p></div>
+              <div><h4 className="font-medium">{issue.name||'未提供姓名'}</h4><p className="mt-1.5 text-xs leading-relaxed text-gray-500">{issue.reason}</p>{!issue.allowNew&&issue.candidates.length===1?<p className="mt-1 text-xs leading-relaxed text-amber-700">这份保单已记录在「{issue.candidates[0].name}」名下，但保险公司不同。确认后选择合并到该客户，或本次跳过。</p>:issue.candidates.length>1?<p className="mt-1 text-xs leading-relaxed text-gray-500">有 {issue.candidates.length} 位同名客户，请选择其中一位。</p>:null}</div>
               <label className="min-w-0"><span className="sr-only">{issue.name}的归属</span><Select className="" disabled={busy} value={resolutions[issue.key]||''} onValueChange={selectedValue => setResolutions({...resolutions,[issue.key]:selectedValue})}>
                 <option value="">请选择处理方式</option>{issue.candidates.map(c=><option key={c.id} value={c.id}>合并到 {c.name}{phoneTail(c.phone)?`（手机尾号 ${phoneTail(c.phone)}）`:''}</option>)}{issue.allowNew&&<option value="new">建立独立客户</option>}<option value="skip">本次跳过</option>
               </Select></label>
