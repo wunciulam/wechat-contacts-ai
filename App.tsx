@@ -651,10 +651,23 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       };
       const contacts = projectContacts(plan.contacts, renewalData.policies);
       ensureImportedPolicies(contacts, plan.contacts, importedKeys, renewalData.policies);
-      await commitContactImport(snapshot, contacts, renewalData);
-      rememberRenewalSnapshot(renewalData);
-      skipImportSyncRef.current = contacts;
-      setContacts(contacts);
+      await withSaveTimeout(commitContactImport(snapshot, contacts, renewalData), 30000, "写入客户资料超时，请检查网络后重试");
+      const saved = await withSaveTimeout(readContactImportSnapshot(), 20000, "保存后读取云端超时");
+      const missing: string[] = [];
+      for (const contact of plan.contacts) {
+        const savedContact = saved.contacts.find((item) => item.id === contact.id);
+        for (const policy of contact.policies || []) {
+          const key = policy.fwd?.key;
+          if (!key || !importedKeys.has(key)) continue;
+          if (!savedContact || !(savedContact.policies || []).some((item) => item.fwd?.key === key || item.id === policy.id)) {
+            missing.push(`${contact.remarkName || contact.nickname || "客户"} ${policy.policyNumber}`);
+          }
+        }
+      }
+      if (missing.length) throw new Error(`云端校验失败：${missing.slice(0, 3).join("、")} 未保存到客户，请重试。`);
+      rememberRenewalSnapshot(saved.renewalData);
+      skipImportSyncRef.current = saved.contacts;
+      setContacts(saved.contacts);
       setCurrentView("policies");
     } finally {
       importSavingRef.current = false;
@@ -676,6 +689,13 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     return { ...snapshot, localVersion };
   };
 
+  const withSaveTimeout = <T,>(promise: Promise<T>, ms: number, message: string): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => { if (timer) clearTimeout(timer); });
+  };
   const applyFwdImport = async (
     snapshot: ContactImportSnapshot,
     plan: FwdImportPlan,
@@ -686,7 +706,14 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       throw new Error("客户资料已变化，请关闭后重新预览导入。");
     importSavingRef.current = true;
     try {
-      const captureId = await archiveFwdCapture(snapshot, payload);
+      // The raw capture archive is an audit copy, not the import itself. A large or slow
+      // upload must never block saving the customer policies.
+      let captureId = "";
+      try {
+        captureId = await withSaveTimeout(archiveFwdCapture(snapshot, payload), 25000, "原始采集备份上传超时");
+      } catch (error) {
+        console.warn("FWD 原始采集备份未保存，继续写入客户资料", error);
+      }
       const importedKeys = new Set(
         plan.rows
           .filter(
@@ -714,10 +741,23 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       };
       const contacts = projectContacts(plan.contacts, renewalData.policies);
       ensureImportedPolicies(contacts, plan.contacts, importedKeys, renewalData.policies);
-      await commitContactImport(snapshot, contacts, renewalData);
-      rememberRenewalSnapshot(renewalData);
-      skipImportSyncRef.current = contacts;
-      setContacts(contacts);
+      await withSaveTimeout(commitContactImport(snapshot, contacts, renewalData), 30000, "写入客户资料超时，请检查网络后重试");
+      const saved = await withSaveTimeout(readContactImportSnapshot(), 20000, "保存后读取云端超时");
+      const missing: string[] = [];
+      for (const contact of plan.contacts) {
+        const savedContact = saved.contacts.find((item) => item.id === contact.id);
+        for (const policy of contact.policies || []) {
+          const key = policy.fwd?.key;
+          if (!key || !importedKeys.has(key)) continue;
+          if (!savedContact || !(savedContact.policies || []).some((item) => item.fwd?.key === key || item.id === policy.id)) {
+            missing.push(`${contact.remarkName || contact.nickname || "客户"} ${policy.policyNumber}`);
+          }
+        }
+      }
+      if (missing.length) throw new Error(`云端校验失败：${missing.slice(0, 3).join("、")} 未保存到客户，请重试。`);
+      rememberRenewalSnapshot(saved.renewalData);
+      skipImportSyncRef.current = saved.contacts;
+      setContacts(saved.contacts);
       setCurrentView("policies");
     } finally {
       importSavingRef.current = false;
