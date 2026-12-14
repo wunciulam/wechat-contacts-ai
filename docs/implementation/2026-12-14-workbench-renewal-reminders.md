@@ -64,7 +64,7 @@
 ## 未做 / 已知限制
 
 - 没有新增「续期方式」字段或数据库迁移：是否银行卡代扣由银行/卡号有无判断；若某产品实际是银行卡代扣但未登记银行，补上后会切回银行卡话术。FWD 等来源如果没有银行字段，工作台会按短信链接续期提醒。
-- 工作台不记录「已提醒/已联系」，不写入缴费状态；保单管理仍完整展示缴费与到期两类。
+- 已联系/已续费都必须人工点击：已联系写入该期缴费的 contactedAt（到期类写保单级 reminderContacted）并保留提醒；已续费成功后该条移出提醒。不自动替用户确认。
 - 本面板只在「跟进线索」默认视图显示，筛选其他分类时隐藏。
 
 ## 发布证据
@@ -74,3 +74,14 @@
 - 正式资源：`main-CGY-nFfu.js`、`index-q_sk2qDo.js`、`upload-DG8eXpym.js`、`index-BskZ4scB.css` 全部 200；`/__baobao_connection` 返回 `{"service":"baobao",...}`；标题“保宝 - 你的专属保险跟进智能助手”。
 - 正式域名完整回归 73 步通过（含 `workbench renewal reminders and copy`）。
 - 未改数据库、未动真实客户数据。
+
+
+## 迭代：按客户归纳、卡片滚动、已联系/已续费（2026-12-14）
+
+- 同一客户的多份保单归为一组，组头显示客户名和「N 份保单」；组内仍一单一行，不显示产品所属公司。
+- 续费提醒列表限高：桌面约 5 行（480px），手机 52vh；超过时在卡片内部滚动，不再把工作台拉长。
+- 每行新增「标记已联系」「标记已续费」：已联系写 payment.contactedAt 并给到期类写保单级 reminderContacted（无迁移），行内变为「已联系」；已续费复用现有 mark_policy_installment_v1（缴费→已缴费，到期→已续保），成功后该条从提醒中移除。复制提醒仍只生成文案。
+- 持久化：已续费走 RPC，保持续期与客户保单投影一致；已联系用 saveImport 一次写入 renewal_v1 与 contacts（只改状态字段），成功后更新 renewalCache 与 App 客户资料。全量政策基于完整客户列表合并，避免过滤后的工作台丢单。
+- 测试更新：`tests/ui/renewal-reminders.js` 改为 6 份保单、2 个客户组，断言分组、卡片内部滚动、公司不出现、已联系状态与已续费移除；`tests/ui/setup.js` 增加 mark RPC 与 app_data 写入的 fixture 持久化。`npm run check:release` 通过（179 项业务测试、UI 合同 113 文件 0 违规、完整回归 73 步，bundled Chromium）。
+- 截图：`output/release-workbench-renewal-reminders/workbench-renewal-reminders-desktop.png`、`...mobile.png`、`...mobile-rows.png`（发布后更新）。
+- 未改数据库结构、未动真实客户数据。

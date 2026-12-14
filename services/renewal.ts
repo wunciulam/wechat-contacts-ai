@@ -24,6 +24,9 @@ export interface ManagedPolicy extends Policy {
   payments: Payment[];
   expiryDate?: string;
   renewed?: boolean;
+  // Set from the follow-up workbench when the customer has been contacted about
+  // this reminder date. Stored in the existing renewal JSON (no migration).
+  reminderContacted?: { date: string; at: string };
   source?: string;
   importedAt?: string;
   applicationNumber?: string;

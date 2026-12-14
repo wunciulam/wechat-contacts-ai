@@ -1797,6 +1797,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             }
             onManageCategories={() => setIsCategoryManagerOpen(true)}
             contacts={filteredByCustomer}
+            allContacts={contacts}
+            onPolicyContacts={acceptSavedPolicyContacts}
+            beforePolicySave={beforePolicySave}
             onImport={openChatImport}
             onImportAudio={openAudioImport}
             onEdit={(contact) => {

@@ -70,8 +70,14 @@ export default function FollowupWorkspace({
   onOpenAiSettings,
   onOpenMenu,
   mobileTitle,
+  allContacts,
+  onPolicyContacts,
+  beforePolicySave,
 }: {
   contacts: Contact[];
+  allContacts: Contact[];
+  onPolicyContacts: (contacts: Contact[]) => void;
+  beforePolicySave?: () => Promise<unknown>;
   onDeleteTask:DeleteTask;
   onSave: BundleSave;
   onImport: (id?: string) => void;
@@ -619,6 +625,9 @@ export default function FollowupWorkspace({
           {filter === "all" && (
             <RenewalReminderPanel
               contacts={contacts}
+              allContacts={allContacts}
+              onContacts={onPolicyContacts}
+              beforeSave={beforePolicySave}
               onOpenCustomer={(contact) => open(contact)}
             />
           )}

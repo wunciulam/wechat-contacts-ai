@@ -23,9 +23,7 @@ async (page) => {
       premium: "12800",
       paymentBank: "招商银行",
       paymentAccount: "6222 8800 1234 5678",
-      payments: [
-        { date: "2026-12-03", amount: "12800", status: "未缴费" },
-      ],
+      payments: [{ date: "2026-12-03", amount: "12800", status: "未缴费" }],
     }),
     policy({
       id: "due-sms",
@@ -43,6 +41,45 @@ async (page) => {
       paymentFrequency: "期交-年",
       paymentYears: "1年",
       expiryDate: "2026-11-15",
+      payments: [],
+    }),
+    policy({
+      id: "due-card-c2",
+      policyNumber: "DUE-CARD-0004",
+      applicant: "其他客户",
+      insured: "其他客户",
+      applicantId: "c2",
+      insuredId: "c2",
+      productName: "稳享增额终身寿险",
+      premium: "50000",
+      paymentBank: "工商银行",
+      paymentAccount: "6222 0000 8888 1111",
+      payments: [{ date: "2026-12-05", amount: "50000", status: "未缴费" }],
+    }),
+    policy({
+      id: "due-sms-c2",
+      policyNumber: "DUE-SMS-0005",
+      applicant: "其他客户",
+      insured: "其他客户",
+      applicantId: "c2",
+      insuredId: "c2",
+      productName: "康健医疗保险",
+      premium: "4200",
+      payments: [{ date: "2026-12-08", amount: "4200", status: "未缴费" }],
+    }),
+    policy({
+      id: "due-expiry-c2",
+      policyNumber: "DUE-EXPIRY-0006",
+      applicant: "其他客户",
+      insured: "其他客户",
+      applicantId: "c2",
+      insuredId: "c2",
+      productName: "百万医疗续保",
+      premium: "3300",
+      effectiveDate: "2025-11-20",
+      paymentFrequency: "期交-年",
+      paymentYears: "1年",
+      expiryDate: "2026-11-20",
       payments: [],
     }),
   );
@@ -63,7 +100,26 @@ async (page) => {
   await page.getByRole("button", { name: /跟进工作台/ }).click();
   const panel = page.locator(".followup-renewal");
   await panel.waitFor();
-  await panel.getByText("3 份待处理", { exact: true }).waitFor();
+  await panel.getByText("6 份待处理", { exact: true }).waitFor();
+
+  const groups = panel.locator(".followup-renewal-group");
+  assert((await groups.count()) === 2, "应把同一客户的保单归纳为两组");
+  const firstGroup = groups.filter({ hasText: "示例客户" }).first();
+  const secondGroup = groups.filter({ hasText: "其他客户" }).first();
+  await firstGroup.getByText("3 份保单", { exact: true }).waitFor();
+  await secondGroup.getByText("3 份保单", { exact: true }).waitFor();
+  assert(
+    (await panel.locator(".followup-renewal-row").count()) === 6,
+    "六份保单应各占一行",
+  );
+  const scroll = await panel.locator(".followup-renewal-list").evaluate((node) => ({
+    scrollHeight: node.scrollHeight,
+    clientHeight: node.clientHeight,
+  }));
+  assert(
+    scroll.scrollHeight > scroll.clientHeight,
+    `超过5条时列表应在卡片内滚动：${JSON.stringify(scroll)}`,
+  );
 
   const panelText = await panel.innerText();
   assert(panelText.includes("招商银行 尾号 5678"), "银行卡行未显示银行和尾号");
@@ -74,6 +130,7 @@ async (page) => {
     !panelText.includes("6222 8800 1234 5678"),
     "工作台不得显示完整卡号",
   );
+  assert(!panelText.includes("示例人寿"), "不应显示产品所属公司");
   await page.screenshot({
     timeout: 30000,
     animations: "disabled",
@@ -118,6 +175,28 @@ async (page) => {
   assert(expiryMessage.includes("已经到期了"), "到期类文案未说明已到期");
   assert(expiryMessage.includes("续期短信"), "到期类未引导查看续期短信");
 
+  const contactButton = panel.getByRole("button", {
+    name: /标记 示例客户 守护终身重大疾病保险 已联系/,
+  });
+  await contactButton.click();
+  await page.getByText("已记录联系", { exact: true }).waitFor();
+  const contacted = panel.getByRole("button", {
+    name: /示例客户 守护终身重大疾病保险 已记录联系/,
+  });
+  await contacted.waitFor();
+  assert(await contacted.isDisabled(), "已联系按钮应进入已记录状态");
+
+  const paidButton = panel.getByRole("button", {
+    name: /标记 示例客户 安心住院医疗保险 已续费/,
+  });
+  await paidButton.click();
+  await panel.getByText("5 份待处理", { exact: true }).waitFor();
+  await panel.getByText("安心住院医疗保险", { exact: true }).waitFor({
+    state: "hidden",
+  });
+  await page.getByText("已记录续费", { exact: true }).waitFor();
+  await firstGroup.getByText("2 份保单", { exact: true }).waitFor();
+
   await panel
     .getByRole("button", { name: "示例客户", exact: true })
     .first()
@@ -131,8 +210,13 @@ async (page) => {
       document.activeElement.blur();
   });
 
+  while ((await page.getByRole("button", { name: "关闭提示" }).count()) > 0)
+    await page.getByRole("button", { name: "关闭提示" }).first().click();
+  await panel.locator(".followup-renewal-list").evaluate((node) => {
+    node.scrollTop = 0;
+  });
   await page.setViewportSize({ width: 390, height: 844 });
-  await panel.getByText("3 份待处理", { exact: true }).waitFor();
+  await panel.getByText("5 份待处理", { exact: true }).waitFor();
   const mobile = await page.evaluate(() => {
     const heading = document.querySelector(".followup-renewal h3");
     const style = heading ? getComputedStyle(heading) : null;
@@ -154,7 +238,7 @@ async (page) => {
     .locator(".followup-renewal-action .btn")
     .first()
     .boundingBox();
-  assert(buttonBox && buttonBox.height >= 44, "手机端复制按钮不足 44px");
+  assert(buttonBox && buttonBox.height >= 44, "手机端操作按钮不足 44px");
   await page.screenshot({
     timeout: 30000,
     animations: "disabled",
@@ -168,11 +252,15 @@ async (page) => {
   });
   return {
     passed: true,
-    reminders: 3,
+    reminders: 6,
+    groups: 2,
+    scrolled: scroll,
     cardChannel: "招商银行 尾号 5678",
     smsChannel: "短信链接续期",
     expiryDays: 8,
     copied: 3,
+    contacted: true,
+    paidRemoved: true,
     mobileHeading: mobile,
   };
 };

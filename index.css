@@ -1354,19 +1354,21 @@ select.input { padding-right: 32px; }
   .followup-lead>p {font-size:12px;line-height:18px;color:#737373;margin-top:6px;overflow-wrap:anywhere;}
   .followup-lead-action {margin-top:6px;}
   .followup-empty {font-size:12px;color:#737373;padding:20px 0;}
-  .followup-renewal-list {display:flex;flex-direction:column;}
-  .followup-renewal-row {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(150px,.8fr) minmax(170px,.9fr) max-content;gap:16px;align-items:center;padding:12px 0;border-top:1px solid #e5e5e5;}
-  .followup-renewal-customer {display:flex;flex-direction:column;gap:4px;min-width:0;}
-  .followup-renewal-name {display:inline-flex;align-items:center;min-width:0;padding:0;text-align:left;}
+  .followup-renewal-list {display:flex;flex-direction:column;max-height:480px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+  .followup-renewal-group {border-top:1px solid #e5e5e5;padding-top:6px;}
+  .followup-renewal-group:first-child {border-top:0;padding-top:0;}
+  .followup-renewal-group-head {display:flex;align-items:center;gap:8px;padding:8px 0 4px;}
+  .followup-renewal-group-head .followup-renewal-name {padding:0;text-align:left;}
   .followup-renewal-name strong {font-size:16px;line-height:22px;font-weight:600;color:#171717;overflow-wrap:anywhere;}
-  .followup-renewal-product {font-size:14px;line-height:20px;color:#171717;overflow-wrap:anywhere;}
-  .followup-renewal-customer small {font-size:12px;line-height:16px;color:#737373;}
+  .followup-renewal-group-head>span {font-size:12px;line-height:16px;color:#737373;white-space:nowrap;}
+  .followup-renewal-row {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(140px,.75fr) minmax(160px,.85fr) max-content;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #f5f5f5;}
+  .followup-renewal-product {font-size:14px;line-height:20px;color:#171717;overflow-wrap:anywhere;min-width:0;}
   .followup-renewal-due {display:flex;flex-direction:column;gap:4px;min-width:0;}
   .followup-renewal-due>small,.followup-renewal-pay>small {font-size:12px;line-height:16px;color:#737373;}
   .followup-renewal-pay {display:flex;flex-direction:column;gap:4px;min-width:0;text-align:right;}
   .followup-renewal-pay strong {font-size:14px;line-height:20px;font-weight:500;color:#171717;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
   .followup-renewal-channel {font-size:12px;line-height:16px;color:#737373;overflow-wrap:anywhere;}
-  .followup-renewal-action {display:flex;justify-content:flex-end;}
+  .followup-renewal-action {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;}
   .followup-renewal-error {display:flex;align-items:center;gap:12px;}
   .followup-success {display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border:1px solid #e5e5e5;border-radius:6px;font-size:12px;}
   .followup-success>span {flex:1;}
@@ -2415,17 +2417,20 @@ select.input { padding-right: 32px; }
 /* 续费提醒：手机改为「主信息 + 右侧操作」的逐条卡片，日期与金额换行显示。 */
 @layer components {
   @media (max-width: 767px) {
+    .followup-renewal-list {max-height:52vh;}
+    .followup-renewal-group-head {padding-top:10px;}
     .followup-renewal-row {
-      grid-template-columns: minmax(0, 1fr) max-content;
+      grid-template-columns: minmax(0, 1fr);
       grid-template-areas:
-        "main action"
-        "due action"
-        "pay action";
-      gap: 8px 12px;
+        "main"
+        "due"
+        "pay"
+        "action";
+      gap: 6px;
       align-items: start;
-      padding: 12px 0;
+      padding: 10px 0;
     }
-    .followup-renewal-customer {grid-area: main;}
+    .followup-renewal-product {grid-area: main;}
     .followup-renewal-due {
       grid-area: due;
       flex-direction: row;
@@ -2441,7 +2446,8 @@ select.input { padding-right: 32px; }
       gap: 8px;
       text-align: left;
     }
-    .followup-renewal-action {grid-area: action;align-self: center;}
+    .followup-renewal-action {grid-area: action;margin-top:2px;}
+    .followup-renewal-action .btn {flex:1;min-width:0;}
     .followup-renewal-sms {color:#404040;}
   }
 }
