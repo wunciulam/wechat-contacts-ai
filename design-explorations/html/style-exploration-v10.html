@@ -1,0 +1,220 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>保宝 · 方案 D 扩展色板</title><style>*{box-sizing:border-box}
+html,body{margin:0;background:#eef1f5;color:#101828;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1460px;margin:0 auto;padding:60px 42px 100px}
+.head h1{margin:0;font-size:30px;letter-spacing:-.025em;font-weight:700}
+.head p{margin:14px 0 0;font-size:14px;line-height:1.8;color:#5a6170;max-width:86ch}
+.head .meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;font-size:12px;color:#6a7280}
+.frames{display:flex;gap:36px;align-items:flex-start;margin-top:34px;flex-wrap:wrap}
+.frame{overflow:hidden;color:var(--ink);background:var(--canvas);font-size:13px;line-height:1.55}
+.frame.desk{width:1304px;height:880px;border-radius:18px;zoom:.66;flex:none;border:1px solid #dce0e7;box-shadow:0 30px 70px -45px #10182855}
+.frame.mob{width:390px;height:844px;flex:none;border-radius:44px;background:#12151a;border:1px solid #34383f;box-shadow:0 30px 70px -45px #10182866;padding:0}
+.frame.mob .screen{width:100%;height:100%;border-radius:43px;overflow:hidden;background:var(--canvas);display:flex;flex-direction:column}
+.app{display:grid;grid-template-columns:240px 1fr;height:100%}
+/* glass rail */
+.rail{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.52));backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-right:1px solid rgba(255,255,255,.7);display:flex;flex-direction:column;padding:22px 14px 16px;box-shadow:inset -1px 0 0 rgba(16,24,40,.04)}
+.rail::before{content:"";position:absolute;inset:-30% -40%;background:radial-gradient(220px 220px at 18% 8%,#C7D2FE 0%,transparent 68%),radial-gradient(240px 240px at 92% 34%,#A5F3FC 0%,transparent 70%),radial-gradient(260px 260px at 22% 92%,#FBCFE8 0%,transparent 70%);filter:blur(30px);opacity:.85;pointer-events:none}
+.rail>*{position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 22px}
+.mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#111318;color:#fff;box-shadow:0 8px 18px -10px rgba(17,19,24,.7)}
+.mark svg{width:20px;height:20px}
+.brand b{font-size:14.5px;display:block;letter-spacing:-.01em}
+.brand i{display:block;font-style:normal;font-size:10.5px;color:#667085;margin-top:2px}
+.primary{display:flex;align-items:center;justify-content:center;gap:7px;height:40px;border:0;border-radius:10px;background:#111318;color:#fff;font-size:13px;font-weight:600;cursor:default;margin-bottom:22px;font-family:inherit;box-shadow:0 10px 22px -14px rgba(17,19,24,.9)}
+.primary svg{width:15px;height:15px}
+.rail nav{display:flex;flex-direction:column;gap:2px}
+.nl{font-size:10.5px;color:#7A8499;letter-spacing:.08em;margin:0 0 6px 10px}
+.rail nav a{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:9px;color:#5A6577;text-decoration:none;font-size:13px}
+.rail nav a svg{width:17px;height:17px}
+.rail nav a.on{background:rgba(255,255,255,.9);color:#101828;font-weight:650;box-shadow:0 6px 16px -12px rgba(16,24,40,.55),inset 0 0 0 1px rgba(255,255,255,.9)}
+.rail nav a em{margin-left:auto;font-style:normal;font-size:11px;color:#7A8499;font-variant-numeric:tabular-nums}
+.rail nav a.on em{color:#111318}
+.rail-foot{margin-top:auto;display:flex;align-items:center;gap:7px;font-size:11px;color:#7A8499;padding:0 10px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{height:58px;flex:none;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 26px;gap:16px}
+.tabs{display:flex;gap:2px}
+.tabs button{height:58px;padding:0 15px;border:0;background:none;font-family:inherit;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;cursor:default}
+.tabs button.on{color:var(--ink);font-weight:650;border-color:#111318}
+.acts{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ghost{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-family:inherit;font-size:12.5px;cursor:default}
+.ghost svg{width:15px;height:15px}
+.solid{height:32px;padding:0 14px;border:0;border-radius:8px;background:#111318;color:#fff;font-family:inherit;font-size:12.5px;font-weight:600;cursor:default}
+.content{padding:22px 26px 20px;display:flex;flex-direction:column;gap:16px;flex:1;overflow:hidden}
+/* per-card tinted KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;flex:none}
+.kpi{background:var(--tint);border:1px solid var(--tintLine);border-radius:15px;padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 12px 26px -20px rgba(16,24,40,.35)}
+.kpi-top{display:flex;align-items:center;gap:9px}
+.kpi-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.85);color:var(--c);box-shadow:0 2px 6px -2px rgba(16,24,40,.12)}
+.kpi-ic svg{width:17px;height:17px}
+.kpi-label{font-size:12px;color:var(--label);font-weight:500}
+.kpi-value{font-size:30px;font-weight:730;letter-spacing:-.035em;line-height:1.1;margin-top:10px;font-variant-numeric:tabular-nums;color:#101828}
+.kpi-value span{font-size:11.5px;font-weight:500;color:var(--label);margin-left:4px;letter-spacing:0}
+.kpi-hint{margin-top:5px;font-size:11px;color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 1px 2px rgba(16,24,40,.04);overflow:hidden}
+.ph{display:flex;align-items:center;gap:9px;padding:13px 18px;border-bottom:1px solid var(--line2);background:#FBFCFE}
+.ph h3{margin:0;font-size:13.5px;font-weight:650}
+.ph .count{margin-left:auto;font-size:11px;color:#667085;background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.task{display:grid;grid-template-columns:16px 34px 84px 1fr 62px 24px;gap:12px;align-items:center;padding:11px 18px;border-bottom:1px solid var(--line2)}
+.task:last-child{border-bottom:0}
+.ck{width:16px;height:16px;border:1.5px solid #C6CCD8;border-radius:5px}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.task b{font-size:13px;font-weight:600}
+.tm{min-width:0}
+.tt{font-size:13px}
+.ts{font-size:11.5px;color:#667085;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{justify-self:end;font-size:11px;color:#667085;font-variant-numeric:tabular-nums}
+.chip.red{color:#E11D48;background:#FFF1F2;border-radius:6px;padding:2px 7px;font-weight:600}
+.more{justify-self:end;color:#98A2B3;width:22px;height:22px;display:grid;place-items:center;border-radius:6px}
+.more svg{width:16px;height:16px}
+.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:1;min-height:0}
+.lane{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 1px 2px rgba(16,24,40,.04);display:flex;flex-direction:column;min-height:0}
+.lane>header{display:flex;align-items:center;gap:8px;padding:13px 15px;border-bottom:1px solid var(--line2)}
+.lane h4{margin:0;font-size:13px;font-weight:650}
+.lane>header em{margin-left:auto;font-style:normal;font-size:11.5px;color:#667085;font-variant-numeric:tabular-nums}
+.lead{margin:13px 14px;border:1px solid var(--line2);border-radius:12px;padding:12px;background:#FBFCFE}
+.lead .who{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-top:9px}
+.lead p{margin:8px 0 0;font-size:12px;line-height:1.6;color:#667085}
+.ln-btn{width:100%;margin-top:10px;height:30px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #111318;border-radius:8px;background:transparent;color:#111318;font-family:inherit;font-size:12px;font-weight:600;cursor:default}
+.ln-btn svg{width:14px;height:14px}
+/* mobile */
+.statusbar{height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 7px;font-size:11.5px;font-weight:600;color:#101828}
+.statusbar .bars{font-size:9px;letter-spacing:.06em;opacity:.75}
+.appbar{display:flex;align-items:center;gap:4px;padding:4px 14px 10px}
+.appbar h2{margin:0 0 0 6px;font-size:20px;letter-spacing:-.02em;font-weight:700;flex:1}
+.appbar .mark{width:26px;height:26px;border-radius:8px;background:#111318;color:#fff;display:grid;place-items:center}
+.appbar .mark svg{width:16px;height:16px}
+.icbtn{width:32px;height:32px;border:0;background:none;color:#101828;display:grid;place-items:center;border-radius:9px;cursor:default}
+.icbtn svg{width:19px;height:19px}
+.mseg{display:flex;padding:0 14px;border-bottom:1px solid var(--line)}
+.mseg button{flex:1;height:38px;border:0;background:none;font-family:inherit;font-size:13px;color:#667085;border-bottom:2px solid transparent;cursor:default}
+.mseg button.on{color:#101828;font-weight:650;border-color:#111318}
+.mscroll{flex:1;overflow:hidden;padding:14px 14px 12px;display:flex;flex-direction:column;gap:12px}
+.mkpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+.mkpi{background:var(--tint);border:1px solid var(--tintLine);border-radius:14px;padding:11px 12px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.mkpi .kpi-ic{width:26px;height:26px;border-radius:8px}
+.mkpi .kpi-ic svg{width:14px;height:14px}
+.mkpi .l{font-size:10.5px;color:var(--label);margin-top:7px}
+.mkpi .v{font-size:22px;font-weight:730;letter-spacing:-.03em;margin-top:1px;font-variant-numeric:tabular-nums;color:#101828}
+.mkpi .v span{font-size:10px;font-weight:500;color:var(--label);margin-left:3px}
+.mtask{display:flex;gap:9px;padding:11px 14px;border-bottom:1px solid var(--line2);align-items:center}
+.mtask:last-child{border-bottom:0}
+.mtask .av{width:26px;height:26px;font-size:11px}
+.mtm{flex:1;min-width:0}
+.mtt{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.mtt b{font-weight:650}
+.mtt time{margin-left:auto;font-size:10.5px;color:#667085;font-variant-numeric:tabular-nums}
+.mtt time.over{color:#E11D48;font-weight:600}
+.mts{font-size:11.5px;color:#667085;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mlead{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.04);padding:13px}
+.mlead .who{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}
+.mlead .pill{margin-left:auto;font-size:10px;font-weight:600;color:#059669;background:#ECFDF5;border-radius:6px;padding:2px 7px}
+.mlead p{margin:8px 0 0;font-size:12px;line-height:1.6;color:#667085}
+.mlead .ln-btn{width:100%;margin-top:10px;height:32px}
+.tabbar{flex:none;height:64px;background:rgba(255,255,255,.86);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border-top:1px solid rgba(255,255,255,.8);box-shadow:0 -8px 24px -20px rgba(16,24,40,.4);display:flex;align-items:center;justify-content:space-around;padding:0 8px 10px}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#7A8499;text-decoration:none}
+.tabbar a svg{width:20px;height:20px}
+.tabbar a.on{color:#101828;font-weight:650}
+.tabbar .fab{width:44px;height:44px;border-radius:50%;border:0;background:#111318;color:#fff;display:grid;place-items:center;margin-top:-16px;cursor:default;box-shadow:0 10px 20px -8px rgba(17,19,24,.9)}
+.tabbar .fab svg{width:20px;height:20px}
+/* palette spec */
+.palette-sec{margin-bottom:8px}
+.palette-sec h3{margin:0 0 14px;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.tokens{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.token{background:#fff;border:1px solid #E4E8F0;border-radius:12px;padding:10px;display:flex;gap:10px;align-items:center}
+.token i{width:34px;height:34px;border-radius:9px;border:1px solid #00000012;flex:none}
+.token .tn{font-size:12.5px;font-weight:650}
+.token .th{font-size:11px;color:#667085;font-variant-numeric:tabular-nums;margin-top:1px}
+.token .tu{font-size:10.5px;color:#98A2B3;margin-top:3px;line-height:1.4}
+/* board */
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;flex:1;min-height:0}
+.col{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 1px 2px rgba(16,24,40,.04);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.col-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line2)}
+.col-h .dot{width:8px;height:8px}
+.col-h h4{margin:0;font-size:13px;font-weight:650}
+.col-h em{font-style:normal;font-size:11px;color:#667085;background:#F5F7FB;border-radius:6px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.col-h .tools{margin-left:auto;display:flex;gap:2px;color:#98A2B3}
+.col-h .tools svg{width:15px;height:15px}
+.ccards{padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+.ccard{border:1px solid var(--line2);border-radius:12px;padding:11px 12px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+.cc-top{display:flex;align-items:center;gap:8px}
+.cc-name{font-size:13px;font-weight:650}
+.cc-meta{margin-left:auto;font-size:10.5px;color:#98A2B3;font-variant-numeric:tabular-nums}
+.cc-rec{margin-top:9px;font-size:12px;line-height:1.6;color:#475467;background:#FBFCFE;border:1px solid var(--line2);border-radius:8px;padding:8px 9px}
+.cc-foot{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:10.5px;color:#98A2B3}
+.cc-foot svg{width:12px;height:12px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#98A2B3;font-size:11.5px;padding:26px 12px;text-align:center}
+.empty i{width:34px;height:34px;border-radius:10px;background:#F5F7FB;display:grid;place-items:center;color:#C6CCD8}
+.empty i svg{width:16px;height:16px}
+/* mobile board */
+.mboard{display:flex;gap:12px;overflow:hidden;flex:1;min-height:0;padding:0 14px 10px}
+.mcol{width:300px;flex:none;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.04);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.mcol .ccards{padding:10px}
+.mcol .ccard{padding:10px}
+.mcol .cc-rec{font-size:11.5px}
+/* spec table */
+.spec{background:#fff;border:1px solid #E4E8F0;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.spec table{width:100%;border-collapse:collapse;font-size:12.5px}
+.spec th,.spec td{text-align:left;padding:11px 14px;border-bottom:1px solid #EFF2F8;vertical-align:top}
+.spec th{background:#FBFCFE;font-size:11.5px;color:#667085;font-weight:600;letter-spacing:.02em}
+.spec tr:last-child td{border-bottom:0}
+.spec td b{font-weight:650}
+.spec code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#475467;background:#F5F7FB;border-radius:4px;padding:1px 5px}
+/* component board */
+.comp{background:#fff;border:1px solid #E4E8F0;border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04);display:flex;flex-direction:column;gap:16px}
+.comp-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.comp-label{width:92px;flex:none;font-size:11.5px;color:#667085}
+.btn-primary{border:0;background:#111318;color:#fff;height:36px;padding:0 15px;border-radius:9px;font-size:13px;font-weight:600;font-family:inherit}
+.btn-ghost{border:1px solid #E4E8F0;background:#fff;color:#101828;height:36px;padding:0 14px;border-radius:9px;font-size:13px;font-family:inherit}
+.btn-text{border:0;background:none;color:#101828;font-size:13px;font-weight:600;font-family:inherit;padding:0 4px}
+.field{height:36px;border:1px solid #D6DCE8;border-radius:9px;background:#fff;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#98A2B3;min-width:200px}
+.field:focus-within{outline:2px solid #111318;outline-offset:1px}
+.chkbox{width:16px;height:16px;border:1.5px solid #C6CCD8;border-radius:5px;display:inline-block}
+.tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font-size:11px;font-weight:600}
+.tag.neutral{background:#F5F7FB;color:#475467;border:1px solid #E4E8F0}
+.tag.indigo{background:#EEF2FF;color:#4338CA}
+.tag.rose{background:#FFF1F2;color:#BE123C}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600}
+/* ramps */
+.ramps{background:#fff;border:1px solid #E4E8F0;border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04);display:flex;flex-direction:column;gap:14px}
+.ramp{display:grid;grid-template-columns:104px repeat(7,1fr);gap:8px;align-items:center}
+.ramp-name{font-size:12px;font-weight:650}
+.ramp-name small{display:block;font-weight:400;color:#98A2B3;font-size:10.5px;margin-top:2px}
+.chip7{border-radius:8px;height:44px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-size:9.5px;font-variant-numeric:tabular-nums;border:1px solid #0000000f}
+.ramp-legend{display:grid;grid-template-columns:104px repeat(7,1fr);gap:8px;font-size:10px;color:#98A2B3;text-align:center}
+.ramp-legend span:first-child{text-align:left}
+/* tinted category card */
+.ccard{background:var(--cc50);border:1px solid var(--cc100)}
+.ccard .cc-name{color:#101828}
+.ccard .cc-meta{color:var(--cc600)}
+.ccard .cc-rec{background:#fff;border:1px solid var(--cc100);color:#344054}
+.ccard .cc-foot{color:var(--cc600)}
+.col-h .count-chip{font-style:normal;font-size:11px;color:var(--cc700);background:var(--cc50);border-radius:6px;padding:1px 7px;font-variant-numeric:tabular-nums}
+/* mini board for palette comparison */
+.set{background:#fff;border:1px solid #E4E8F0;border-radius:18px;padding:22px;box-shadow:0 1px 2px rgba(16,24,40,.04);margin-top:34px}
+.set-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.set-h h2{margin:0;font-size:20px;letter-spacing:-.015em}
+.set-h .tag{font-size:11.5px;color:#5f6673;border:1px solid #E4E8F0;border-radius:999px;padding:3px 10px}
+.set-note{margin:10px 0 0;font-size:13px;line-height:1.7;color:#5a6170;max-width:88ch}
+.set-ramps{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.set-ramp{display:grid;grid-template-columns:96px repeat(7,1fr);gap:6px;align-items:center}
+.set-ramp .rn{font-size:11.5px;font-weight:600}
+.set-ramp .rn small{display:block;font-size:10px;color:#98A2B3;font-weight:400;margin-top:1px}
+.set-ramp .c7{height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:9px;border:1px solid #0000000f;font-variant-numeric:tabular-nums}
+.set-legend{display:grid;grid-template-columns:96px repeat(7,1fr);gap:6px;font-size:9.5px;color:#98A2B3;text-align:center}
+.set-legend span:first-child{text-align:left}
+.mini{margin-top:18px;background:#F5F7FB;border:1px solid #E4E8F0;border-radius:14px;padding:14px}
+.mini-board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mini-col{background:#fff;border:1px solid #E4E8F0;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:190px}
+.mini-ch{display:flex;align-items:center;gap:6px;padding:9px 11px;border-bottom:1px solid #EFF2F8}
+.mini-ch .dot{width:7px;height:7px}
+.mini-ch h4{margin:0;font-size:11.5px;font-weight:650}
+.mini-ch em{font-style:normal;margin-left:auto;font-size:10px;color:#667085;background:#F5F7FB;border-radius:5px;padding:0 6px;font-variant-numeric:tabular-nums}
+.mini-body{padding:9px;display:flex;flex-direction:column;gap:8px}
+.mini-card{background:var(--cc50);border:1px solid var(--cc100);border-radius:9px;padding:9px}
+.mini-top{display:flex;align-items:center;gap:6px}
+.mini-av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:600;background:#fff;color:var(--cc600)}
+.mini-name{font-size:11.5px;font-weight:650;color:#101828}
+.mini-date{margin-left:auto;font-size:9.5px;color:var(--cc600)}
+.mini-rec{margin-top:6px;font-size:10.5px;line-height:1.5;color:#475467;background:#fff;border:1px solid var(--cc100);border-radius:6px;padding:6px 7px}
+.mini-empty{flex:1;display:grid;place-items:center;color:#98A2B3;font-size:10.5px}
+</style></head><body><div class="wrap"><header class="head"><h1>方案 D · 扩展色板</h1><p>在莓果粉方案上把颜色补到 8 支：莓果粉、珊瑚、天青、深青、翡翠、苔绿、靛蓝、石墨。每支仍是 7 阶（50–700），用途固定：50 卡片底、100 描边、600 图标/日期、700 强调文字。客户分类面板扩到 5 个分类，每个分类整组换色。</p><div class="meta"><span>8 支色 × 7 阶</span><span>桌面 1304×880</span><span>手机 390×844</span><span>2026-12-11</span></div></header><section style="margin-top:36px"><h2 style="margin:0 0 16px;font-size:19px;letter-spacing:-.01em">完整色板 · 8 支 × 7 阶</h2><div class="ramps" style="padding:18px"><div class="set-ramp"><div class="rn">莓果粉<small>重点跟进</small></div><div class="c7" style="background:#FDF2F8;color:#475467">#FDF2F8</div><div class="c7" style="background:#FCE7F3;color:#475467">#FCE7F3</div><div class="c7" style="background:#FBCFE8;color:#475467">#FBCFE8</div><div class="c7" style="background:#F9A8D4;color:#475467">#F9A8D4</div><div class="c7" style="background:#F472B6;color:#FFFFFF">#F472B6</div><div class="c7" style="background:#DB2777;color:#FFFFFF">#DB2777</div><div class="c7" style="background:#BE185D;color:#FFFFFF">#BE185D</div></div><div class="set-ramp"><div class="rn">珊瑚<small>高优先</small></div><div class="c7" style="background:#FFF1F2;color:#475467">#FFF1F2</div><div class="c7" style="background:#FFE4E6;color:#475467">#FFE4E6</div><div class="c7" style="background:#FECDD3;color:#475467">#FECDD3</div><div class="c7" style="background:#FDA4AF;color:#475467">#FDA4AF</div><div class="c7" style="background:#FB7185;color:#FFFFFF">#FB7185</div><div class="c7" style="background:#E11D48;color:#FFFFFF">#E11D48</div><div class="c7" style="background:#BE123C;color:#FFFFFF">#BE123C</div></div><div class="set-ramp"><div class="rn">天青<small>待激活</small></div><div class="c7" style="background:#F0F9FF;color:#475467">#F0F9FF</div><div class="c7" style="background:#E0F2FE;color:#475467">#E0F2FE</div><div class="c7" style="background:#BAE6FD;color:#475467">#BAE6FD</div><div class="c7" style="background:#7DD3FC;color:#475467">#7DD3FC</div><div class="c7" style="background:#38BDF8;color:#FFFFFF">#38BDF8</div><div class="c7" style="background:#0284C7;color:#FFFFFF">#0284C7</div><div class="c7" style="background:#0369A1;color:#FFFFFF">#0369A1</div></div><div class="set-ramp"><div class="rn">深青<small>已沟通</small></div><div class="c7" style="background:#F0FDFA;color:#475467">#F0FDFA</div><div class="c7" style="background:#CCFBF1;color:#475467">#CCFBF1</div><div class="c7" style="background:#99F6E4;color:#475467">#99F6E4</div><div class="c7" style="background:#5EEAD4;color:#475467">#5EEAD4</div><div class="c7" style="background:#2DD4BF;color:#FFFFFF">#2DD4BF</div><div class="c7" style="background:#0D9488;color:#FFFFFF">#0D9488</div><div class="c7" style="background:#0F766E;color:#FFFFFF">#0F766E</div></div><div class="set-ramp"><div class="rn">翡翠<small>已剪辑</small></div><div class="c7" style="background:#ECFDF5;color:#475467">#ECFDF5</div><div class="c7" style="background:#D1FAE5;color:#475467">#D1FAE5</div><div class="c7" style="background:#A7F3D0;color:#475467">#A7F3D0</div><div class="c7" style="background:#6EE7B7;color:#475467">#6EE7B7</div><div class="c7" style="background:#34D399;color:#FFFFFF">#34D399</div><div class="c7" style="background:#059669;color:#FFFFFF">#059669</div><div class="c7" style="background:#047857;color:#FFFFFF">#047857</div></div><div class="set-ramp"><div class="rn">苔绿<small>待补资料</small></div><div class="c7" style="background:#F7FEE7;color:#475467">#F7FEE7</div><div class="c7" style="background:#ECFCCB;color:#475467">#ECFCCB</div><div class="c7" style="background:#D9F99D;color:#475467">#D9F99D</div><div class="c7" style="background:#BEF264;color:#475467">#BEF264</div><div class="c7" style="background:#A3E635;color:#FFFFFF">#A3E635</div><div class="c7" style="background:#65A30D;color:#FFFFFF">#65A30D</div><div class="c7" style="background:#4D7C0F;color:#FFFFFF">#4D7C0F</div></div><div class="set-ramp"><div class="rn">靛蓝<small>长期未联系</small></div><div class="c7" style="background:#EEF2FF;color:#475467">#EEF2FF</div><div class="c7" style="background:#E0E7FF;color:#475467">#E0E7FF</div><div class="c7" style="background:#C7D2FE;color:#475467">#C7D2FE</div><div class="c7" style="background:#A5B4FC;color:#475467">#A5B4FC</div><div class="c7" style="background:#818CF8;color:#FFFFFF">#818CF8</div><div class="c7" style="background:#4F46E5;color:#FFFFFF">#4F46E5</div><div class="c7" style="background:#4338CA;color:#FFFFFF">#4338CA</div></div><div class="set-ramp"><div class="rn">石墨<small>未分类</small></div><div class="c7" style="background:#F8FAFC;color:#475467">#F8FAFC</div><div class="c7" style="background:#F1F5F9;color:#475467">#F1F5F9</div><div class="c7" style="background:#E2E8F0;color:#475467">#E2E8F0</div><div class="c7" style="background:#CBD5E1;color:#475467">#CBD5E1</div><div class="c7" style="background:#94A3B8;color:#FFFFFF">#94A3B8</div><div class="c7" style="background:#475467;color:#FFFFFF">#475467</div><div class="c7" style="background:#334155;color:#FFFFFF">#334155</div></div><div class="set-legend"><span></span><span>50</span><span>100</span><span>200</span><span>300</span><span>400</span><span>600</span><span>700</span></div></div></section><section style="margin-top:26px"><h2 style="margin:0 0 16px;font-size:19px;letter-spacing:-.01em">色板在组件上的用法</h2><div class="comp" style="padding:16px"><div class="comp-row"><span class="comp-label">分类标签</span><span class="tag" style="background:#FCE7F3;color:#BE185D">重点跟进</span><span class="tag" style="background:#FFE4E6;color:#BE123C">高优先</span><span class="tag" style="background:#E0F2FE;color:#0369A1">待激活</span><span class="tag" style="background:#CCFBF1;color:#0F766E">已沟通</span><span class="tag" style="background:#D1FAE5;color:#047857">已剪辑</span><span class="tag" style="background:#ECFCCB;color:#4D7C0F">待补资料</span><span class="tag" style="background:#E0E7FF;color:#4338CA">长期未联系</span><span class="tag" style="background:#F1F5F9;color:#334155">未分类</span></div><div class="comp-row"><span class="comp-label">头像色</span><span class="av" style="background:#FCE7F3;color:#BE185D">重</span><span class="av" style="background:#FFE4E6;color:#BE123C">高</span><span class="av" style="background:#E0F2FE;color:#0369A1">待</span><span class="av" style="background:#CCFBF1;color:#0F766E">已</span><span class="av" style="background:#D1FAE5;color:#047857">已</span><span class="av" style="background:#ECFCCB;color:#4D7C0F">待</span><span class="av" style="background:#E0E7FF;color:#4338CA">长</span><span class="av" style="background:#F1F5F9;color:#334155">未</span></div></div></section><section style="margin-top:44px"><h2 style="margin:0 0 18px;font-size:19px;letter-spacing:-.01em">客户分类面板 · 5 个分类各一色系</h2><div class="frames" style="--canvas:#F5F7FB;--surface:#FFFFFF;--line:#E4E8F0;--line2:#EFF2F8;--ink:#101828;--muted:#667085"><div class="frame desk"><div class="app"><aside class="rail"><div class="brand"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8"/><circle cx="9" cy="10" r=".4" fill="currentColor"/><circle cx="15" cy="10" r=".4" fill="currentColor"/></svg></span><div><b>保宝</b><i>保险跟进助手</i></div></div><button class="primary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>添加 / 导入</span></button><nav><p class="nl">工作区</p><a><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg> 工作台</a><a><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 20c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/></svg> 全部联系人<em>4</em></a><a class="on"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h5.5L11 21l8-10.5H13.5z"/></svg> 跟进工作台<em>4</em></a><a><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg> 保单管理<em>0</em></a></nav><div class="rail-foot"><span class="dot" style="background:#059669"></span>本地预览</div></aside><main class="main"><div class="topbar"><nav class="tabs"><button class="">跟进线索</button><button class="on">客户分类</button><button class="">提醒规则</button></nav><div class="acts"><button class="ghost"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3l2 2.5h7A2.5 2.5 0 0 1 20.5 10v7a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 17z"/></svg> 管理分类</button><button class="ghost"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.4 9.4 0 0 1-3.9-.9L3 20l1-4.6A8.5 8.5 0 0 1 21 11.5z"/></svg> 导入聊天</button><button class="solid">更新线索</button></div></div><div class="content"><div class="board" style="grid-template-columns:repeat(5,minmax(0,1fr))"><section class="col" style="--cc50:#FDF2F8;--cc100:#FCE7F3;--cc600:#DB2777;--cc700:#BE185D"><div class="col-h" style="--cc50:#FDF2F8;--cc100:#FCE7F3;--cc600:#DB2777;--cc700:#BE185D"><span class="dot" style="background:#DB2777"></span><h4>重点跟进</h4><em class="count-chip" style="--cc50:#FDF2F8;--cc100:#FCE7F3;--cc600:#DB2777;--cc700:#BE185D">2</em><span class="tools"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg></span></div><div class="ccards"><article class="ccard" style="--cc50:#FDF2F8;--cc100:#FCE7F3;--cc600:#DB2777;--cc700:#BE185D"><div class="cc-top"><span class="av" style="color:#DB2777;background:#fff">陈</span><span class="cc-name">陈女士</span><span class="cc-meta">12-05</span></div><div class="cc-rec">核对团险保障表，回复重复与缺口。孩子有团险，再买会重复吗？</div><div class="cc-foot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 查看依据</div></article><article class="ccard" style="--cc50:#FDF2F8;--cc100:#FCE7F3;--cc600:#DB2777;--cc700:#BE185D"><div class="cc-top"><span class="av" style="color:#DB2777;background:#fff">李</span><span class="cc-name">李先生</span><span class="cc-meta">12-05</span></div><div class="cc-rec">周二前发我两版方案比较，先确认预算再定方案。</div><div class="cc-foot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 查看依据</div></article></div></section><section class="col" style="--cc50:#FFF1F2;--cc100:#FFE4E6;--cc600:#E11D48;--cc700:#BE123C"><div class="col-h" style="--cc50:#FFF1F2;--cc100:#FFE4E6;--cc600:#E11D48;--cc700:#BE123C"><span class="dot" style="background:#F43F5E"></span><h4>高优先</h4><em class="count-chip" style="--cc50:#FFF1F2;--cc100:#FFE4E6;--cc600:#E11D48;--cc700:#BE123C">1</em><span class="tools"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg></span></div><div class="ccards"><article class="ccard" style="--cc50:#FFF1F2;--cc100:#FFE4E6;--cc600:#E11D48;--cc700:#BE123C"><div class="cc-top"><span class="av" style="color:#E11D48;background:#fff">王</span><span class="cc-name">王女士</span><span class="cc-meta">12-04</span></div><div class="cc-rec">月底前必须给出方案，先约电话确认预算。</div><div class="cc-foot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 查看依据</div></article></div></section><section class="col" style="--cc50:#F0F9FF;--cc100:#E0F2FE;--cc600:#0284C7;--cc700:#0369A1"><div class="col-h" style="--cc50:#F0F9FF;--cc100:#E0F2FE;--cc600:#0284C7;--cc700:#0369A1"><span class="dot" style="background:#0284C7"></span><h4>待激活</h4><em class="count-chip" style="--cc50:#F0F9FF;--cc100:#E0F2FE;--cc600:#0284C7;--cc700:#0369A1">1</em><span class="tools"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg></span></div><div class="ccards"><article class="ccard" style="--cc50:#F0F9FF;--cc100:#E0F2FE;--cc600:#0284C7;--cc700:#0369A1"><div class="cc-top"><span class="av" style="color:#0284C7;background:#fff">赵</span><span class="cc-name">赵先生</span><span class="cc-meta">11-28</span></div><div class="cc-rec">先对比两档教育金方案，月底前给答复。</div><div class="cc-foot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 查看依据</div></article></div></section><section class="col" style="--cc50:#ECFDF5;--cc100:#D1FAE5;--cc600:#059669;--cc700:#047857"><div class="col-h" style="--cc50:#ECFDF5;--cc100:#D1FAE5;--cc600:#059669;--cc700:#047857"><span class="dot" style="background:#059669"></span><h4>已剪辑</h4><em class="count-chip" style="--cc50:#ECFDF5;--cc100:#D1FAE5;--cc600:#059669;--cc700:#047857">1</em><span class="tools"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg></span></div><div class="ccards"><article class="ccard" style="--cc50:#ECFDF5;--cc100:#D1FAE5;--cc600:#059669;--cc700:#047857"><div class="cc-top"><span class="av" style="color:#059669;background:#fff">孙</span><span class="cc-name">孙先生</span><span class="cc-meta">11-20</span></div><div class="cc-rec">沟通录音已整理，待补充保额测算。</div><div class="cc-foot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 查看依据</div></article></div></section><section class="col" style="--cc50:#F8FAFC;--cc100:#F1F5F9;--cc600:#475467;--cc700:#334155"><div class="col-h" style="--cc50:#F8FAFC;--cc100:#F1F5F9;--cc600:#475467;--cc700:#334155"><span class="dot" style="background:#475467"></span><h4>未分类</h4><em class="count-chip" style="--cc50:#F8FAFC;--cc100:#F1F5F9;--cc600:#475467;--cc700:#334155">1</em><span class="tools"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg></span></div><div class="ccards"><article class="ccard" style="--cc50:#F8FAFC;--cc100:#F1F5F9;--cc600:#475467;--cc700:#334155"><div class="cc-top"><span class="av" style="color:#475467;background:#fff">周</span><span class="cc-name">周女士</span><span class="cc-meta">11-12</span></div><div class="cc-rec">朋友介绍，尚未确认具体需求。</div><div class="cc-foot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 查看依据</div></article></div></section></div></div></main></div></div><div class="frame mob"><div class="screen"><div class="statusbar"><span>9:41</span><span class="bars">●●●&nbsp;&nbsp;▂▄▆</span></div><div class="appbar"><span class="mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8"/><circle cx="9" cy="10" r=".4" fill="currentColor"/><circle cx="15" cy="10" r=".4" fill="currentColor"/></svg></span><h2>客户分类</h2><button class="icbtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/></svg></button><button class="icbtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button></div><div class="mseg"><button>跟进线索</button><button class="on">客户分类</button><button>提醒规则</button></div><div class="mboard"><section class="mcol" style="--cc50:#FDF2F8;--cc100:#FCE7F3;--cc600:#DB2777;--cc700:#BE185D"><div class="col-h" style="--cc50:#FDF2F8;--cc100:#FCE7F3;--cc600:#DB2777;--cc700:#BE185D"><span class="dot" style="background:#DB2777"></span><h4>重点跟进</h4><em class="count-chip" style="--cc50:#FDF2F8;--cc100:#FCE7F3;--cc600:#DB2777;--cc700:#BE185D">2</em><span class="tools"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg></span></div><div class="ccards"><article class="ccard" style="--cc50:#FDF2F8;--cc100:#FCE7F3;--cc600:#DB2777;--cc700:#BE185D"><div class="cc-top"><span class="av" style="color:#DB2777;background:#fff">陈</span><span class="cc-name">陈女士</span><span class="cc-meta">12-05</span></div><div class="cc-rec">核对团险保障表，回复重复与缺口。孩子有团险，再买会重复吗？</div><div class="cc-foot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 查看依据</div></article><article class="ccard" style="--cc50:#FDF2F8;--cc100:#FCE7F3;--cc600:#DB2777;--cc700:#BE185D"><div class="cc-top"><span class="av" style="color:#DB2777;background:#fff">李</span><span class="cc-name">李先生</span><span class="cc-meta">12-05</span></div><div class="cc-rec">周二前发我两版方案比较，先确认预算再定方案。</div><div class="cc-foot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 查看依据</div></article></div></section><section class="mcol" style="--cc50:#FFF1F2;--cc100:#FFE4E6;--cc600:#E11D48;--cc700:#BE123C"><div class="col-h" style="--cc50:#FFF1F2;--cc100:#FFE4E6;--cc600:#E11D48;--cc700:#BE123C"><span class="dot" style="background:#F43F5E"></span><h4>高优先</h4><em class="count-chip" style="--cc50:#FFF1F2;--cc100:#FFE4E6;--cc600:#E11D48;--cc700:#BE123C">1</em><span class="tools"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg></span></div><div class="ccards"><article class="ccard" style="--cc50:#FFF1F2;--cc100:#FFE4E6;--cc600:#E11D48;--cc700:#BE123C"><div class="cc-top"><span class="av" style="color:#E11D48;background:#fff">王</span><span class="cc-name">王女士</span><span class="cc-meta">12-04</span></div><div class="cc-rec">月底前必须给出方案，先约电话确认预算。</div><div class="cc-foot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 查看依据</div></article></div></section></div><nav class="tabbar"><a><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 20c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/></svg><span>联系人</span></a><a class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h5.5L11 21l8-10.5H13.5z"/></svg><span>工作台</span></a><button class="fab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><a><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>保单</span></a><a><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.3 3.1-6 7-6s7 2.7 7 6"/></svg><span>我的</span></a></nav></div></div></div></section></div></body></html>
