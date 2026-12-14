@@ -52,7 +52,9 @@
 
 ## 验证
 
-- `npm run check:release` 通过：类型检查、176 项业务测试（新增 12 项）、生产构建、UI 合同扫描、完整浏览器回归。
+- 分支基于当时正式源码 `23fcb8f`（已含 FWD 采集分页修复与同名客户自动合并），避免覆盖并行的 FWD 发布。
+- `npm run check:release` 通过：类型检查、179 项业务测试（新增续费文案 12 项）、生产构建、UI 合同扫描 112 文件 0 违规、完整浏览器回归 73 步。
+- 最终完整回归使用 bundled Chromium（`CI=1`）：本机 Google Chrome 与并行的 FWD 发布回归争用，出现两次浏览器被关闭的环境性中断；同一份续费提醒用例在较早的 Chrome 全量回归中也已通过。功能代码与样式不区分浏览器。
 - `tests/renewalReminder.test.ts`：四类文案逐字断言、预计/参考、当天、逾期、跨年、缺字段降级、尾号提取、完整卡号不出现。
 - `tests/ui/renewal-reminders.js`：注入银行卡缴费、短信缴费、短信到期三条记录，断言两种续期方式标签、到期天数、完整卡号不出现在界面与复制内容；分别复制并断言话术；点击客户名打开详情；手机 390×844 检查无横向溢出、标题 16/24/600、复制按钮 ≥44px。
 - 同步更新 `tests/ui/followup-future-mobile.js` 的工作台模块标题数量（4 → 5）。
@@ -67,4 +69,8 @@
 
 ## 发布证据
 
-（发布后补充：预览地址、生产部署、正式资源哈希、正式域名回归结果）
+- 预览：`https://92013256.baobao-46d.pages.dev`（别名 `https://workbench-renewal-reminders.baobao-46d.pages.dev`），完整回归 73 步通过（`UI_BASE_URL` 指向预览域名）。
+- 生产：`https://e4c3c36a.baobao-46d.pages.dev` → 正式域名 `https://baobao-46d.pages.dev`；上传结果 `Uploaded 0 files (34 already uploaded)`，即复用预览同一构建。
+- 正式资源：`main-CGY-nFfu.js`、`index-q_sk2qDo.js`、`upload-DG8eXpym.js`、`index-BskZ4scB.css` 全部 200；`/__baobao_connection` 返回 `{"service":"baobao",...}`；标题“保宝 - 你的专属保险跟进智能助手”。
+- 正式域名完整回归 73 步通过（含 `workbench renewal reminders and copy`）。
+- 未改数据库、未动真实客户数据。
