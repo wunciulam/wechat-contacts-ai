@@ -1,0 +1,75 @@
+/* ============================================================
+   换肤覆盖层（预览用）：只覆盖现有类，不改结构
+   全部值来自 --ds-* token；确认后并入 ui-system.css
+   ============================================================ */
+:root{
+  --ds-canvas:#F5F7FB;--ds-surface:#FFFFFF;--ds-inner:#FBFCFE;
+  --ds-ink:#101828;--ds-ink-2:#344054;--ds-muted:#667085;--ds-muted-2:#98A2B3;
+  --ds-edge:rgba(16,24,40,.09);--ds-edge-soft:rgba(16,24,40,.06);--ds-edge-inner:rgba(16,24,40,.07);
+  --ds-edge-strong:rgba(16,24,40,.16);
+  --ds-shadow:0 1px 2px rgba(16,24,40,.05),0 10px 24px -18px rgba(16,24,40,.22);
+  --ds-blue-50:#EDF6FF;--ds-blue-100:#DBE9FF;--ds-blue-600:#0A84FF;--ds-blue-700:#0668CC;
+  --ds-berry-50:#FDF2F8;--ds-berry-700:#BE185D;
+  --ds-coral-50:#FFF1F2;--ds-coral-700:#BE123C;
+  --ds-emerald-50:#ECFDF5;--ds-emerald-700:#047857;
+  --ds-sky-50:#F0F9FF;--ds-sky-700:#0369A1;
+  --ds-slate-100:#F1F5F9;--ds-slate-200:#E2E8F0;--ds-slate-300:#CBD5E1;--ds-slate-400:#94A3B8;--ds-slate-600:#475467;
+}
+
+/* 画布 */
+body{background:var(--ds-canvas)}
+
+/* 按钮：主黑 / 次白 / 圆角 8 / hover 只变色 */
+.btn{border-radius:8px;min-height:36px;padding:0 15px;border:1px solid transparent;transition:background-color 150ms ease,border-color 150ms ease,color 150ms ease}
+.btn-sm{border-radius:7px;min-height:30px;padding:0 12px}
+.btn-primary{background:#111318;color:#fff;border-color:#111318}
+.btn-primary:hover{background:#2B2F38;border-color:#2B2F38}
+.btn-primary:active{background:#000;border-color:#000}
+.btn-secondary{background:#fff;color:var(--ds-ink-2);border-color:var(--ds-edge);box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.btn-secondary:hover{background:var(--ds-inner);border-color:var(--ds-slate-400)}
+.btn-secondary:active{background:var(--ds-slate-100)}
+.btn-ghost{color:var(--ds-muted)}
+.btn-ghost:hover{background:var(--ds-slate-100);color:var(--ds-ink)}
+.icon-btn{border-radius:8px;color:var(--ds-muted)}
+.icon-btn:hover{background:var(--ds-slate-100);color:var(--ds-ink)}
+
+/* 输入 */
+.input{background:#fff;border:1px solid var(--ds-edge-strong);border-radius:8px;min-height:38px;color:var(--ds-ink);transition:border-color 150ms ease,box-shadow 150ms ease}
+.input::placeholder{color:var(--ds-muted-2)}
+.input:focus{border-color:#111318;box-shadow:0 0 0 3px rgba(16,24,40,.08);outline:none}
+.ui-checkbox{accent-color:#111318}
+
+/* 标签 */
+.ui-tag{height:22px;border-radius:6px;font-size:11.5px;font-weight:600;--ui-tag-padding-inline:8px}
+.ui-tag-neutral{background:var(--ds-slate-100);color:var(--ds-slate-600)}
+.ui-tag-blue{background:var(--ds-blue-50);color:var(--ds-blue-700)}
+.ui-tag-green{background:var(--ds-emerald-50);color:var(--ds-emerald-700)}
+.ui-tag-amber{background:var(--ds-sky-50);color:var(--ds-sky-700)}
+.ui-tag-violet{background:var(--ds-berry-50);color:var(--ds-berry-700)}
+.ui-tag-rose{background:var(--ds-coral-50);color:var(--ds-coral-700)}
+.ui-tag-inverse{background:#111318;color:#fff}
+
+/* 面板 / 卡片：16px 圆角 + 墨色描边 + 卡片阴影 */
+.surface-card,.contact-card,.policy-contact-card,.section-mini{border-radius:16px;border-color:var(--ds-edge);box-shadow:var(--ds-shadow)}
+.surface-inset,.contact-progress{border-radius:12px;border:1px solid var(--ds-edge-inner);background:var(--ds-inner)}
+
+/* 分段 / Tab */
+.ui-segmented{background:var(--ds-slate-100);border-radius:10px;padding:4px;gap:2px}
+.ui-segmented-item{border-radius:7px;color:var(--ds-muted)}
+.ui-segmented-item[aria-selected="true"],.ui-segmented-item[aria-pressed="true"]{background:#fff;color:var(--ds-ink);box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.ui-tabs-item{font-size:14px}
+.ui-tabs-item[aria-selected="true"]::after{background:#111318}
+
+/* 弹窗 */
+.workspace-dialog{border-radius:16px;border-color:var(--ds-edge)}
+.followup-detail-dialog{border-radius:16px}
+
+/* 时间轴（跟进记录） */
+.followup-history-row{grid-template-columns:52px 12px minmax(0,1fr);column-gap:0;align-items:start}
+.followup-history-row::before{left:calc(52px + 6px - .5px);background:var(--ds-slate-200)}
+.followup-history-row>time{font-size:11.5px;color:var(--ds-muted);text-align:right;padding-top:2px;font-variant-numeric:tabular-nums}
+.followup-history-mark{width:12px;height:12px;margin-top:4px}
+.followup-history-mark:after{left:2.5px;top:2.5px;width:7px;height:7px;background:var(--ds-slate-300);border:2px solid #fff;box-sizing:border-box;box-shadow:0 0 0 1px var(--ds-slate-300)}
+.followup-history-row[data-latest=true] .followup-history-mark:after{background:#111318;border-color:#fff;box-shadow:0 0 0 1px #111318}
+.followup-history-row .followup-history-copy p{color:var(--ds-ink-2)}
+.followup-history-channel .ui-tag{height:20px;font-size:11px;background:var(--ds-slate-100);color:var(--ds-slate-600)}
