@@ -58,7 +58,7 @@
 - `tests/renewalReminder.test.ts`：四类文案逐字断言、预计/参考、当天、逾期、跨年、缺字段降级、尾号提取、完整卡号不出现。
 - `tests/ui/renewal-reminders.js`：注入银行卡缴费、短信缴费、短信到期三条记录，断言两种续期方式标签、到期天数、完整卡号不出现在界面与复制内容；分别复制并断言话术；点击客户名打开详情；手机 390×844 检查无横向溢出、标题 16/24/600、复制按钮 ≥44px。
 - 同步更新 `tests/ui/followup-future-mobile.js` 的工作台模块标题数量（4 → 5）。
-- 截图：`output/ui-regression/workbench-renewal-reminders-desktop.png`、`workbench-renewal-reminders-mobile.png`、`workbench-renewal-reminders-mobile-rows.png`；本地预览 `output/mock-data-preview/02-workbench.png`。
+- 截图已复制到主工作区 `output/release-workbench-renewal-reminders/`：`workbench-renewal-reminders-desktop.png`、`workbench-renewal-reminders-mobile.png`、`workbench-renewal-reminders-mobile-rows.png`；生产与预览回归结果分别为 `prod-results.json`、`preview-results.json`。
 - 视觉走查：桌面 1304×880 与手机 390×844；核对银行卡行、短信行、到期行、已复制状态、长产品名和三条滚动。
 
 ## 未做 / 已知限制
