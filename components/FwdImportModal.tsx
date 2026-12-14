@@ -49,7 +49,15 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
   },[open,initialPayload]);
   const result=useMemo(()=>{
     if(!payload||!snapshot)return {plan:null,error:''};
-    try{return {plan:planFwdImport(snapshot.contacts,payload,resolutions,mode),error:''};}catch(e){return {plan:null,error:'文件包含无法识别的字段，请重新采集并导出。'};}
+    try{
+      // Auto-merge every customer that has exactly one same-name candidate. The preview
+      // then reflects the actual import (new/updated counts) without extra clicks.
+      const initial=planFwdImport(snapshot.contacts,payload,resolutions,mode);
+      const auto=resolveImportIssues(initial,resolutions,false);
+      const same=Object.keys(auto).length===Object.keys(resolutions).length;
+      const plan=same?initial:planFwdImport(snapshot.contacts,payload,auto,mode);
+      return {plan,error:''};
+    }catch(e){return {plan:null,error:'文件包含无法识别的字段，请重新采集并导出。'};}
   },[payload,snapshot,resolutions,mode]);
   const plan=result.plan;
   const rows=plan?.rows.filter(r=>!query||`${r.name} ${r.number} ${r.product} ${r.contact}`.toLowerCase().includes(query.toLowerCase()))||[];
@@ -102,13 +110,17 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
           </dl>
           <Field className="w-56 max-w-full sm:max-w-md" label={<>已有保单处理方式</>}>
             <Select id="fwd-mode" className="" disabled={busy} value={mode} onValueChange={selectedValue => setMode(selectedValue as MergeMode)}>
-              <option value="fill">保留人工修改，更新采集字段</option><option value="source">用 FWD 数据更新保单字段</option>
+              <option value="fill">保留已有资料，只补空缺字段</option><option value="source">用 FWD 资料覆盖已有字段</option>
             </Select>
+            <p className="mt-2 text-xs leading-relaxed text-gray-500">{mode==='fill'?'已有保单保留你填过的内容，只补 FWD 有、系统里空着的字段；新保单照常新增。':'已有保单的字段改为 FWD 本次采集值；新保单照常新增。'}</p>
           </Field>
           <details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer text-gray-600">合并规则</summary><p className="mt-3 text-xs leading-relaxed text-gray-500">客户按投保人归属，姓名繁体与系统简体匹配去重；保留微信备注、标签和跟进记录。同号续保按生效日期区分。新增保单缺少的字段用 FWD 字段补充。</p></details>
           {plan.issues.length>0&&<section className="space-y-4 border-t border-gray-100 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-semibold">需要核对的客户（{plan.issues.length}）</h3>
+              <div>
+                <h3 className="font-semibold">需要核对的客户（{plan.issues.length}）</h3>
+                <p className="mt-1 text-xs leading-relaxed text-gray-500">选择已有联系人或建立独立客户；不处理则这些客户本次不会导入。</p>
+              </div>
               {bulkMergeTargets.length>0&&<Button disabled={busy} onClick={mergeAllCandidates} variant="secondary">全部合并到已有客户（{bulkMergeTargets.length}）</Button>}
             </div>
             {plan.issues.map(issue=><div key={issue.key} className="grid items-start gap-x-6 gap-y-3 border-b border-gray-100 pb-4 sm:grid-cols-2">
@@ -123,10 +135,10 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
             <div className="mt-4 hidden rounded-lg border border-gray-200 sm:block">
               <table className="w-full text-left">
                 <thead className="table-header sticky top-0"><tr>{['','投保人','保单','处理结果','归属客户'].map((h,i)=><th key={i} className="px-4 py-3 font-medium whitespace-nowrap">{h||''}</th>)}</tr></thead>
-                <tbody>{rows.map(r=>{const p=r.policy;const isOpen=expanded.has(r.key);return <React.Fragment key={r.key}><tr className="table-row"><td className="table-cell px-2"><IconButton aria-expanded={isOpen} aria-label={isOpen?'收起':'展开'} className="rounded p-1 text-gray-500 hover:bg-gray-100" onClick={()=>toggle(r.key)}>{isOpen?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</IconButton></td><td className="table-cell whitespace-nowrap">{r.name}</td><td className="table-cell min-w-48"><span>{r.product}</span><small className="mt-1 block text-xs text-gray-500 whitespace-nowrap">{r.number}</small></td><td className="table-cell whitespace-nowrap">{r.action}</td><td className="table-cell whitespace-nowrap">{r.contact||'—'}</td></tr>{isOpen&&<tr className="table-row bg-gray-50"><td colSpan={5} className="table-cell p-4"><PolicyDetails policy={p}/></td></tr>}</React.Fragment>;})}</tbody>
+                <tbody>{rows.map(r=>{const p=r.policy;const isOpen=expanded.has(r.key);return <React.Fragment key={r.key}><tr className="table-row"><td className="table-cell px-2"><IconButton aria-expanded={isOpen} aria-label={isOpen?'收起':'展开'} className="rounded p-1 text-gray-500 hover:bg-gray-100" onClick={()=>toggle(r.key)}>{isOpen?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</IconButton></td><td className="table-cell whitespace-nowrap">{r.name}</td><td className="table-cell min-w-48"><span>{r.product}</span><small className="mt-1 block text-xs text-gray-500 whitespace-nowrap">{r.number}</small></td><td className="table-cell min-w-40"><span className="whitespace-nowrap">{r.action}</span>{r.reason?<small className="mt-1 block text-xs text-gray-500">{r.reason}</small>:null}</td><td className="table-cell whitespace-nowrap">{r.contact||'—'}</td></tr>{isOpen&&<tr className="table-row bg-gray-50"><td colSpan={5} className="table-cell p-4"><PolicyDetails policy={p}/></td></tr>}</React.Fragment>;})}</tbody>
               </table>
             </div>
-            <div className="mt-4 space-y-3 sm:hidden">{rows.map(r=>{const p=r.policy,isOpen=expanded.has(r.key);return <article key={r.key} className="rounded-xl border border-gray-200"><Button variant="plain" className="flex min-h-11 w-full items-start gap-3 px-4 py-3 text-left" aria-expanded={isOpen} aria-label={(isOpen?'收起':'展开')+' '+r.number} onClick={()=>toggle(r.key)}>{isOpen?<ChevronDown size={18} className="mt-0.5 shrink-0"/>:<ChevronRight size={18} className="mt-0.5 shrink-0"/>}<span className="min-w-0"><strong className="block break-words">{r.product}</strong><span className="mt-1 block text-xs text-gray-500">{r.name}</span><small className="mt-0.5 block break-words text-xs text-gray-500">{r.number}</small><span className="mt-1 block text-xs text-gray-600">{r.action}{r.contact?' · '+r.contact:''}</span></span></Button>{isOpen&&<div className="border-t border-gray-100 p-4"><PolicyDetails policy={p}/></div>}</article>;})}</div>
+            <div className="mt-4 space-y-3 sm:hidden">{rows.map(r=>{const p=r.policy,isOpen=expanded.has(r.key);return <article key={r.key} className="rounded-xl border border-gray-200"><Button variant="plain" className="flex min-h-11 w-full items-start gap-3 px-4 py-3 text-left" aria-expanded={isOpen} aria-label={(isOpen?'收起':'展开')+' '+r.number} onClick={()=>toggle(r.key)}>{isOpen?<ChevronDown size={18} className="mt-0.5 shrink-0"/>:<ChevronRight size={18} className="mt-0.5 shrink-0"/>}<span className="min-w-0"><strong className="block break-words">{r.product}</strong><span className="mt-1 block text-xs text-gray-500">{r.name}</span><small className="mt-0.5 block break-words text-xs text-gray-500">{r.number}</small><span className="mt-1 block text-xs text-gray-600">{r.action}{r.contact?' · '+r.contact:''}</span>{r.reason?<span className="mt-0.5 block text-xs text-amber-700">{r.reason}</span>:null}</span></Button>{isOpen&&<div className="border-t border-gray-100 p-4"><PolicyDetails policy={p}/></div>}</article>;})}</div>
           </details>
           {plan.fieldConflicts>0&&<details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer">已有字段差异（{plan.fieldConflicts}）</summary><div className="mt-4 hidden max-h-80 overflow-auto rounded-lg border border-gray-200 sm:block"><table className="w-full text-left"><thead className="table-header sticky top-0"><tr>{['保单号','字段','当前值','FWD 本次值'].map(h=><th key={h} className="px-4 py-3 font-medium whitespace-nowrap">{h}</th>)}</tr></thead><tbody>{plan.conflicts.map((c,i)=><tr key={i} className="table-row"><td className="table-cell whitespace-nowrap">{c.number}</td><td className="table-cell whitespace-nowrap">{labels[c.field]||c.field}</td><td className="table-cell min-w-32">{c.existing}</td><td className="table-cell min-w-32">{c.incoming}</td></tr>)}</tbody></table></div><div className="mt-4 space-y-3 sm:hidden">{plan.conflicts.map((c,i)=><article key={i} className="rounded-xl border border-gray-200 p-4"><strong className="block">{c.number}</strong><dl className="mt-3 grid grid-cols-2 gap-3"><div><dt className="text-xs text-gray-500">{labels[c.field]||c.field} · 当前值</dt><dd className="mt-1 break-words">{c.existing}</dd></div><div><dt className="text-xs text-gray-500">FWD 本次值</dt><dd className="mt-1 break-words">{c.incoming}</dd></div></dl></article>)}</div></details>}
           {(plan.unchangedPolicies>0||!plan.issues.length&&plan.skippedPolicies>0)&&<p className="text-xs text-gray-500">{[plan.unchangedPolicies>0?`${plan.unchangedPolicies} 份无变化`:null,!plan.issues.length&&plan.skippedPolicies>0?`${plan.skippedPolicies} 份本次跳过`:null].filter(Boolean).join('，')}。</p>}
@@ -136,10 +148,10 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
     </div>
     <WorkspaceDialogFooter>
       {done ? <Button className="" onClick={onClose} variant="primary">查看客户保单</Button> : <>
-        {unresolvedCount>0&&!done&&<p className="mr-auto text-xs leading-relaxed text-amber-700">还有 {unresolvedCount} 位客户未选择归属</p>}
+        {unresolvedCount>0&&!done&&<p className="mr-auto text-xs leading-relaxed text-amber-700">还有 {unresolvedCount} 位客户未选择归属；跳过则这些客户本次不导入、保单不保存。</p>}
         <Button className="" disabled={busy} onClick={onClose} variant="secondary">取消</Button>
         {payload&&<><Button className="" disabled={busy} onClick={()=>input.current?.click()} variant="secondary">更换文件</Button>
-          {unresolvedCount>0&&<Button className="" disabled={busy} onClick={applySkippingUnresolved} variant="secondary">跳过剩余并导入</Button>}
+          {unresolvedCount>0&&<Button className="" disabled={busy} onClick={applySkippingUnresolved} variant="secondary">跳过未选客户并导入（{unresolvedCount}）</Button>}
           <Button className="" disabled={busy||!plan||unresolved||!plan.addedPolicies&&!plan.updatedPolicies&&!plan.updatedContacts} onClick={apply} variant="primary" validate>{busy?'正在保存…':'确认合并导入'}</Button></>}
       </>}
     </WorkspaceDialogFooter>

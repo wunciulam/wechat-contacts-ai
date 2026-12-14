@@ -16,7 +16,7 @@ export interface ImportPlan {
   contacts: Contact[]; addedContacts: number; updatedContacts: number; addedPolicies: number; updatedPolicies: number;
   unchangedPolicies: number; skippedPolicies: number; filteredPolicies: number; duplicateRows: number; fieldConflicts: number;
   conflicts: { number:string; field:string; existing:string; incoming:string }[];
-  issues: ImportIssue[]; rows: { key:string; name:string; number:string; product:string; action:string; contact:string; policy?:Policy }[];
+  issues: ImportIssue[]; rows: { key:string; name:string; number:string; product:string; action:string; contact:string; reason?:string; policy?:Policy }[];
 }
 export type Resolutions = Record<string, string>;
 export type MergeMode = 'fill' | 'source';
@@ -734,7 +734,7 @@ export function planFwdImport(existing: Contact[], payload: FwdPayload, resoluti
   const newOwners = new Map<string, string>();
   for (const incoming of items) {
     const p = incoming.policy, a = incoming.applicant, selection = resolutions[incoming.personKey];
-    const row = { key: incoming.key, name: a.name || '未提供投保人', number: p.policyNumber, product: p.productName, action: '', contact: '', policy: p }; plan.rows.push(row);
+    const row: ImportPlan['rows'][number] = { key: incoming.key, name: a.name || '未提供投保人', number: p.policyNumber, product: p.productName, action: '', contact: '', policy: p }; plan.rows.push(row);
     if (selection === 'skip') { plan.skippedPolicies++; row.action = '跳过'; continue; }
     const matches = contacts.flatMap(c => (c.policies || []).filter(x => policyMatches(x, incoming) && !ambiguousTerm(x, incoming)).map(x => ({ contact: c, policy: x })));
     let owner: Contact | undefined, issue = ''; let candidates: Contact[] = []; let allowNew = true;
@@ -762,7 +762,7 @@ export function planFwdImport(existing: Contact[], payload: FwdPayload, resoluti
     }
     if (issue) {
       if (!plan.issues.some(x => x.key === incoming.personKey)) plan.issues.push({ key: incoming.personKey, name: a.name, reason: issue, candidates: [...new Map(candidates.map(c => [c.id, c])).values()].map(c => ({ id: c.id, name: c.remarkName || c.nickname, phone: c.phoneNumber || '' })), allowNew });
-      plan.skippedPolicies++; row.action = '待核对'; continue;
+      plan.skippedPolicies++; row.action = '待核对'; row.reason = issue; continue;
     }
     if (!owner) {
       owner = { id: uuid(), wxid: '', nickname: a.name, remarkName: a.name, remarkInfo: '', tags: ['成交客户'], addedAt: Date.now(), dealProducts: [], intentProducts: [], policies: [], followUpStatus: 'idle', progressHistory: [] };
