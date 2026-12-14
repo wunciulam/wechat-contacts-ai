@@ -133,12 +133,15 @@ async (page) => {
   await page.waitForFunction(() => document.documentElement.dataset.fwdImport === "1");
   await page.evaluate(data => window.postMessage({ type: "FWD_IMPORT_PREVIEW", payload: data }, window.location.origin), sameNamePayload);
   const issuePreview = page.getByRole("dialog", { name: "FWD 保单导入", exact: true });
-  // A sole same-name candidate is merged automatically; no manual resolver remains.
+  await issuePreview.getByText("同名联系人已存在，请确认归属", { exact: true }).first().waitFor();
+  await issuePreview.getByText(/还有 1 位客户未选择归属/).waitFor();
+  const bulk = issuePreview.getByRole("button", { name: /全部合并到已有客户/, exact: false });
+  await bulk.waitFor();
+  await bulk.click();
   await page.waitForFunction(() => {
     const button = Array.from(document.querySelectorAll("button")).find(node => node.textContent?.includes("确认合并导入"));
     return Boolean(button && !button.disabled);
   });
-  if (await issuePreview.getByText("需要核对的客户", { exact: false }).count()) throw Error("sole same-name candidate must auto-merge");
   await page.keyboard.press("Escape");
 
   await page.setViewportSize({ width: 375, height: 812 });

@@ -24,10 +24,12 @@ async (page) => {
   await page.keyboard.press("Escape");
   if ((await calendar.count()) || !(await d.isVisible()))
     throw Error("Escape closed parent or left calendar");
+  await page.waitForTimeout(150);
   const status = d.getByRole("combobox", { name: "状态", exact: true });
   await status.click();
   await page.getByRole("option", { name: "待生效", exact: true }).click();
   if ((await status.innerText()) !== "待生效") throw Error("select value");
+  await page.waitForTimeout(150);
   await date.focus();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowRight");

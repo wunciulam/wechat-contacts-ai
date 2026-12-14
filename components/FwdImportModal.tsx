@@ -50,15 +50,7 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
   },[open,initialPayload]);
   const result=useMemo(()=>{
     if(!payload||!snapshot)return {plan:null,error:''};
-    try{
-      // Auto-merge every customer that has exactly one same-name candidate. The preview
-      // then reflects the actual import (new/updated counts) without extra clicks.
-      const initial=planFwdImport(snapshot.contacts,payload,resolutions,mode);
-      const auto=resolveImportIssues(initial,resolutions,false);
-      const same=Object.keys(auto).length===Object.keys(resolutions).length;
-      const plan=same?initial:planFwdImport(snapshot.contacts,payload,auto,mode);
-      return {plan,error:''};
-    }catch(e){return {plan:null,error:'文件包含无法识别的字段，请重新采集并导出。'};}
+    try{return {plan:planFwdImport(snapshot.contacts,payload,resolutions,mode),error:''};}catch(e){return {plan:null,error:'文件包含无法识别的字段，请重新采集并导出。'};}
   },[payload,snapshot,resolutions,mode]);
   const plan=result.plan;
   const rows=plan?.rows.filter(r=>!onlyPending||r.action==='待核对').filter(r=>!query||`${r.name} ${r.number} ${r.product} ${r.contact}`.toLowerCase().includes(query.toLowerCase()))||[];
