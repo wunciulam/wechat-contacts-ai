@@ -229,6 +229,14 @@
 - 验证：173 项业务测试；正式域名完整回归 72 步通过（新增 FWD import footer layout）。
 - 发布：提交 `a22cbe2`，生产 `https://7c08818f.baobao-46d.pages.dev`，正式资源 `main-Pj3yp5V1.js`；扩展 1.1.6。
 
+## 2026-12-14 补充：生效日期字段口径（issue_date 才是保障生效日期）
+
+- 真实字段：`issue_date` / `coverage_issue_date` = 保障生效日期，`inforce_date` = 保單簽發日期，`paid_to_date` = 保費到期日。
+- 列表与详情统一按上述口径；下次缴费优先 paid_to_date；重导覆盖旧日期并移动 FWD 首期缴费。
+- 真实保单缓存验证：effectiveDate 2026-03-25 → 2025-12-24，paymentEndDate 2035-12-24，nextPayDate 2026-12-24。
+- 验证：176 项业务测试；预览完整回归 73 步通过；生产完整回归见记录。
+- 发布：提交 `393eade`（rebase 到远程 `61afda6`），预览 `https://bc863e28.baobao-46d.pages.dev`，生产 `https://dadb4173.baobao-46d.pages.dev`，资源 `main-CNhF55q8.js`；扩展 1.1.6。
+
 ## 待办
 
 - 尚未发布到 baobao 正式域名。
