@@ -29,7 +29,7 @@ export default function PolicyDetail({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(policy),
     [saved, setSaved] = useState(false);
-  React.useEffect(() => setDraft({...policy, paymentEndDate: policy.paymentEndDate || paymentTermEnd(policy)}), [policy]);
+  React.useEffect(() => setDraft(policy), [policy]);
   React.useEffect(() => { onDirtyChange?.(editing && JSON.stringify(draft) !== JSON.stringify(policy)); }, [draft, policy, editing, onDirtyChange]);
   const fields = policyFields;
   const sortedPayments = [...policy.payments].sort((a, b) =>
@@ -61,15 +61,15 @@ export default function PolicyDetail({
         </div>)}
       </dl>}
       {editing && <>
-      <PolicyFieldsForm value={draft} onChange={p=>{setSaved(false);setDraft(p);}} contacts={contacts} identityReadonly disabled={busy}/>
+      <PolicyFieldsForm value={{...draft, paymentEndDate: draft.paymentEndDate || paymentTermEnd(draft)}} onChange={p=>{setSaved(false);setDraft(p);}} contacts={contacts} identityReadonly disabled={busy}/>
       {footer && createPortal(<div className="flex justify-end gap-3 border-t border-gray-100 bg-white px-5 py-4 items-center">
         <span className="text-xs text-gray-500">{saved ? "已保存" : ""}</span>
-        <Button className="" disabled={busy} onClick={() => { setDraft(policy); setEditing(false); }} variant="secondary">取消</Button>
+        <Button className="" disabled={busy} onClick={() => { setDraft(policy); setEditing(false); onDirtyChange?.(false); }} variant="secondary">取消</Button>
         <Button
           disabled={busy}
           className=""
           onClick={async () => {
-            if (await onSave(draft)) { setSaved(true); setEditing(false);notify("保单资料已保存"); }
+            if (await onSave(draft)) { setSaved(true); setEditing(false); onDirtyChange?.(false); notify("保单资料已保存"); }
           }} variant="primary" validate
         >
           <Save size={16}/> {busy ? "正在保存…" : "保存保单信息"}
