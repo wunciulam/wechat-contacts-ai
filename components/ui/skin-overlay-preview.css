@@ -1,6 +1,5 @@
 /* ============================================================
-   换肤覆盖层（预览用）：只覆盖现有类，不改结构
-   全部值来自 --ds-* token；确认后并入 ui-system.css
+   换肤覆盖层 v2：对齐规范间距（页面 24 / 卡片内 16 / 内嵌块 12 / 字段 6）
    ============================================================ */
 :root{
   --ds-canvas:#F5F7FB;--ds-surface:#FFFFFF;--ds-inner:#FBFCFE;
@@ -16,15 +15,18 @@
   --ds-slate-100:#F1F5F9;--ds-slate-200:#E2E8F0;--ds-slate-300:#CBD5E1;--ds-slate-400:#94A3B8;--ds-slate-600:#475467;
 }
 
-/* 画布 */
 body{background:var(--ds-canvas)}
 
-/* 按钮：主黑 / 次白 / 圆角 8 / hover 只变色 */
-.btn{border-radius:8px;min-height:36px;padding:0 15px;border:1px solid transparent;transition:background-color 150ms ease,border-color 150ms ease,color 150ms ease}
+/* ---------- 页面骨架：统一 24px 内容边距 ---------- */
+.contact-list-scroll{padding:24px !important}
+.followup-workspace-header{padding-left:24px !important;padding-right:24px !important}
+
+/* ---------- 按钮 ---------- */
+.btn{border-radius:8px;min-height:36px;padding:0 16px;border:1px solid transparent;transition:background-color 150ms ease,border-color 150ms ease,color 150ms ease}
 .btn-sm{border-radius:7px;min-height:30px;padding:0 12px}
 .btn-primary{background:#111318;color:#fff;border-color:#111318}
 .btn-primary:hover{background:#2B2F38;border-color:#2B2F38}
-.btn-primary:active{background:#000;border-color:#000}
+.btn-primary:active{background:#000}
 .btn-secondary{background:#fff;color:var(--ds-ink-2);border-color:var(--ds-edge);box-shadow:0 1px 2px rgba(16,24,40,.05)}
 .btn-secondary:hover{background:var(--ds-inner);border-color:var(--ds-slate-400)}
 .btn-secondary:active{background:var(--ds-slate-100)}
@@ -33,13 +35,13 @@ body{background:var(--ds-canvas)}
 .icon-btn{border-radius:8px;color:var(--ds-muted)}
 .icon-btn:hover{background:var(--ds-slate-100);color:var(--ds-ink)}
 
-/* 输入 */
-.input{background:#fff;border:1px solid var(--ds-edge-strong);border-radius:8px;min-height:38px;color:var(--ds-ink);transition:border-color 150ms ease,box-shadow 150ms ease}
+/* ---------- 输入 ---------- */
+.input{background:#fff;border:1px solid var(--ds-edge-strong);border-radius:8px;min-height:38px;color:var(--ds-ink)}
 .input::placeholder{color:var(--ds-muted-2)}
 .input:focus{border-color:#111318;box-shadow:0 0 0 3px rgba(16,24,40,.08);outline:none}
 .ui-checkbox{accent-color:#111318}
 
-/* 标签 */
+/* ---------- 标签 ---------- */
 .ui-tag{height:22px;border-radius:6px;font-size:11.5px;font-weight:600;--ui-tag-padding-inline:8px}
 .ui-tag-neutral{background:var(--ds-slate-100);color:var(--ds-slate-600)}
 .ui-tag-blue{background:var(--ds-blue-50);color:var(--ds-blue-700)}
@@ -49,27 +51,54 @@ body{background:var(--ds-canvas)}
 .ui-tag-rose{background:var(--ds-coral-50);color:var(--ds-coral-700)}
 .ui-tag-inverse{background:#111318;color:#fff}
 
-/* 面板 / 卡片：16px 圆角 + 墨色描边 + 卡片阴影 */
-.surface-card,.contact-card,.policy-contact-card,.section-mini{border-radius:16px;border-color:var(--ds-edge);box-shadow:var(--ds-shadow)}
-.surface-inset,.contact-progress{border-radius:12px;border:1px solid var(--ds-edge-inner);background:var(--ds-inner)}
-
-/* 分段 / Tab */
+/* ---------- 分段 / Tab ---------- */
 .ui-segmented{background:var(--ds-slate-100);border-radius:10px;padding:4px;gap:2px}
 .ui-segmented-item{border-radius:7px;color:var(--ds-muted)}
+.ui-segmented-item:hover{color:var(--ds-ink)}
 .ui-segmented-item[aria-selected="true"],.ui-segmented-item[aria-pressed="true"]{background:#fff;color:var(--ds-ink);box-shadow:0 1px 2px rgba(16,24,40,.06)}
 .ui-tabs-item{font-size:14px}
 .ui-tabs-item[aria-selected="true"]::after{background:#111318}
 
-/* 弹窗 */
-.workspace-dialog{border-radius:16px;border-color:var(--ds-edge)}
-.followup-detail-dialog{border-radius:16px}
+/* ---------- 面板 / 卡片 ---------- */
+.surface-card,.contact-card,.policy-contact-card,.section-mini,.card{border-radius:16px;border-color:var(--ds-edge);box-shadow:var(--ds-shadow);background:#fff}
+.surface-card-interactive:hover{border-color:var(--ds-slate-300)}
+.surface-inset,.contact-progress{border-radius:12px;border:1px solid var(--ds-edge-inner);background:var(--ds-inner)}
 
-/* 时间轴（跟进记录） */
-.followup-history-row{grid-template-columns:52px 12px minmax(0,1fr);column-gap:0;align-items:start}
-.followup-history-row::before{left:calc(52px + 6px - .5px);background:var(--ds-slate-200)}
-.followup-history-row>time{font-size:11.5px;color:var(--ds-muted);text-align:right;padding-top:2px;font-variant-numeric:tabular-nums}
-.followup-history-mark{width:12px;height:12px;margin-top:4px}
-.followup-history-mark:after{left:2.5px;top:2.5px;width:7px;height:7px;background:var(--ds-slate-300);border:2px solid #fff;box-sizing:border-box;box-shadow:0 0 0 1px var(--ds-slate-300)}
-.followup-history-row[data-latest=true] .followup-history-mark:after{background:#111318;border-color:#fff;box-shadow:0 0 0 1px #111318}
+/* 联系人卡片内部：16px 内边距，进展块 12px 内边距 */
+.contact-card .p-4{padding:16px !important}
+.contact-card .contact-progress,.contact-card .bg-gray-50.rounded-md{padding:12px !important;border:1px solid var(--ds-edge-inner);background:var(--ds-inner)}
+.contact-card .bg-gray-50.rounded-md .p-0.5{background:#fff;border:0}
+.contact-card .bg-gray-50.rounded-md .p-1{background:#fff;border:0}
+
+/* 网格间距 12 */
+.contact-card-grid{gap:12px !important;padding:0 !important}
+
+/* ---------- 时间轴：内容区两侧留边距，行内三列对齐 ---------- */
+.followup-history{padding:0 20px}
+.followup-history-row{grid-template-columns:52px 14px minmax(0,1fr);column-gap:0;align-items:start;padding:12px 0 16px;position:relative}
+.followup-history-row::before{left:calc(52px + 7px - .5px);background:var(--ds-slate-200)}
+.followup-history-row:last-of-type::before{display:none}
+.followup-history-row>time{font-size:11.5px;color:var(--ds-muted);text-align:right;padding-right:12px;padding-top:2px;font-variant-numeric:tabular-nums}
+.followup-history-mark{width:14px;height:14px;margin-top:3px;display:flex;align-items:center;justify-content:center}
+.followup-history-mark:after{position:static;left:auto;top:auto;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--ds-slate-300);box-sizing:border-box}
+.followup-history-row[data-latest=true] .followup-history-mark:after{background:#111318;border-color:#111318;box-shadow:0 0 0 3px rgba(16,24,40,.08)}
+.followup-history-row>div{padding-left:14px;min-width:0}
 .followup-history-row .followup-history-copy p{color:var(--ds-ink-2)}
+.followup-history-channel{margin-top:8px}
 .followup-history-channel .ui-tag{height:20px;font-size:11px;background:var(--ds-slate-100);color:var(--ds-slate-600)}
+
+/* ---------- 弹窗：内容区 ≤20px ---------- */
+.workspace-dialog [data-dialog-body]{padding:20px !important}
+.followup-detail-dialog [data-dialog-body]{padding:20px !important}
+.followup-detail-grid{padding:20px !important;gap:20px !important}
+.workspace-dialog-footer>div{padding:12px 20px !important}
+
+/* AI 卡：保持外观，只对齐内边距 20px */
+.followup-ai-heading{padding:16px 20px 4px}
+.followup-ai-judgment{padding:12px 20px}
+.followup-ai-action{padding:14px 20px 16px}
+.followup-ai-todos{padding:12px 20px}
+
+/* 头部（客户名+字段）左右 20px */
+.followup-detail-dialog .dlg-head-pad,
+.followup-customer-panel-head{padding-left:20px !important;padding-right:20px !important}
