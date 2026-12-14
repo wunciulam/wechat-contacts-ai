@@ -256,6 +256,14 @@ export function dueItems(policies: ManagedPolicy[], now = today()) {
     })
     .sort((a, b) => a.date.localeCompare(b.date));
 }
+// FWD in-force policies have already paid the first premium; show it in the payment
+// history instead of an empty list.
+export function seedFirstFwdPayment(policies: ManagedPolicy[]): ManagedPolicy[] {
+  return policies.map(policy => policy.fwd && (!policy.payments || !policy.payments.length) && policy.effectiveDate && policy.premium
+    ? {...policy, payments: [{date: policy.effectiveDate, amount: policy.premium, status: "已缴费", source: "FWD 首期"}]}
+    : policy);
+}
+
 export function migrate(contacts: Contact[]) {
   const all: ManagedPolicy[] = [];
   for (const c of contacts)

@@ -27,6 +27,7 @@ import {
   migrate,
   projectContacts,
   mergePolicies,
+  seedFirstFwdPayment,
 } from "./services/renewal";
 import {
   createPreviewCategories,
@@ -644,10 +645,10 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         throw new Error("客户资料已变化，请重新预览后导入。");
       const renewalData = {
         ...snapshot.renewalData,
-        policies: mergePolicies(
+        policies: seedFirstFwdPayment(mergePolicies(
           snapshot.renewalData.policies,
           migrate(plan.contacts),
-        ),
+        )),
       };
       const contacts = projectContacts(plan.contacts, renewalData.policies);
       ensureImportedPolicies(contacts, plan.contacts, importedKeys, renewalData.policies);
@@ -734,10 +735,10 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         throw new Error("客户资料已变化，请重新预览后导入。");
       const renewalData = {
         ...snapshot.renewalData,
-        policies: mergePolicies(
+        policies: seedFirstFwdPayment(mergePolicies(
           snapshot.renewalData.policies,
           migrate(plan.contacts),
-        ),
+        )),
       };
       const contacts = projectContacts(plan.contacts, renewalData.policies);
       ensureImportedPolicies(contacts, plan.contacts, importedKeys, renewalData.policies);
