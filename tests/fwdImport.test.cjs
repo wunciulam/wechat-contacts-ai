@@ -149,7 +149,7 @@ test('re-import replaces English frequency with the Chinese equivalent and clear
   const plan=planFwdImport([existing],p);
   const merged=plan.contacts[0].policies[0];
   assert.equal(merged.paymentFrequency,'期交-年');
-  assert.equal(merged.paymentEndDate,undefined);
+  assert.equal(merged.paymentEndDate,'2030-11-13');
   assert.equal(merged.nextPayDate,'2027-11-13');
 });
 test('missing coverage period falls back to the expiry date and application number is imported',()=>{
@@ -240,4 +240,39 @@ test('payment end date is derived from the effective date and payment term',()=>
   const policy=planFwdImport([],payload([record()])).contacts[0].policies[0];
   assert.equal(policy.paymentYears,'5年');
   assert.equal(policy.paymentEndDate,'2030-11-13');
+});
+
+
+test('coverage effective date and premium due date win over issue date',()=>{
+  const rich=record();
+  rich.coverage.inforce_date='2026-02-16';
+  rich.coverage.coverage_issue_date='2026-02-16';
+  rich.coverage.risk_inforce_date='2025-12-08';
+  rich.coverage.premium_due_date='2026-12-08';
+  rich.coverage.payment_term='20年';
+  rich.coverage.coverage_name={name:{zh_HK:'危疾應援保 - 20年繳款'}};
+  const policy=planFwdImport([],payload([rich])).contacts[0].policies[0];
+  assert.equal(policy.effectiveDate,'2025-12-08');
+  assert.equal(policy.nextPayDate,'2026-12-08');
+  assert.equal(policy.paymentEndDate,'2045-12-08');
+});
+test('detail coverage_effective_date overrides the list issue date',()=>{
+  const rich=record();
+  rich.coverage.inforce_date='2026-02-16';
+  rich.detail={info:{currency:'USD',coverage_effective_date:'2025-12-08'}};
+  const policy=planFwdImport([],payload([rich])).contacts[0].policies[0];
+  assert.equal(policy.effectiveDate,'2025-12-08');
+});
+test('re-import corrects dates previously mapped from the issue date',()=>{
+  const rich=record();
+  rich.coverage.risk_inforce_date='2025-12-08';
+  rich.coverage.premium_due_date='2026-12-08';
+  const p=payload([rich]);
+  const incoming=planFwdImport([],p).contacts[0].policies[0];
+  const existing=contact({nickname:'程伟康',remarkName:'程伟康',policies:[{...incoming,effectiveDate:'2026-02-16',nextPayDate:'2027-12-08',paymentEndDate:'2046-02-16'}]});
+  const plan=planFwdImport([existing],p);
+  const merged=plan.contacts[0].policies[0];
+  assert.equal(merged.effectiveDate,'2025-12-08');
+  assert.equal(merged.nextPayDate,'2026-12-08');
+  assert.equal(merged.paymentEndDate,'2030-12-08');
 });
