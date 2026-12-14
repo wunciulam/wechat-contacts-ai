@@ -11,7 +11,7 @@ export interface FwdPayload {
   failures?: Json[];
 }
 export interface IncomingPolicy { key: string; personKey: string; policy: Policy; applicant: FwdPerson; hasDetail: boolean; }
-export interface ImportIssue { key: string; name: string; reason: string; candidates: { id:string; name:string; phone:string }[]; allowNew: boolean; }
+export interface ImportIssue { key: string; name: string; reason: string; candidates: { id:string; name:string; phone:string }[]; allowNew: boolean; auto?: boolean; }
 export interface ImportPlan {
   contacts: Contact[]; addedContacts: number; updatedContacts: number; addedPolicies: number; updatedPolicies: number;
   unchangedPolicies: number; skippedPolicies: number; filteredPolicies: number; duplicateRows: number; fieldConflicts: number;
@@ -705,7 +705,7 @@ export function resolveImportIssues(plan: ImportPlan, current: Resolutions, skip
   const next = {...current};
   for (const issue of plan.issues) {
     if (next[issue.key]) continue;
-    if (issue.candidates.length === 1 && issue.allowNew) next[issue.key] = issue.candidates[0].id;
+    if (issue.candidates.length === 1 && issue.allowNew && issue.auto !== false) next[issue.key] = issue.candidates[0].id;
     else if (skipRemaining) next[issue.key] = 'skip';
   }
   return next;
@@ -757,11 +757,13 @@ export function planFwdImport(existing: Contact[], payload: FwdPayload, resoluti
       if (numberMatches.length) { issue = '相同保单号的保险公司不一致，或旧记录缺少年度'; candidates = numberMatches; owner = undefined; allowNew = false; }
       if (selection && selection !== 'new') {
         const selected = contacts.find(c => c.id === selection);
-        if (selected && !conflictingId(selected, a) && (candidates.some(c => c.id === selection) || !numberMatches.length)) { owner = selected; issue = ''; }
+        // An explicit user choice wins over a differing document number: the FWD customer
+        // id is not the same identifier as the stored ID card.
+        if (selected && (candidates.some(c => c.id === selection) || !numberMatches.length)) { owner = selected; issue = ''; }
       } else if (selection === 'new' && allowNew) { owner = undefined; issue = ''; }
     }
     if (issue) {
-      if (!plan.issues.some(x => x.key === incoming.personKey)) plan.issues.push({ key: incoming.personKey, name: a.name, reason: issue, candidates: [...new Map(candidates.map(c => [c.id, c])).values()].map(c => ({ id: c.id, name: c.remarkName || c.nickname, phone: c.phoneNumber || '' })), allowNew });
+      if (!plan.issues.some(x => x.key === incoming.personKey)) plan.issues.push({ key: incoming.personKey, name: a.name, reason: issue, candidates: [...new Map(candidates.map(c => [c.id, c])).values()].map(c => ({ id: c.id, name: c.remarkName || c.nickname, phone: c.phoneNumber || '' })), allowNew, auto: candidates.length === 1 && allowNew && !conflictingId(candidates[0], a) });
       plan.skippedPolicies++; row.action = '待核对'; row.reason = issue; continue;
     }
     if (!owner) {
