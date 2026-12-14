@@ -117,7 +117,7 @@ async (page) => {
     );
     const moduleHeadings = await readModuleHeadings();
     assert(
-      moduleHeadings.length === 4 &&
+      moduleHeadings.length === 5 &&
         moduleHeadings.filter((heading) => heading.title?.visible).length >= 2,
       `${viewport.name}: workbench module headings are missing`,
     );

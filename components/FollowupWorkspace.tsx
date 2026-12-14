@@ -47,6 +47,7 @@ import {
   type BundleSave,
 } from "./FollowupDialogs";
 import ExpandableText from "./ExpandableText";
+import RenewalReminderPanel from "./RenewalReminderPanel";
 import FollowupCustomerPanel, {
   FollowupAvatar,
   FollowupTaskDate,
@@ -614,6 +615,12 @@ export default function FollowupWorkspace({
                 返回全部
               </Button>
             </div>
+          )}
+          {filter === "all" && (
+            <RenewalReminderPanel
+              contacts={contacts}
+              onOpenCustomer={(contact) => open(contact)}
+            />
           )}
           {["all", "today", "overdue"].includes(filter) && (
             <section className="followup-panel">
