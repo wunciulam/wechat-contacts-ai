@@ -6,7 +6,7 @@
   const TOKEN_URL = 'https://irisplus.fwd.com.hk/wp-json/tgo/kong-token?responseType=api';
   const SEARCH_PATH = 'customers-and-policies-search-v2';
   let running = false, cancelled = false, controller = null;
-  let records = [], failures = [], total = null, readPages = 0, detailDone = 0, customers = 0, captureTotalPolicies = 0;
+  let records = [], failures = [], total = null, readPages = 0, detailDone = 0, customers = 0, captureTotalPolicies = 0, truncated = false;
   let message = '请进入 FWD「保單及客戶」頁面，加载后即可采集。', startedAt = '', finishedAt = '';
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -73,10 +73,19 @@
         if (!json.data?.IsApiSuccess) throw new Error('网站未返回成功结果，请检查登录状态');
         const searchResult = json.data.searchResult || {};
         const list = Array.isArray(searchResult.customers) ? searchResult.customers : [];
+        const headerNumber = (name) => {
+          const direct = response.headers?.get?.(name);
+          const body = json.headers?.[name];
+          const value = Number(direct ?? body);
+          return Number.isFinite(value) && value > 0 ? value : 0;
+        };
+        const totalCount = headerNumber('x-total-count');
+        const totalPolicies = headerNumber('x-total-count-policies-coverages');
         return {
           list,
-          totalCount: Number(json.headers?.['x-total-count'] || list.length || 0),
-          totalPolicies: Number(json.headers?.['x-total-count-policies-coverages'] || 0),
+          totalCount: totalCount || list.length || 0,
+          totalKnown: totalCount > 0,
+          totalPolicies,
           headers: json.headers || {},
         };
       } catch (error) {
@@ -125,19 +134,24 @@
     try { filter = readFilterFromUrl(); }
     catch (e) { message = e.message; return; }
     void (async () => {
-      running = true; cancelled = false; records = []; failures = []; total = null; detailDone = 0; customers = 0; startedAt = new Date().toISOString();
+      running = true; cancelled = false; records = []; failures = []; total = null; detailDone = 0; customers = 0; truncated = false; startedAt = new Date().toISOString();
       try {
         message = '正在取得当前账号凭证…';
         const jwt = await freshJwt();
-        let totalCustomers = null, totalPolicies = 0;
-        for (let offset = 0; offset < 20000; offset += Number(filter.limit || 25)) {
+        const limit = Math.max(1, Number(filter.limit || 25));
+        let totalCustomers = null, totalKnown = false, totalPolicies = 0;
+        const seenKeys = new Set(), seenPages = new Set();
+        for (let offset = 0; offset < 20000; offset += limit) {
           if (cancelled) throw new Error('已停止');
-          message = '正在读取列表…';
+          message = `正在读取列表（第 ${readPages + 1} 页）…`;
           const page = await search(jwt, filter, offset);
-          if (totalCustomers === null) totalCustomers = page.totalCount;
-          if (page.totalCount !== totalCustomers) throw new Error('采集期间客户总数变化，请重新采集');
+          if (totalCustomers === null) { totalCustomers = page.totalCount; totalKnown = page.totalKnown; }
+          if (totalKnown && page.totalCount !== totalCustomers) throw new Error('采集期间客户总数变化，请重新采集');
           totalPolicies = page.totalPolicies; captureTotalPolicies = page.totalPolicies;
-          total = totalCustomers; readPages++;
+          total = totalKnown ? totalCustomers : null; readPages++;
+          const firstKey = page.list[0]?.customer_internal_id || '';
+          if (firstKey && seenPages.has(firstKey)) { truncated = true; break; } // API ignored the offset
+          if (firstKey) seenPages.add(firstKey);
           for (const customer of page.list) {
             if (!customer?.customer_internal_id) throw new Error('客户标识缺失');
             customers++;
@@ -145,10 +159,12 @@
               if (!inForce(cover)) continue;
               if (!cover.policy_id && !cover.coverage_number) throw new Error('保单标识缺失');
               const key = `${customer.customer_internal_id}:${cover.policy_id || cover.coverage_number}`;
-              if (!records.some(r => r.key === key)) records.push({ key, customer, coverage: cover, detail: null });
+              if (!seenKeys.has(key)) { seenKeys.add(key); records.push({ key, customer, coverage: cover, detail: null }); }
             }
           }
-          if (page.list.length === 0 || offset + Number(filter.limit || 25) >= totalCustomers) break;
+          if (page.list.length === 0) break;
+          if (totalKnown && offset + limit >= totalCustomers) break;
+          if (!totalKnown && page.list.length < limit) break;
           await pause(250);
         }
         // total only counts the in-force policies we actually collect (the portal's
@@ -166,7 +182,7 @@
           }
           await pause(200);
         }
-        message = failures.length ? '部分详情未取得，请查看导出文件中的失败清单。' : '采集完成。';
+        message = truncated ? '分页出现重复，采集可能不完整，请重新采集。' : failures.length ? '部分详情未取得，请查看导出文件中的失败清单。' : '采集完成。';
       } catch (error) {
         message = cancelled ? '已停止，可导出已采集的信息。' : error.message;
       } finally { running = false; controller = null; finishedAt = new Date().toISOString(); }
@@ -176,9 +192,9 @@
   function status() {
     return {
       ready: !!location.search.includes('agent_id'),
-      running, count: records.length, total: captureTotalPolicies || records.length, readPages, detailDone,
+      running, count: records.length, total: captureTotalPolicies || records.length, readPages, detailDone, truncated,
       failed: failures.length, message, startedAt, finishedAt,
-      complete: !running && !!finishedAt && !cancelled && captureTotalPolicies !== 0 && records.length >= captureTotalPolicies && detailDone === records.length && !failures.length,
+      complete: !running && !!finishedAt && !cancelled && !truncated && captureTotalPolicies !== 0 && records.length >= captureTotalPolicies && detailDone === records.length && !failures.length,
     };
   }
 

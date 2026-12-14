@@ -46,7 +46,7 @@ async (page) => {
   const downloadLinks = guide.getByRole("link", { name: /下载.*采集助手/, exact: false });
   if (await downloadLinks.count() < 2) throw Error("FWD guide must offer direct and fixed download actions");
   for (let i = 0; i < await downloadLinks.count(); i++) {
-    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.1.5.zip")) throw Error("FWD download must use v1.1.5");
+    if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.1.6.zip")) throw Error("FWD download must use v1.1.6");
   }
   if (await guide.getByRole("listitem").count() !== 3) throw Error("FWD guide must show three installation steps");
   if (await guide.getByRole("button", { name: "复制扩展管理地址", exact: true }).count()) throw Error("copy-address button must be removed");
@@ -133,18 +133,12 @@ async (page) => {
   await page.waitForFunction(() => document.documentElement.dataset.fwdImport === "1");
   await page.evaluate(data => window.postMessage({ type: "FWD_IMPORT_PREVIEW", payload: data }, window.location.origin), sameNamePayload);
   const issuePreview = page.getByRole("dialog", { name: "FWD 保单导入", exact: true });
-  await issuePreview.getByText("同名联系人已存在，请确认归属", { exact: true }).waitFor();
-  await issuePreview.getByText(/还有 1 位客户未选择归属/).waitFor();
-  await issuePreview.getByRole("button", { name: "跳过剩余并导入", exact: true }).waitFor();
-  await issuePreview.getByRole("combobox").last().click();
-  await page.getByRole("option", { name: /合并到 陈女士（手机尾号 8000）/, exact: true }).waitFor();
-  if (await page.getByRole("option", { name: /138 0013 8000/, exact: false }).count()) throw Error("resolver must not append the full phone number");
-  await page.keyboard.press("Escape");
-  await issuePreview.getByRole("button", { name: /全部合并到已有客户/, exact: false }).click();
+  // A sole same-name candidate is merged automatically; no manual resolver remains.
   await page.waitForFunction(() => {
     const button = Array.from(document.querySelectorAll("button")).find(node => node.textContent?.includes("确认合并导入"));
     return Boolean(button && !button.disabled);
   });
+  if (await issuePreview.getByText("需要核对的客户", { exact: false }).count()) throw Error("sole same-name candidate must auto-merge");
   await page.keyboard.press("Escape");
 
   await page.setViewportSize({ width: 375, height: 812 });
