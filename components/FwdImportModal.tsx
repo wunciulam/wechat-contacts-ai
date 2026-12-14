@@ -36,12 +36,13 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
   const [payload,setPayload]=useState<FwdPayload|null>(null),[snapshot,setSnapshot]=useState<ContactImportSnapshot|null>(null);
   const [resolutions,setResolutions]=useState<Resolutions>({}),[mode,setMode]=useState<MergeMode>('fill');
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState(false),[query,setQuery]=useState('');
+  const [appliedPlan,setAppliedPlan]=useState<ImportPlan|null>(null);
   const [expanded,setExpanded]=useState<Set<string>>(new Set());
   const input=useRef<HTMLInputElement>(null),loadRef=useRef(onLoad);loadRef.current=onLoad;
   useEffect(()=>{
     if(!open)return;
     let active=true;
-    setPayload(null);setSnapshot(null);setResolutions({});setError('');setDone(false);setQuery('');setExpanded(new Set());setBusy(true);
+    setPayload(null);setSnapshot(null);setResolutions({});setError('');setDone(false);setQuery('');setExpanded(new Set());setBusy(true);setAppliedPlan(null);
     loadRef.current().then(data=>{if(active)setSnapshot(data);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setBusy(false);});
     if(initialPayload){try{setPayload(parseFwdPayload(initialPayload));}catch(e){setError((e as Error).message);}}
     return()=>{active=false;};
@@ -76,6 +77,7 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
         return;
       }
       await onApply(snapshot,nextPlan,payload);
+      setAppliedPlan(nextPlan);
       setResolutions(next);setDone(true);
     }catch(e){setError((e as Error).message);}
     finally{setBusy(false);}
@@ -85,7 +87,7 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
       {(error||result.error)&&<p className="flex items-start gap-2 text-danger-600" role="alert"><AlertCircle size={16} className="mt-0.5 shrink-0"/>{error||result.error}</p>}
       {done ? <div className="space-y-2" role="status">
         <h3 className="flex items-center gap-2 font-semibold"><Check size={18}/>已导入保宝</h3>
-        <p className="text-gray-600">新增 {plan?.addedPolicies} 份，补充或更新 {plan?.updatedPolicies} 份保单。</p>
+        <p className="text-gray-600">新增 {(appliedPlan||plan)?.addedPolicies} 份，补充或更新 {(appliedPlan||plan)?.updatedPolicies} 份保单。</p>
       </div> : <>
         {busy&&!plan&&<p role="status" className="text-gray-500">正在读取当前客户…</p>}
         {!payload ? <div className="space-y-4">

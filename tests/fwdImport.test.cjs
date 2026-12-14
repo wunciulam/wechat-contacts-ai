@@ -1,7 +1,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');const ts=require('typescript');const crypto=require('node:crypto').webcrypto;
 const moduleCache={};function localRequire(name){name=name.replace(/\.ts$/,'');if(moduleCache[name])return moduleCache[name];if(!['./policyIdentity','./policyImportRules','./fwdImport'].includes(name))throw Error(name);const exp={};moduleCache[name]=exp;vm.runInNewContext(ts.transpileModule(fs.readFileSync('services/'+name.slice(2)+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exp,require:localRequire,structuredClone});return exp;}
 const exportsObject={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('services/fwdImport.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exportsObject,crypto,structuredClone,console,require:localRequire});
-const {planFwdImport,resolveImportIssues,parseFwdPayload,canonicalContactData,currencyCode,paymentTermLabel,paymentFrequencyLabel}=exportsObject;
+const {planFwdImport,resolveImportIssues,ensureImportedPolicies,parseFwdPayload,canonicalContactData,currencyCode,paymentTermLabel,paymentFrequencyLabel}=exportsObject;
 const fixture=JSON.parse(fs.readFileSync(__dirname+'/fixtures/fwd_fixture.json','utf8'));
 const rec=fixture.records[0];
 const record=()=>JSON.parse(JSON.stringify({key:rec.key,customer:rec.customer,coverage:rec.coverage,detail:rec.detail}));
@@ -181,4 +181,43 @@ test('bulk skip auto-merges a single same-name candidate before skipping the res
   assert.equal(resolved[plan.issues[0].key],'c1');
   const merged=planFwdImport([contact],p,resolved);
   assert.equal(merged.addedPolicies,1);
+});
+
+
+test('multiple policies for one same-name applicant all merge into the chosen contact',()=>{
+  const base=record();
+  const numbers=['86482513','86482449','86482492'];
+  const records=numbers.map((number,index)=>{
+    const rich=JSON.parse(JSON.stringify(base));
+    rich.key=`41714395:${number}`;
+    rich.coverage.policy_id=number;
+    rich.coverage.coverage_number=index+1;
+    const same={customer_internal_id:'41714395',name:{zh_HK:'高搏',en_US:'GAO BO'}};
+    rich.customer={...rich.customer,customer_internal_id:'41714395',name:same.name};
+    rich.coverage.policy_owner=[same];
+    rich.coverage.coverage_insured=same;
+    return rich;
+  });
+  const contact={id:'c-high',wxid:'',nickname:'高搏',remarkName:'高搏',remarkInfo:'',tags:[],addedAt:1,dealProducts:[],intentProducts:[],policies:[
+    {id:'old-1',policyNumber:'IH1100633138208143',company:'众民保',productName:'医疗',premium:'2952',effectiveDate:'2023-05-18',status:'正式保单',applicant:'高搏',insured:'高搏'},
+    {id:'old-2',policyNumber:'991006930730',company:'中荷',productName:'护理',premium:'2400',effectiveDate:'2023-05-18',status:'正式保单',applicant:'高搏',insured:'高搏'},
+    {id:'old-3',policyNumber:'610E0116537',company:'中英',productName:'两全',premium:'12000',effectiveDate:'2023-05-18',status:'正式保单',applicant:'高搏',insured:'高搏'},
+    {id:'old-4',policyNumber:'old-4',company:'其他',productName:'其他',premium:'1',effectiveDate:'2023-05-18',status:'正式保单',applicant:'高搏',insured:'高搏'}
+  ],followUpStatus:'idle',progressHistory:[]};
+  const p=payload(records);
+  const first=planFwdImport([contact],p);
+  assert.equal(first.issues.length,1);
+  const resolved=resolveImportIssues(first,{},true);
+  const plan=planFwdImport([contact],p,resolved);
+  assert.equal(plan.addedPolicies,3);
+  assert.equal(plan.contacts.find(c=>c.id==='c-high').policies.length,7);
+});
+
+
+test('imported policies are re-attached when projection drops them',()=>{
+  const planned={id:'c1',nickname:'高搏',remarkName:'高搏',policies:[{id:'fwd-x',policyNumber:'86482513',company:'FWD',productName:'x',premium:'1',effectiveDate:'2026-07-06',status:'正式保单',applicant:'高搏',insured:'高搏',fwd:{key:'fwd-86482513'}}]};
+  const dropped={id:'c1',nickname:'高搏',remarkName:'高搏',policies:[]};
+  const attached=ensureImportedPolicies([dropped],[planned],new Set(['fwd-86482513']),planned.policies);
+  assert.equal(attached,1);
+  assert.equal(dropped.policies.length,1);
 });

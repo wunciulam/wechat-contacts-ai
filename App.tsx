@@ -73,6 +73,7 @@ import {
 } from "./services/mingyaImport";
 import {
   parseFwdPayload,
+  ensureImportedPolicies,
   type ImportPlan as FwdImportPlan,
   type FwdPayload,
 } from "./services/fwdImport";
@@ -649,6 +650,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         ),
       };
       const contacts = projectContacts(plan.contacts, renewalData.policies);
+      ensureImportedPolicies(contacts, plan.contacts, importedKeys, renewalData.policies);
       await commitContactImport(snapshot, contacts, renewalData);
       rememberRenewalSnapshot(renewalData);
       skipImportSyncRef.current = contacts;
@@ -711,6 +713,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         ),
       };
       const contacts = projectContacts(plan.contacts, renewalData.policies);
+      ensureImportedPolicies(contacts, plan.contacts, importedKeys, renewalData.policies);
       await commitContactImport(snapshot, contacts, renewalData);
       rememberRenewalSnapshot(renewalData);
       skipImportSyncRef.current = contacts;

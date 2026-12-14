@@ -806,6 +806,27 @@ export function planFwdImport(existing: Contact[], payload: FwdPayload, resoluti
   return plan;
 }
 
+// The save path projects contacts through renewal policies; a stale/orphan duplicate in
+// that projection can drop a freshly imported policy. Re-attach every imported policy to
+// its planned owner before writing, so the preview and the saved record always agree.
+export function ensureImportedPolicies(targets: Contact[], planned: Contact[], importedKeys: Set<string>, mergedPolicies: Policy[]): number {
+  let attached = 0;
+  const byId = new Map(targets.map(contact => [contact.id, contact]));
+  for (const contact of planned) {
+    const target = byId.get(contact.id);
+    if (!target) continue;
+    for (const policy of contact.policies || []) {
+      const key = policy.fwd?.key;
+      if (!key || !importedKeys.has(key)) continue;
+      if ((target.policies || []).some(item => item.id === policy.id || item.fwd?.key === key)) continue;
+      const merged = mergedPolicies.find(item => item.id === policy.id || item.fwd?.key === key) || policy;
+      target.policies = [...(target.policies || []), merged];
+      attached++;
+    }
+  }
+  return attached;
+}
+
 export function canonicalContactData(value: unknown): string {
   const ordered = (node: any): any => Array.isArray(node) ? node.map(ordered) : node && typeof node === 'object'
     ? Object.fromEntries(Object.keys(node).sort().map(key => [key, ordered(node[key])])) : node;
