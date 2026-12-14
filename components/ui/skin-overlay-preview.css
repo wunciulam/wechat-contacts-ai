@@ -17,6 +17,59 @@
 
 body{background:var(--ds-canvas)}
 
+/* ---------- 左侧导航：磨砂玻璃 + 底部 1/4 三色弥散 ---------- */
+.rail,
+.ui-navigation-drawer,
+aside[class*="w-64"],
+aside .group\/sidebar{
+  position:relative;
+  background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.52)) !important;
+  backdrop-filter:blur(20px) saturate(160%);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+  border-right:1px solid rgba(255,255,255,.7) !important;
+}
+.rail::before,
+aside > div:first-child::before{
+  content:"";
+  position:absolute;left:-30%;right:-30%;bottom:-10%;height:44%;top:auto;
+  background:
+    radial-gradient(58% 72% at 18% 94%, rgba(219,39,119,.5) 0%, rgba(219,39,119,0) 70%),
+    radial-gradient(56% 70% at 52% 102%, rgba(2,132,199,.45) 0%, rgba(2,132,199,0) 72%),
+    radial-gradient(62% 74% at 86% 90%, rgba(5,150,105,.45) 0%, rgba(5,150,105,0) 70%);
+  filter:blur(24px);opacity:.55;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.5) 34%,transparent 74%);
+  mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.5) 34%,transparent 74%);
+}
+.rail > *,aside[class*="w-64"] > *,aside > div:first-child > *{position:relative;z-index:1}
+/* 导航选中项：白玻璃胶囊 */
+.rail nav a.on,
+.ui-navigation-drawer nav a.on{
+  background:rgba(255,255,255,.9) !important;
+  color:#101828 !important;
+  box-shadow:0 6px 16px -12px rgba(16,24,40,.55),inset 0 0 0 1px rgba(255,255,255,.9);
+}
+
+/* ---------- KPI 卡：右上角彩色图标块 ---------- */
+.card [class*=rounded][class*=bg-gray-100],
+.card .rounded-lg.bg-gray-100{background:var(--ds-blue-50) !important;color:var(--ds-blue-700) !important;border:0}
+
+/* ---------- 头像：分类色浅底（随机稳定分配） ---------- */
+.contact-card .w-10,
+.contact-card [class*="w-10"][class*="rounded-lg"],
+.policy-contact-card .w-10{
+  background:var(--ds-blue-50) !important;
+  color:var(--ds-blue-700) !important;
+  border:0 !important;
+}
+
+/* ---------- 进展块：分类色系浅底 ---------- */
+.contact-card .contact-progress,
+.contact-card .bg-gray-50.rounded-md{
+  background:var(--ds-blue-50) !important;
+  border:1px solid var(--ds-blue-100) !important;
+}
+.contact-card .bg-gray-50.rounded-md .text-gray-500{color:var(--ds-blue-700) !important}
+
 /* ---------- 页面骨架：统一 24px 内容边距 ---------- */
 .contact-list-scroll{padding:24px !important}
 .followup-workspace-header{padding-left:24px !important;padding-right:24px !important}
