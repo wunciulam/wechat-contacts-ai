@@ -234,3 +234,10 @@ test('an explicit ownership choice wins over a differing ID card',()=>{
   assert.equal(selected.addedPolicies,1);
   assert.equal(selected.contacts.find(c=>c.id==='c1').policies.length,1);
 });
+
+
+test('payment end date is derived from the effective date and payment term',()=>{
+  const policy=planFwdImport([],payload([record()])).contacts[0].policies[0];
+  assert.equal(policy.paymentYears,'5年');
+  assert.equal(policy.paymentEndDate,'2030-11-13');
+});

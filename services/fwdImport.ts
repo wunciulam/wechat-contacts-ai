@@ -109,6 +109,15 @@ export function coveragePeriodLabel(value: unknown): string {
   return raw;
 }
 
+function addMonthsDate(value: string, months: number): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+  const [year, month, day] = value.split('-').map(Number);
+  const target = new Date(Date.UTC(year, month - 1 + months, 1));
+  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(day, last));
+  return target.toISOString().slice(0, 10);
+}
+
 // The detail endpoint nests the same information under different section names per
 // product, so read it by field alias instead of assuming one fixed shape.
 const CURRENCY_FIELDS = ['currency','coveragecurrency','policycurrency','currencycode','coin','幣種','幣別','保单货币','保單貨幣','货币'] as const;
@@ -651,7 +660,11 @@ export function normalizeFwd(payload: FwdPayload): { items: IncomingPolicy[]; du
     const detailCoveragePeriod = findNested(detail, COVERAGE_PERIOD_FIELDS) ?? findLabeledValue(detail, ['保障期間','保障期间','保障年期','保險年期','保险年期','保障期限','Coverage Period','Insurance Period','Policy Term']) ?? detailInfo.coverage_period ?? detailInfo.insurance_period ?? detailInfo.insurancePeriod;
     const coveragePeriod = coveragePeriodLabel([...new Set(source.coverages.map(x => x.insurancePeriod).filter(Boolean))].join('、') || detailCoveragePeriod) || (source.expiryDate ? `至 ${source.expiryDate}` : '');
     // paid_to_date / next anniversary are the next billing date, never the term end.
-    const paymentEndDate = text(findNested(detail, PAYMENT_END_FIELDS) ?? detailInfo.payment_end_date ?? '');
+    let paymentEndDate = text(findNested(detail, PAYMENT_END_FIELDS) ?? detailInfo.payment_end_date ?? '');
+    if (!paymentEndDate) {
+      const years = /^(\d+)年$/.exec(paymentYears);
+      if (years && source.effectiveDate) paymentEndDate = addMonthsDate(source.effectiveDate, Number(years[1]) * 12);
+    }
     const nextPayDate = dateKey(source.nextPayDate || coverage.next_policy_anniversary_date || coverage.next_billing_date || coverage.paid_to_date || findNested(detail, NEXT_PAY_FIELDS) || '');
     const applicationNumber = text(coverage.application_number || coverage.application_no || coverage.proposal_no || coverage.proposal_number || findNested(detail, APPLICATION_NUMBER_FIELDS) || '');
     const levy = source.levy || extractLevy(detail, coverage);

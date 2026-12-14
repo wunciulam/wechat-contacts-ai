@@ -8,7 +8,7 @@ import PolicyPaymentSummary, { formatMoney, policyCurrency } from './PolicyPayme
 import { Edit2, Save } from 'lucide-react';
 import type { Contact } from "../types";
 import React, { useState } from "react";
-import { ManagedPolicy, nextPayment } from "../services/renewal";
+import { ManagedPolicy, nextPayment, paymentTermEnd, today } from "../services/renewal";
 export default function PolicyDetail({
   policy,
   contacts,
@@ -29,12 +29,18 @@ export default function PolicyDetail({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(policy),
     [saved, setSaved] = useState(false);
-  React.useEffect(() => setDraft(policy), [policy]);
+  React.useEffect(() => setDraft({...policy, paymentEndDate: policy.paymentEndDate || paymentTermEnd(policy)}), [policy]);
   React.useEffect(() => { onDirtyChange?.(editing && JSON.stringify(draft) !== JSON.stringify(policy)); }, [draft, policy, editing, onDirtyChange]);
   const fields = policyFields;
   const sortedPayments = [...policy.payments].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
+  const next = nextPayment(policy);
+  const nextRecorded = !!next && policy.payments.some(payment => payment.date === next.date);
+  const showNext = !!next && !nextRecorded;
+  const nextDays = next ? Math.round((Date.parse(next.date + 'T00:00:00+08:00') - Date.parse(today() + 'T00:00:00+08:00')) / 86400000) : 0;
+  const nextStatus = nextDays < 0 ? `已逾期 ${-nextDays} 天` : next?.estimated ? '预计待缴' : '待缴费';
+  const paymentEnd = policy.paymentEndDate || paymentTermEnd(policy);
   return (
     <>
 
@@ -51,7 +57,7 @@ export default function PolicyDetail({
       {!editing && <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
         {fields.filter(([key]) => !['productName','policyNumber'].includes(key)).map(([key,label]) => <div key={key}>
           <dt className="text-xs text-gray-500">{label}</dt>
-          <dd className="mt-1 break-words text-sm">{['premium','insuranceLevy','coverage'].includes(key) ? formatMoney(policy[key], policyCurrency(policy)) : String(policy[key] ?? '') || '待补充'}</dd>
+          <dd className="mt-1 break-words text-sm">{['premium','insuranceLevy','coverage'].includes(key) ? formatMoney(policy[key], policyCurrency(policy)) : key==='paymentEndDate' ? (paymentEnd || '待补充') : String(policy[key] ?? '') || '待补充'}</dd>
         </div>)}
       </dl>}
       {editing && <>
@@ -73,9 +79,16 @@ export default function PolicyDetail({
 
       <details className="mt-6 border-t border-gray-100 pt-4" open>
         <summary className="font-medium cursor-pointer">
-          缴费历史（{policy.payments.length}期）
+          缴费历史（{policy.payments.length}期{showNext?`，另有 1 期待缴`:''}）
         </summary>
         <div className="policy-payment-mobile-list md:hidden">
+          {showNext && next && <article className="policy-payment-mobile-card">
+            <header><strong>{next.date}</strong><span className={nextDays < 0 ? 'text-danger-600' : ''}>{nextStatus}</span></header>
+            <dl>
+              <div><dt>应缴金额</dt><dd>{formatMoney(next.amount, policyCurrency(policy))}</dd></div>
+            </dl>
+            <Button disabled={busy} className="self-start" onClick={() => onMark(next.date)} variant="secondary" size="sm">标记已缴费</Button>
+          </article>}
           {sortedPayments.map((q) => (
             <article key={q.date} className="policy-payment-mobile-card">
               <header>
@@ -90,7 +103,7 @@ export default function PolicyDetail({
                 <div>
                   <dt>应缴金额</dt>
                   <dd>
-                    {formatMoney(q.amount, policy.mingya?.currency)}
+                    {formatMoney(q.amount, policyCurrency(policy))}
                   </dd>
                 </div>
               </dl>
@@ -116,7 +129,7 @@ export default function PolicyDetail({
               </Button>
             </article>
           ))}
-          {!policy.payments.length && (
+          {!policy.payments.length && !showNext && (
             <p className="policy-payment-mobile-empty">尚未导入应缴明细</p>
           )}
         </div>
@@ -132,13 +145,20 @@ export default function PolicyDetail({
               </tr>
             </thead>
             <tbody>
+              {showNext && next && <tr className="policy-payment-row border-b border-gray-100">
+                <td data-label="应缴日期" className="p-3 whitespace-nowrap">{next.date}</td>
+                <td data-label="实缴日期" className="p-3 whitespace-nowrap">—</td>
+                <td data-label="金额" className="p-3 whitespace-nowrap text-right tabular-nums">{formatMoney(next.amount, policyCurrency(policy))}</td>
+                <td data-label="缴费状态" className={`p-3 ${nextDays < 0 ? 'text-danger-600' : ''}`}>{nextStatus}</td>
+                <td className="policy-payment-actions p-3 text-right"><Button disabled={busy} className="" onClick={() => onMark(next.date)} variant="secondary" size="sm">标记已缴费</Button></td>
+              </tr>}
               {sortedPayments
                 .map((q) => (
                   <React.Fragment key={q.date}>
                     <tr className="policy-payment-row border-b border-gray-100">
                       <td data-label="应缴日期" className="p-3 whitespace-nowrap">{q.date}</td>
                       <td data-label="实缴日期" className="p-3 whitespace-nowrap">{q.paidAt || '—'}</td>
-                      <td data-label="金额" className="p-3 whitespace-nowrap text-right tabular-nums">{formatMoney(q.amount, policy.mingya?.currency)}</td>
+                      <td data-label="金额" className="p-3 whitespace-nowrap text-right tabular-nums">{formatMoney(q.amount, policyCurrency(policy))}</td>
                       <td data-label="缴费状态" className="p-3">{q.status}</td>
                       <td className="policy-payment-actions p-3 text-right">
                         <Button
@@ -169,7 +189,7 @@ export default function PolicyDetail({
                 ))}
             </tbody>
           </table>
-          {!policy.payments.length && (
+          {!policy.payments.length && !showNext && (
             <p className="text-gray-400 py-4">尚未导入应缴明细</p>
           )}
         </div>

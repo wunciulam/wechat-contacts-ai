@@ -100,6 +100,7 @@ import {
   projectContacts,
   normalizedFrequency,
   migrate,
+  seedFirstFwdPayment,
 } from "../services/renewal.ts";
 test("annual next payment is estimated and stops at payment term", () => {
   const a = {
@@ -268,4 +269,11 @@ test('a new FWD policy merged into an existing contact survives the save project
   const projected = projectContacts(planContacts, renewalPolicies);
   assert.equal(projected[0].policies.length, 2);
   assert.ok(projected[0].policies.some(p => p.policyNumber === '87040455'));
+});
+
+test('FWD policies without payment history get the first premium recorded as paid', () => {
+  const policy: any = {...p, effectiveDate: '2026-02-16', premium: '1536', payments: [], fwd: {key: 'fwd-1'}};
+  const [seeded] = seedFirstFwdPayment([policy]);
+  assert.equal(seeded.payments.length, 1);
+  assert.deepEqual(seeded.payments[0], {date: '2026-02-16', amount: '1536', status: '已缴费', source: 'FWD 首期'});
 });
