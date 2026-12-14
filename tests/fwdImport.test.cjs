@@ -221,3 +221,16 @@ test('imported policies are re-attached when projection drops them',()=>{
   assert.equal(attached,1);
   assert.equal(dropped.policies.length,1);
 });
+
+
+test('an explicit ownership choice wins over a differing ID card',()=>{
+  const p=payload([record()]);
+  const existing=contact({nickname:'程伟康',remarkName:'程伟康',idCard:'REAL-ID-123',phoneNumber:'13900000000'});
+  const first=planFwdImport([existing],p);
+  assert.equal(first.issues.length,1);
+  assert.equal(first.issues[0].auto,false); // ID differs, so not auto-merged
+  const selected=planFwdImport([existing],p,{[first.issues[0].key]:'c1'});
+  assert.equal(selected.issues.length,0);
+  assert.equal(selected.addedPolicies,1);
+  assert.equal(selected.contacts.find(c=>c.id==='c1').policies.length,1);
+});

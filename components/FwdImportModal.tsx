@@ -34,8 +34,9 @@ function PolicyDetails({policy}:{policy:any}) {
 }
 export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApply}:Props){
   const [payload,setPayload]=useState<FwdPayload|null>(null),[snapshot,setSnapshot]=useState<ContactImportSnapshot|null>(null);
-  const [resolutions,setResolutions]=useState<Resolutions>({}),[mode,setMode]=useState<MergeMode>('fill');
-  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState(false),[query,setQuery]=useState('');
+  const [resolutions,setResolutions]=useState<Resolutions>({});
+  const mode:MergeMode='fill';
+  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState(false),[query,setQuery]=useState(''),[onlyPending,setOnlyPending]=useState(false);
   const [appliedPlan,setAppliedPlan]=useState<ImportPlan|null>(null);
   const [expanded,setExpanded]=useState<Set<string>>(new Set());
   const input=useRef<HTMLInputElement>(null),loadRef=useRef(onLoad);loadRef.current=onLoad;
@@ -60,10 +61,12 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
     }catch(e){return {plan:null,error:'文件包含无法识别的字段，请重新采集并导出。'};}
   },[payload,snapshot,resolutions,mode]);
   const plan=result.plan;
-  const rows=plan?.rows.filter(r=>!query||`${r.name} ${r.number} ${r.product} ${r.contact}`.toLowerCase().includes(query.toLowerCase()))||[];
+  const rows=plan?.rows.filter(r=>!onlyPending||r.action==='待核对').filter(r=>!query||`${r.name} ${r.number} ${r.product} ${r.contact}`.toLowerCase().includes(query.toLowerCase()))||[];
   const unresolved = !!plan && plan.issues.some(i => !resolutions[i.key]);
   const bulkMergeTargets = plan?.issues.filter(i => i.candidates.length === 1 && i.allowNew) || [];
   const unresolvedCount = plan?.issues.filter(i => !resolutions[i.key]).length || 0;
+  const resolvedCount = (plan?.issues.length || 0) - unresolvedCount;
+  const pendingRows = plan?.rows.filter(r => r.action === '待核对').length || 0;
   const mergeAllCandidates = () => {
     if (!plan) return;
     setResolutions(resolveImportIssues(plan, resolutions, false));
@@ -108,18 +111,13 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
           <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
             {([['新增客户',plan.addedContacts],['补充客户',plan.updatedContacts],['新增保单',plan.addedPolicies],['更新保单',plan.updatedPolicies]] as const).map(([k,v])=><div key={k}><dt className="text-xs text-gray-500">{k}</dt><dd className="text-lg font-semibold">{v}</dd></div>)}
           </dl>
-          <Field className="w-56 max-w-full sm:max-w-md" label={<>已有保单处理方式</>}>
-            <Select id="fwd-mode" className="" disabled={busy} value={mode} onValueChange={selectedValue => setMode(selectedValue as MergeMode)}>
-              <option value="fill">保留已有资料，只补空缺字段</option><option value="source">用 FWD 资料覆盖已有字段</option>
-            </Select>
-            <p className="mt-2 text-xs leading-relaxed text-gray-500">{mode==='fill'?'已有保单保留你填过的内容，只补 FWD 有、系统里空着的字段；新保单照常新增。':'已有保单的字段改为 FWD 本次采集值；新保单照常新增。'}</p>
-          </Field>
+          <p className="text-xs leading-relaxed text-gray-500">已有保单默认保留你填过的内容，只补 FWD 有、系统里空着的字段；新保单照常新增。</p>
           <details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer text-gray-600">合并规则</summary><p className="mt-3 text-xs leading-relaxed text-gray-500">客户按投保人归属，姓名繁体与系统简体匹配去重；保留微信备注、标签和跟进记录。同号续保按生效日期区分。新增保单缺少的字段用 FWD 字段补充。</p></details>
           {plan.issues.length>0&&<section className="space-y-4 border-t border-gray-100 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-semibold">需要核对的客户（{plan.issues.length}）</h3>
-                <p className="mt-1 text-xs leading-relaxed text-gray-500">选择已有联系人或建立独立客户；不处理则这些客户本次不会导入。</p>
+                <p className="mt-1 text-xs leading-relaxed text-gray-500">已选择 {resolvedCount} 位，待选择 {unresolvedCount} 位。不处理则这些客户本次不会导入。</p>
               </div>
               {bulkMergeTargets.length>0&&<Button disabled={busy} onClick={mergeAllCandidates} variant="secondary">全部合并到已有客户（{bulkMergeTargets.length}）</Button>}
             </div>
@@ -130,8 +128,11 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
               </Select></label>
             </div>)}
           </section>}
-          <details className="border-t border-gray-100 pt-4" open><summary className="cursor-pointer">保单明细（{plan.rows.length}）{plan.duplicateRows?`，已忽略 ${plan.duplicateRows} 条重复`:''}</summary>
-            <SearchInput className="mt-4" aria-label="搜索导入保单" placeholder="搜索客户、保单号或产品" value={query} onChange={e=>setQuery(e.target.value)}/>
+          <details className="border-t border-gray-100 pt-4" open><summary className="cursor-pointer">保单明细（{plan.rows.length}）{pendingRows?`，其中待核对 ${pendingRows} 份`:''}{plan.duplicateRows?`，已忽略 ${plan.duplicateRows} 条重复`:''}</summary>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <SearchInput className="min-w-0 flex-1" aria-label="搜索导入保单" placeholder="搜索客户、保单号或产品" value={query} onChange={e=>setQuery(e.target.value)}/>
+              <Button aria-pressed={onlyPending} disabled={!pendingRows} onClick={()=>setOnlyPending(value=>!value)} variant={onlyPending?'primary':'secondary'} size="sm">只看待核对（{pendingRows}）</Button>
+            </div>
             <div className="mt-4 hidden rounded-lg border border-gray-200 sm:block">
               <table className="w-full text-left">
                 <thead className="table-header sticky top-0"><tr>{['','投保人','保单','处理结果','归属客户'].map((h,i)=><th key={i} className="px-4 py-3 font-medium whitespace-nowrap">{h||''}</th>)}</tr></thead>
