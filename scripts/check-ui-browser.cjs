@@ -148,6 +148,7 @@ function command(args) {
   await run("Mingya automatic capture and install guide", "mingya-capture.js");
   await run("fixture reset", "setup.js");
   await run("FWD automatic capture and install guide", "fwd-capture.js");
+  await run("FWD import footer layout", "fwd-footer-measure.js");
   await run("fixture reset", "setup.js");
   await run("mobile compact page headers", "mobile-header.js");
   await run("fixture reset", "setup.js");

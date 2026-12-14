@@ -927,6 +927,41 @@ body {
 }
 
 @layer components {
+  /* Import dialog actions stay on one line; the hint sits in its own row above. */
+  .fwd-import-footer {
+    flex-wrap:nowrap;
+    align-items:center;
+    justify-content:flex-end;
+    gap:8px;
+  }
+  .fwd-import-footer>.btn {
+    flex:0 0 auto;
+    white-space:nowrap;
+  }
+  .fwd-skip-short {
+    display:none;
+  }
+  .fwd-skip-long {
+    display:inline;
+  }
+  @media (max-width:640px) {
+    /* The global mobile footer rule stretches every button to an equal share, which
+       clips long labels. Size by content instead and keep all actions on one line. */
+    .workspace-dialog-footer>.fwd-import-footer>button {
+      flex:0 1 auto !important;
+      width:auto !important;
+      min-width:0 !important;
+      padding-inline:10px !important;
+      font-size:13px;
+    }
+    .fwd-skip-short {
+      display:inline;
+    }
+    .fwd-skip-long {
+      display:none;
+    }
+  }
+
 .mobile-header-page-actions>.icon-btn {color:var(--color-gray-600);}
 .page-header-compact-mobile {min-width:0;}
 .page-header-mobile-leading {display:flex;align-items:center;gap:8px;min-width:0;flex:1;}

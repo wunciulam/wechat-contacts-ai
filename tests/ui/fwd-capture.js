@@ -135,7 +135,18 @@ async (page) => {
   const issuePreview = page.getByRole("dialog", { name: "FWD 保单导入", exact: true });
   await issuePreview.getByText("同名联系人已存在，请确认归属", { exact: true }).first().waitFor();
   await issuePreview.getByText(/还有 1 位客户未选择归属/).waitFor();
-  const bulk = issuePreview.getByRole("button", { name: /全部合并到已有客户/, exact: false });
+  const footerRow = await issuePreview.locator(".fwd-import-footer").evaluate(node => {
+    const buttons = Array.from(node.querySelectorAll("button")).map(button => {
+      const box = button.getBoundingClientRect();
+      return {top: Math.round(box.top), clipped: button.scrollWidth > button.clientWidth + 1};
+    });
+    return {count: buttons.length, rows: new Set(buttons.map(item => item.top)).size, clipped: buttons.some(item => item.clipped)};
+  });
+  if (footerRow.rows !== 1 || footerRow.clipped) throw Error("import footer actions must stay on one line without clipping: " + JSON.stringify(footerRow));
+  // Replacing the file is a secondary action and lives in the title bar, not the footer.
+  await issuePreview.getByRole("button", { name: "更换文件", exact: true }).waitFor();
+  if (await issuePreview.locator(".fwd-import-footer").getByRole("button", { name: "更换文件", exact: true }).count()) throw Error("replace-file action must not be in the footer");
+  const bulk = issuePreview.getByRole("button", { name: /批量合并到已有客户/, exact: false });
   await bulk.waitFor();
   await bulk.click();
   await page.waitForFunction(() => {

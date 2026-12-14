@@ -55,7 +55,7 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
   const plan=result.plan;
   const rows=plan?.rows.filter(r=>!onlyPending||r.action==='待核对').filter(r=>!query||`${r.name} ${r.number} ${r.product} ${r.contact}`.toLowerCase().includes(query.toLowerCase()))||[];
   const unresolved = !!plan && plan.issues.some(i => !resolutions[i.key]);
-  const bulkMergeTargets = plan?.issues.filter(i => i.candidates.length === 1 && i.allowNew) || [];
+  const bulkMergeTargets = plan?.issues.filter(i => !resolutions[i.key]) || [];
   const unresolvedCount = plan?.issues.filter(i => !resolutions[i.key]).length || 0;
   const resolvedCount = (plan?.issues.length || 0) - unresolvedCount;
   const pendingRows = plan?.rows.filter(r => r.action === '待核对').length || 0;
@@ -63,6 +63,8 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
     if (!plan) return;
     setResolutions(resolveImportIssues(plan, resolutions, false));
   };
+  const bulkAutoCount = plan?.issues.filter(i => !resolutions[i.key] && i.candidates.length === 1 && i.allowNew).length || 0;
+  const bulkManualCount = bulkMergeTargets.length - bulkAutoCount;
   const toggle=(key:string)=>setExpanded(prev=>{const next=new Set(prev);next.has(key)?next.delete(key):next.add(key);return next;});
   if(!open)return null;
   async function choose(file?:File){if(!file)return;setError('');setDone(false);setResolutions({});setExpanded(new Set());try{if(file.size>64*1024*1024)throw new Error('文件超过 64 MB，请分批导出。');setPayload(parseFwdPayload(JSON.parse(await file.text())));}catch(e){setError((e as Error).message);}if(input.current)input.current.value='';}
@@ -85,7 +87,11 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
     }catch(e){setError((e as Error).message);}
     finally{setBusy(false);}
   }
-  return <WorkspaceDialog title="FWD 保单导入" size="import" closeDisabled={busy} className="fwd-dialog" onClose={()=>{if(!busy)onClose();}}>
+  return <WorkspaceDialog title="FWD 保单导入" accessibleTitle="FWD 保单导入" size="import" closeDisabled={busy} className="fwd-dialog" onClose={()=>{if(!busy)onClose();}}
+    headerContent={!done&&payload?<div className="flex min-w-0 items-center gap-3">
+      <h2 className="truncate text-base font-semibold">FWD 保单导入</h2>
+      <IconButton aria-label="更换文件" title="更换文件" className="shrink-0 rounded-md text-gray-500 hover:bg-gray-100" disabled={busy} onClick={()=>input.current?.click()}><Upload size={18} aria-hidden="true"/></IconButton>
+    </div>:undefined}>
     <div className="space-y-4 text-sm">
       {(error||result.error)&&<p className="flex items-start gap-2 text-danger-600" role="alert"><AlertCircle size={16} className="mt-0.5 shrink-0"/>{error||result.error}</p>}
       {done ? <div className="space-y-2" role="status">
@@ -111,7 +117,8 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
                 <h3 className="font-semibold">需要核对的客户（{plan.issues.length}）</h3>
                 <p className="mt-1 text-xs leading-relaxed text-gray-500">已选择 {resolvedCount} 位，待选择 {unresolvedCount} 位。不处理则这些客户本次不会导入。</p>
               </div>
-              {bulkMergeTargets.length>0&&<Button disabled={busy} onClick={mergeAllCandidates} variant="secondary">全部合并到已有客户（{bulkMergeTargets.length}）</Button>}
+              {bulkMergeTargets.length>0&&<Button disabled={busy} onClick={mergeAllCandidates} variant="secondary">批量合并到已有客户（{bulkMergeTargets.length}）</Button>}
+              {bulkMergeTargets.length>0&&bulkMergeTargets.some(i=>!(i.candidates.length===1&&i.allowNew))&&<p className="text-xs leading-relaxed text-gray-500">{bulkAutoCount>0?`点击后自动合并 ${bulkAutoCount} 位单一同名客户；`:''}{bulkManualCount>0?`${bulkManualCount} 位存在多个候选或保单号冲突，需要逐个选择。`:''}</p>}
             </div>
             {plan.issues.map(issue=><div key={issue.key} className="grid items-start gap-x-6 gap-y-3 border-b border-gray-100 pb-4 sm:grid-cols-2">
               <div><h4 className="font-medium">{issue.name||'未提供姓名'}</h4><p className="mt-1.5 text-xs leading-relaxed text-gray-500">{issue.reason}</p></div>
@@ -137,14 +144,14 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
           {(plan.unchangedPolicies>0||!plan.issues.length&&plan.skippedPolicies>0)&&<p className="text-xs text-gray-500">{[plan.unchangedPolicies>0?`${plan.unchangedPolicies} 份无变化`:null,!plan.issues.length&&plan.skippedPolicies>0?`${plan.skippedPolicies} 份本次跳过`:null].filter(Boolean).join('，')}。</p>}
         </>}
       </>}
+      {unresolvedCount>0&&!done&&<p role="status" className="border-t border-gray-100 px-5 py-3 text-xs leading-relaxed text-amber-700">还有 {unresolvedCount} 位客户未选择归属；跳过则这些客户本次不导入、保单不保存。</p>}
       <input hidden ref={input} type="file" accept=".json,application/json" onChange={e=>choose(e.target.files?.[0])}/>
     </div>
-    <WorkspaceDialogFooter>
+    <WorkspaceDialogFooter className="fwd-import-footer">
       {done ? <Button className="" onClick={onClose} variant="primary">查看客户保单</Button> : <>
-        {unresolvedCount>0&&!done&&<p className="mr-auto text-xs leading-relaxed text-amber-700">还有 {unresolvedCount} 位客户未选择归属；跳过则这些客户本次不导入、保单不保存。</p>}
         <Button className="" disabled={busy} onClick={onClose} variant="secondary">取消</Button>
-        {payload&&<><Button className="" disabled={busy} onClick={()=>input.current?.click()} variant="secondary">更换文件</Button>
-          {unresolvedCount>0&&<Button className="" disabled={busy} onClick={applySkippingUnresolved} variant="secondary">跳过未选客户并导入（{unresolvedCount}）</Button>}
+        {payload&&<>
+          {unresolvedCount>0&&<Button className="" disabled={busy} onClick={applySkippingUnresolved} variant="secondary"><span className="fwd-skip-short">跳过并导入（{unresolvedCount}）</span><span className="fwd-skip-long">跳过未选客户并导入（{unresolvedCount}）</span></Button>}
           <Button className="" disabled={busy||!plan||unresolved||!plan.addedPolicies&&!plan.updatedPolicies&&!plan.updatedContacts} onClick={apply} variant="primary" validate>{busy?'正在保存…':'确认合并导入'}</Button></>}
       </>}
     </WorkspaceDialogFooter>
