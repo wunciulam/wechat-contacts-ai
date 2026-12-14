@@ -6,6 +6,7 @@ import {
   dueItems,
   parseWorkbook,
   candidates,
+  correctStoredFwdPolicy,
 } from "../services/renewal.ts";
 import * as XLSX from "xlsx";
 const p: any = {
@@ -284,4 +285,32 @@ test('a corrected FWD effective date moves the auto-seeded first installment', (
   assert.equal(seeded.payments[0].date, '2025-12-24');
   assert.equal(seeded.payments[0].source, 'FWD 首期');
   assert.equal(seeded.payments[1].date, '2026-12-24');
+});
+
+test('stored FWD policies are corrected from raw issue/paid dates on load', () => {
+  const old: any = {
+    ...p,
+    id: 'fwd-old',
+    company: 'FWD',
+    policyNumber: '86482449',
+    effectiveDate: '2026-03-27',
+    nextPayDate: '2027-12-24',
+    paymentEndDate: '2046-03-27',
+    paymentYears: '20年',
+    premium: '1536',
+    payments: [{date: '2026-03-27', amount: '1536', status: '已缴费', source: 'FWD 首期'}],
+    fwd: {
+      key: '41948639:86482449',
+      effectiveDate: '2026-03-27', nextPayDate: '2027-12-24', expiryDate: '2092-12-24',
+      rawCoverage: {issue_date: '2025-12-24', coverage_issue_date: '2025-12-24', inforce_date: '2026-03-27', paid_to_date: '2026-12-24', mat_or_exp_date: '2092-12-24'},
+      rawDetail: {info: {issue_date: '2025-12-24', inforce_date: '2026-03-27', paid_to_date: '2026-12-24'}},
+    },
+  };
+  const [fixed] = mergePolicies([old], []);
+  assert.equal(fixed.effectiveDate, '2025-12-24');
+  assert.equal(fixed.nextPayDate, '2026-12-24');
+  assert.equal(fixed.paymentEndDate, '2045-12-24');
+  assert.equal(fixed.payments[0].date, '2025-12-24');
+  assert.equal(fixed.fwd?.effectiveDate, '2025-12-24');
+  assert.equal(correctStoredFwdPolicy(fixed).effectiveDate, '2025-12-24');
 });

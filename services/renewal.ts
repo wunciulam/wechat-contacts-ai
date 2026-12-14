@@ -207,8 +207,49 @@ export function mergePolicies(old: ManagedPolicy[], incoming: ManagedPolicy[]) {
       payments: reconcileMingyaPayments([...payments.values()].sort((a,b)=>a.date.localeCompare(b.date)), {...prev,...nonempty} as ManagedPolicy),
     });
   }
-  return [...map.values()];
+  return [...map.values()].map(correctStoredFwdPolicy);
 }
+
+// Older FWD imports mapped the API's inforce_date (policy signing date) as the policy
+// effective date. The stored raw payload still has the real fields: issue_date is the
+// coverage effective date and paid_to_date is the next premium due date. Re-derive the
+// dates on load so existing policies are corrected without another import.
+export function correctStoredFwdPolicy(policy: ManagedPolicy): ManagedPolicy {
+  if (!policy.fwd) return policy;
+  const coverage = (policy.fwd.rawCoverage || {}) as Record<string, any>;
+  const info = ((policy.fwd.rawDetail as any)?.info || {}) as Record<string, any>;
+  const effective = date(info.issue_date || info.coverage_issue_date || coverage.coverage_issue_date || coverage.issue_date || policy.effectiveDate || policy.fwd.effectiveDate);
+  const next = date(coverage.paid_to_date || info.paid_to_date || policy.nextPayDate || policy.fwd.nextPayDate);
+  const expiry = date(coverage.mat_or_exp_date || coverage.coverage_term_date || info.mat_or_exp_date || policy.expiryDate || policy.fwd.expiryDate);
+  const years = /^(\d+)年$/.exec(policy.paymentYears || '');
+  const end = effective && years ? addMonths(effective, Number(years[1]) * 12) : '';
+  const nextPolicy: ManagedPolicy = {...policy};
+  let changed = false;
+  if (effective && effective !== policy.effectiveDate) { nextPolicy.effectiveDate = effective; changed = true; }
+  if (next && next !== policy.nextPayDate) { nextPolicy.nextPayDate = next; changed = true; }
+  if (expiry && expiry !== policy.expiryDate) { nextPolicy.expiryDate = expiry; changed = true; }
+  if (end && end !== policy.paymentEndDate) { nextPolicy.paymentEndDate = end; changed = true; }
+  if (effective) {
+    const payments = policy.payments || [];
+    const seeded = payments.find(payment => payment.source === 'FWD 首期');
+    if (seeded && seeded.date !== effective) {
+      const targetTaken = payments.some(payment => payment !== seeded && payment.date === effective);
+      nextPolicy.payments = targetTaken
+        ? payments.filter(payment => payment !== seeded)
+        : payments.map(payment => payment === seeded ? {...payment, date: effective, amount: policy.premium || payment.amount} : payment);
+      changed = true;
+    }
+  }
+  if (!changed) return policy;
+  nextPolicy.fwd = {
+    ...policy.fwd,
+    effectiveDate: effective || policy.fwd.effectiveDate,
+    nextPayDate: next || policy.fwd.nextPayDate,
+    expiryDate: expiry || policy.fwd.expiryDate,
+  };
+  return nextPolicy;
+}
+
 export function latestPayment(p: ManagedPolicy) {
   const latest = [...p.payments].sort((a, b) =>
     b.date.localeCompare(a.date),
