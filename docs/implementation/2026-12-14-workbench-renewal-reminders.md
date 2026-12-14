@@ -82,6 +82,9 @@
 - 续费提醒列表限高：桌面约 5 行（480px），手机 52vh；超过时在卡片内部滚动，不再把工作台拉长。
 - 每行新增「标记已联系」「标记已续费」：已联系写 payment.contactedAt 并给到期类写保单级 reminderContacted（无迁移），行内变为「已联系」；已续费复用现有 mark_policy_installment_v1（缴费→已缴费，到期→已续保），成功后该条从提醒中移除。复制提醒仍只生成文案。
 - 持久化：已续费走 RPC，保持续期与客户保单投影一致；已联系用 saveImport 一次写入 renewal_v1 与 contacts（只改状态字段），成功后更新 renewalCache 与 App 客户资料。全量政策基于完整客户列表合并，避免过滤后的工作台丢单。
-- 测试更新：`tests/ui/renewal-reminders.js` 改为 6 份保单、2 个客户组，断言分组、卡片内部滚动、公司不出现、已联系状态与已续费移除；`tests/ui/setup.js` 增加 mark RPC 与 app_data 写入的 fixture 持久化。`npm run check:release` 通过（179 项业务测试、UI 合同 113 文件 0 违规、完整回归 73 步，bundled Chromium）。
-- 截图：`output/release-workbench-renewal-reminders/workbench-renewal-reminders-desktop.png`、`...mobile.png`、`...mobile-rows.png`（发布后更新）。
+- 测试更新：`tests/ui/renewal-reminders.js` 改为 6 份保单、2 个客户组，断言分组、卡片内部滚动、公司不出现、已联系状态与已续费移除；`tests/ui/setup.js` 增加 mark RPC 与 app_data 写入的 fixture 持久化。稳定了 `tests/ui/controls.js` 日期键盘操作的前置点击。合并最新 FWD 前，`npm run check:release` 通过（179 项业务测试、UI 合同 113 文件 0 违规、完整回归 73 步，bundled Chromium）。合并 `15202f2` 后：类型检查、182 项业务测试、UI 合同 113 文件 0 违规、生产构建通过；续费提醒与 FWD 采集两个浏览器用例通过。
+- 截图已复制到主工作区 `output/release-workbench-renewal-reminders/`：`workbench-renewal-reminders-desktop.png`、`workbench-renewal-reminders-mobile.png`、`workbench-renewal-reminders-mobile-rows.png`。
+- 预览 `https://0650c3b4.baobao-46d.pages.dev`（别名 `workbench-renewal-iter2`），资源与续费提醒用例通过。
+- 生产 `https://52c83015.baobao-46d.pages.dev`；上传 `Uploaded 0 files (34 already uploaded)` 复用预览构建；正式资源 `main-DnfL14FC.js`、`index-D9A-yzK0.js`、`upload-CXuwzjjg.js`、`index-C3bM9rzH.css` 均 200；正式域名完整回归 73 步通过（含 `workbench renewal reminders and copy`）。
+- 并行发布风险：首次部署后被 `codex/fwd-import-fields` 的 `f431303` 覆盖；已合并该分支最新 `15202f2` 并重新部署恢复。之后 FWD 分支若再次单独发布，需要基于本合并提交，否则续费提醒会再次消失。
 - 未改数据库结构、未动真实客户数据。
