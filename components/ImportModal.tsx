@@ -761,7 +761,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
       bodyClassName="min-h-0 flex flex-1 flex-col overflow-hidden"
     >
       {!initialData && (
-        <div className="px-5 pt-4 pb-0 flex shrink-0 gap-2 overflow-x-auto">
+        <div className="mobile-import-tabs px-5 pt-4 pb-0 flex shrink-0 gap-2 overflow-x-auto">
           <Button
             onClick={() => setActiveTab("policies")}
             className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors whitespace-nowrap ${activeTab === "policies" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"}`}
@@ -1644,7 +1644,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                                   {record.content}
                                 </p>
                                 <ChatFollowUpDetails record={record} />
-                                <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="absolute top-4 right-4 flex gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                                   <IconButton
                                     disabled={historyBusy || profileBusy}
                                     aria-label="编辑跟进记录"

@@ -131,7 +131,7 @@ export const QuickFollowUpForm: React.FC<QuickFollowUpFormProps> = ({
             <IconButton
               type="button"
               onClick={() => handleRemoveTodo(item.id)}
-              className="opacity-0 group-hover/todo:opacity-100 text-gray-300 hover:text-gray-600 transition-colors" aria-label="删除"
+              className="opacity-100 md:opacity-0 md:group-hover/todo:opacity-100 text-gray-300 hover:text-gray-600 transition-colors" aria-label="删除"
             >
               <Trash2 size={16} />
             </IconButton>

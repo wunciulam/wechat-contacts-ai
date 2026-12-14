@@ -2430,5 +2430,40 @@ select.input { padding-right: 32px; }
 
     /* 邀请：保留必要说明，去掉手机上的重复步骤图 */
     .invite-flow {display:none;}
+
+@layer components {
+  /* 勾选热区：桌面保持原样，手机扩到 44×44 */
+  .ui-checkbox-hit { display: contents; }
+  @media (max-width: 767px) {
+    .ui-checkbox-hit {
+      display: inline-flex; align-items: center; justify-content: center;
+      flex: 0 0 auto; width: 44px; height: 44px; margin: -14px;
+    }
+    .ui-checkbox-hit>.ui-checkbox {
+      appearance: none; -webkit-appearance: none; margin: 0; width: 44px; height: 44px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect x='1.25' y='1.25' width='17.5' height='17.5' rx='3.5' fill='%23fff' stroke='%23d4d4d4' stroke-width='1.5'/%3E%3C/svg%3E") center / 20px 20px no-repeat;
+    }
+    .ui-checkbox-hit>.ui-checkbox:checked {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' rx='4' fill='%23171717'/%3E%3Cpath d='M5.6 10.4l2.9 2.9 6-6.2' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+    .ui-checkbox-hit>.ui-checkbox:indeterminate {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' rx='4' fill='%23171717'/%3E%3Cpath d='M5.5 10h9' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    }
+    .ui-checkbox-hit>.ui-checkbox:disabled { opacity: .45; }
+    .ui-navigation-drawer .ui-checkbox-hit { display: contents; }
+  }
+}
+
+@layer components {
+  @media (max-width: 767px) {
+    /* 添加/导入入口：手机两列换行，禁止横向滚动 */
+    .mobile-import-tabs {
+      display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow: visible !important; row-gap: 8px;
+    }
+    .mobile-import-tabs>button { width: 100%; justify-content: center; white-space: nowrap; }
+  }
+}
+
   }
 }
