@@ -4,15 +4,22 @@
   if (window.__mingyaExport) return;
   const BASE = 'https://policy.mingya.com.cn/pms-1.0/api/policyCenter/';
   const originalFetch = window.fetch;
-  let recipe = null, running = false, cancelled = false, controller = null;
-  let records = [], failures = [], total = null, readPages = 0, detailDone = 0;
+  let recipe = null, running = false, cancelled = false, controller = null;  let records = [], failures = [], total = null, readPages = 0, detailDone = 0;
   let message = '请进入「保单」列表，加载后即可采集。', scope = '', startedAt = '', finishedAt = '';
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   const keyOf = p => String(p.policyIndexId || `${p.dataSource || ''}:${p.policyId || p.policyCode || ''}`);
   const endpoint = url => {
     try { const u = new URL(url, location.href); return u.origin + u.pathname; } catch { return ''; }
   };
-  const allowed = url => endpoint(url) === BASE + 'pageList' || endpoint(url) === BASE + 'policyInfo';
+  const allowed = url => {
+    // Any policy-list endpoint on a Mingya origin; the exact path is learned
+    // from observed traffic instead of hard-coded, so site redesigns degrade
+    // to a warning instead of silently returning zero rows.
+    try {
+      const u = new URL(url, location.href);
+      return /(^|\.)mingya\.com\.cn$/.test(u.hostname) && /pageList$/i.test(u.pathname);
+    } catch { return false; }
+  };
   const headersOf = source => {
     const result = {};
     new Headers(source || {}).forEach((v, k) => {
@@ -21,13 +28,28 @@
     return result;
   };
   function observe(url, method, headers, body) {
-    if (endpoint(url) !== BASE + 'pageList' || String(method).toUpperCase() !== 'POST') return;
+    if (!allowed(url) || String(method).toUpperCase() !== 'POST') return;
     try {
       const parsed = JSON.parse(body);
-      // Only the confirmed normal policy list, never proposal/todo endpoints.
-      if (+parsed.policyBigType !== 2 || parsed.isTodo !== false) return;
-      recipe = { headers: headersOf(headers), body: parsed };
-      if (!running && !records.length) message = '已连接保单列表，可以开始采集。';
+      const u = new URL(url, location.href);
+      const apiBase = u.origin + u.pathname.replace(/\/pageList$/i, '') + '/';
+      // Only the confirmed normal policy list is preferred; other shapes are
+      // kept as a fallback so a changed filter payload no longer blocks capture.
+      const confirmed = +parsed.policyBigType === 2 && parsed.isTodo === false;
+      const sameApi = recipe && recipe.apiBase === apiBase;
+      if (!recipe || confirmed || (!sameApi && !recipe.confirmed)) {
+        recipe = {
+          apiBase,
+          headers: headersOf(headers),
+          body: parsed,
+          confirmed,
+          observedAt: new Date().toISOString()
+        };
+        if (!running && !records.length) {
+          message = confirmed ? '已连接保单列表，可以开始采集。'
+            : `已连接疑似保单列表接口（${recipe.apiBase}），可尝试采集；如结果异常请反馈此接口地址。`;
+        }
+      }
     } catch { /* Ignore non-JSON requests. */ }
   }
   // Observe only the two confirmed read endpoints, without changing website traffic.
@@ -59,12 +81,15 @@
     return originalFetch.apply(this, arguments);
   };
   async function request(path, body, headers) {
+    // Replay against the endpoint actually observed on this site; the hard-coded
+    // BASE only covers the previous policy-center layout.
+    const target = (recipe && recipe.apiBase ? recipe.apiBase : BASE) + path;
     for (let attempt = 0; attempt < 3; attempt++) {
       if (cancelled) throw new Error('已停止');
       controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 45000);
       try {
-        const response = await originalFetch.call(window, BASE + path, {
+        const response = await originalFetch.call(window, target, {
           method: 'POST', credentials: 'include', headers: { ...headers, 'content-type': 'application/json' },
           body: JSON.stringify(body), signal: controller.signal
         });
@@ -84,7 +109,16 @@
     }
   }
   function allBody() {
-    // Verified pageList parameters. Null/empty filters mean all policies accessible to this account.
+    // "全部保单"：以网站当前实际请求为底，只移除筛选条件，避免站点改版后
+    // 写死旧参数导致返回空列表。筛选键按已知形状存在与否处理。
+    if (recipe?.body && typeof recipe.body === 'object') {
+      const body = structuredClone(recipe.body);
+      for (const key of ['agentCode', 'policySourceList', 'policyStateList', 'productTypeList',
+        'userRoleList', 'productTypeTreeList', 'keyword', 'searchKey']) delete body[key];
+      body.hideTg = false; body.hideSx = false; body.isTodo = false; body.pageNum = 1;
+      return body;
+    }
+    // Verified pageList parameters for the previous layout, kept as a fallback.
     return { agentCode: null, orderBy: 'sortDate-desc', policyBigType: 2, isTodo: false,
       pageNum: 1, pageSize: 50, hideTg: false, hideSx: false, policySourceList: [],
       policyStateList: [], productTypeList: [], userRoleList: [], productTypeTreeList: [] };
@@ -100,12 +134,16 @@
       for (let page = 1; page <= 1000; page++) {
         message = `正在读取列表，第 ${page} 页…`;
         const data = await request('pageList', { ...body, pageNum: page }, source.headers);
-        if (!Array.isArray(data.list) || !Number.isFinite(+data.total)) throw new Error('分页格式已变化，已保留已采集数据');
-        if (+data.pageNum !== page) throw new Error('网站没有返回请求的页码，已停止以避免漏页');
-        if (total !== null && total !== +data.total) throw new Error('采集期间保单总数变化，请重新采集');
-        total = +data.total; readPages++;
+        // Tolerate renamed pagination fields so a response-shape change surfaces
+        // as a countable list instead of "分页格式已变化".
+        const list = Array.isArray(data.list) ? data.list : Array.isArray(data.records) ? data.records : Array.isArray(data.rows) ? data.rows : null;
+        const totalValue = [data.total, data.totalCount, data.count].find(v => Number.isFinite(+v));
+        if (!list || totalValue === undefined) throw new Error('分页格式已变化，已保留已采集数据');
+        if (Number.isFinite(+data.pageNum) && +data.pageNum !== page) throw new Error('网站没有返回请求的页码，已停止以避免漏页');
+        if (total !== null && total !== +totalValue) throw new Error('采集期间保单总数变化，请重新采集');
+        total = +totalValue; readPages++;
         let added = 0;
-        for (const policy of data.list) {
+        for (const policy of list) {
           if (!policy || (!policy.policyIndexId && !policy.policyId && !policy.policyCode)) throw new Error('保单标识缺失');
           const key = keyOf(policy);
           if (!seen.has(key)) { const entry = { key, list: policy, detail: null }; seen.set(key, entry); records.push(entry); added++; }
@@ -142,6 +180,7 @@
   function status() {
     return { ready: !!recipe, running, count: records.length, total, readPages, detailDone,
       failed: failures.length, message, scope, startedAt, finishedAt,
+      apiBase: recipe?.apiBase || '', confirmed: !!recipe?.confirmed,
       complete: !running && !!finishedAt && !cancelled && records.length === total && detailDone === total && !failures.length };
   }
   // Remove session credentials even if the backend adds them to future policy objects.

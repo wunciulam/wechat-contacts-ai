@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url), XLSX=require('xlsx');
 const collector=fs.readFileSync(new URL('../mingya-export-extension/collector.js',import.meta.url),'utf8');
 const exporter=fs.readFileSync(new URL('../mingya-export-extension/export.js',import.meta.url),'utf8');
+const financial=fs.readFileSync(new URL('../mingya-export-extension/financial.js',import.meta.url),'utf8');
 const base='https://policy.mingya.com.cn/pms-1.0/api/policyCenter/';
 function harness(handler){
   class XHR{open(){}send(){}setRequestHeader(){}}
@@ -39,8 +40,30 @@ test('expired login stops fetching details',async()=>{
  let n=0;const h=harness(url=>url.endsWith('pageList')?ok({pageNum:1,total:2,list:[policy(1),policy(2)]}):(n++,{ok:false,status:401}));await ready(h);h.api.start('all');await finished(h.api);
  assert.equal(n,1);assert.match(h.api.status().message,/登录/);assert.equal(h.api.status().complete,false);
 });
+test('recipe is learned from any mingya domain and replays against the observed endpoint',async()=>{
+ const base2='https://wps.mingya.com.cn/pms/api/v2/policy/pageList';
+ const h=harness((url,b)=>url.endsWith('pageList')?ok({pageNum:b.pageNum,total:1,list:[policy(9)]}):ok(policy(+b.policyIndexId.slice(5))));
+ await h.w.fetch(base2,{method:'POST',headers:{erptoken:'secret'},body:JSON.stringify({policyBigType:2,isTodo:false,pageNum:1,customFilter:'x'})});
+ h.api.start('current');await finished(h.api);
+ const p=h.api.export();assert.equal(p.status.complete,true);assert.equal(p.records.length,1);
+ assert.equal(h.calls[1].url,'https://wps.mingya.com.cn/pms/api/v2/policy/pageList');
+ assert.equal(h.calls[1].body.customFilter,'x');
+ assert.equal(h.calls[2].url,'https://wps.mingya.com.cn/pms/api/v2/policy/policyInfo');
+});
+test('unconfirmed list request still starts and flags the status',async()=>{
+ const h=harness(url=>url.endsWith('pageList')?ok({pageNum:1,total:1,list:[policy(1)]}):ok(policy(1)));
+ await h.w.fetch(base+'pageList',{method:'POST',headers:{},body:JSON.stringify({query:'new-shape'})});
+ const st=h.api.status();assert.equal(st.ready,true);assert.equal(st.confirmed,false);
+ h.api.start('current');await finished(h.api);
+ assert.equal(h.api.export().records.length,1);
+});
+test('renamed pagination fields (records/totalCount) are accepted',async()=>{
+ const h=harness(url=>url.endsWith('pageList')?ok({pageNum:1,totalCount:1,records:[policy(1)]}):ok(policy(1)));
+ await ready(h);h.api.start('all');await finished(h.api);
+ const p=h.api.export();assert.equal(p.status.complete,true);assert.equal(p.records.length,1);
+});
 test('export preserves identifiers, zero premium, formula-like text, nested values and long fields',()=>{
- const ctx={};vm.runInNewContext(exporter,ctx);
+ const ctx={};vm.runInNewContext(financial,ctx);vm.runInNewContext(exporter,ctx);
  const entry={...policy(1),appntName:'=1+1',remark:'长'.repeat(35000),insureds:[{name:'客户',cardNo:'00001'}]};
  const payload={records:[{list:entry,detail:{...entry,riskList:[{prem:0}]}}],status:{scope:'all',complete:true,count:1,total:1,detailDone:1,failed:0},failures:[]};
  const book=ctx.MingyaFile.workbook(payload,XLSX);const decoded=XLSX.read(XLSX.write(book,{type:'buffer',bookType:'xlsx'}),{type:'buffer'});
