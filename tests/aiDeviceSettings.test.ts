@@ -21,6 +21,18 @@ Object.defineProperty(globalThis, "window", {
   },
 });
 
+test("new visitors default to MiniMax without any local configuration", () => {
+  values.clear();
+  assert.equal(selectedAiProvider(), "minimax");
+  const settings = loadAiDeviceSettings();
+  assert.equal(settings.provider, "minimax");
+  assert.deepEqual(aiRequestConfig(), {
+    provider: "minimax",
+    model: "MiniMax-M3.1-Flash",
+    region: "global",
+  });
+});
+
 test("AI settings stay on this device and migrate the previous provider choice", () => {
   values.clear();
   values.set("insurance.ai-provider.v1", "minimax");

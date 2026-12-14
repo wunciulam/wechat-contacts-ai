@@ -2,8 +2,8 @@ export type AiProviderId = "deepseek" | "minimax";
 export type MiniMaxRegion = "global" | "cn";
 
 export const AI_PROVIDERS = [
-  { id: "deepseek", label: "DeepSeek" },
   { id: "minimax", label: "MiniMax 订阅" },
+  { id: "deepseek", label: "DeepSeek" },
 ] as const;
 export const AI_MODELS: Record<
   AiProviderId,
@@ -40,7 +40,7 @@ const LEGACY_PROVIDER_KEY = "insurance.ai-provider.v1";
 
 function defaults(): AiDeviceSettings {
   return {
-    provider: "deepseek",
+    provider: "minimax",
     providers: {
       deepseek: {
         key: "",
@@ -57,7 +57,7 @@ function defaults(): AiDeviceSettings {
 }
 
 function provider(value: unknown): AiProviderId {
-  return value === "minimax" ? "minimax" : "deepseek";
+  return value === "deepseek" ? "deepseek" : "minimax";
 }
 
 function region(value: unknown): MiniMaxRegion {

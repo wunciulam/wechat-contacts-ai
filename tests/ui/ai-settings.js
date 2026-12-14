@@ -3,24 +3,24 @@ async (page) => {
   await page.getByRole("button", { name: /跟进工作台/ }).click();
   const status = {
     configured: false,
-    model: "deepseek-flash",
-    provider: "deepseek",
+    model: "MiniMax-M3.1-Flash",
+    provider: "minimax",
     editable: true,
     storage: "device",
     providers: [
-      {
-        id: "deepseek",
-        label: "DeepSeek",
-        configured: false,
-        model: "deepseek-flash",
-        region: null,
-      },
       {
         id: "minimax",
         label: "MiniMax 订阅",
         configured: false,
         model: "MiniMax-M3.1-Flash",
         region: "global",
+      },
+      {
+        id: "deepseek",
+        label: "DeepSeek",
+        configured: false,
+        model: "deepseek-flash",
+        region: null,
       },
     ],
   };
@@ -82,6 +82,12 @@ async (page) => {
   await settings.getByText("未配置", { exact: true }).waitFor();
   if (await settings.getByText(/管理员/).count())
     throw Error("visitor configuration is still admin-only");
+  if (
+    !(await settings
+      .getByRole("combobox", { name: "AI 提供商", exact: true })
+      .textContent())?.includes("MiniMax 订阅")
+  )
+    throw Error("new visitors do not default to MiniMax");
   let key = settings.getByLabel("API Key", { exact: true });
   await key.fill("fixture-only-no-real-key");
   await settings.getByRole("button", { name: "测试连接", exact: true }).click();
@@ -103,6 +109,22 @@ async (page) => {
   });
 
   providerFail = false;
+  await settings
+    .getByRole("combobox", { name: "AI 提供商", exact: true })
+    .click();
+  await page.getByRole("option", { name: "DeepSeek", exact: true }).click();
+  key = settings.getByLabel("API Key", { exact: true });
+  if ((await key.inputValue()) !== "")
+    throw Error("provider switch retained another provider's key");
+  await key.fill("fixture-deepseek-no-real-key");
+  await settings.getByRole("combobox", { name: "模型", exact: true }).click();
+  await page.getByRole("option", { name: "DeepSeek Pro", exact: true }).click();
+  if (
+    !(await settings
+      .getByRole("button", { name: "保存并启用", exact: true })
+      .isDisabled())
+  )
+    throw Error("deepseek model change kept verification");
   await settings
     .getByRole("combobox", { name: "AI 提供商", exact: true })
     .click();
