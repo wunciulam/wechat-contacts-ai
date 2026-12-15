@@ -140,22 +140,41 @@ async function collectorSnapshot(tabId) {
       status: window.__mingyaExport?.status?.() || null
     })
   });
-  return results.map(item => item.result).find(result => result?.status) || null;
+  // A workbench tab can host several Mingya frames; pick the frame that
+  // actually observed the policy list instead of whichever result happens first.
+  const items = results.map(item => item.result).filter(result => result?.status);
+  if (!items.length) return null;
+  return items.find(item => item.ready && (item.status.running || item.status.startedAt || item.status.finishedAt))
+    || items.find(item => item.ready)
+    || items.find(item => item.status.running || item.status.startedAt || item.status.finishedAt)
+    || items[0];
 }
 async function startCollector(tabId) {
+  // Frames without a learned policy endpoint must not fail the whole injection;
+  // only the frame that observed pageList has a recipe to start from.
   await chrome.scripting.executeScript({
     target: {tabId, allFrames: true},
     world: 'MAIN',
-    func: () => window.__mingyaExport?.start?.('all')
+    func: () => {
+      if (!window.__mingyaExport?.status?.().ready) return {started: false};
+      try {
+        window.__mingyaExport.start('all');
+        return {started: true};
+      } catch (error) {
+        return {started: false, error: error.message};
+      }
+    }
   });
 }
 async function exportCollector(tabId) {
   const results = await chrome.scripting.executeScript({
     target: {tabId, allFrames: true},
     world: 'MAIN',
-    func: () => window.__mingyaExport?.export?.() || null
+    func: () => {
+      try { return window.__mingyaExport?.export?.() || null; } catch { return null; }
+    }
   });
-  return results.map(item => item.result).find(Boolean) || null;
+  return results.map(item => item.result).find(result => result?.records) || null;
 }
 async function sendPreview(job, payload) {
   try {
@@ -227,11 +246,24 @@ async function tick() {
       if (job.phase !== phase || job.message !== message) await updateJob(job, {phase, message});
       return;
     }
-    if (!status.running && !job.collectorStarted) {
+    // A reloaded page or iframe creates a fresh collector instance that has
+    // never started (no startedAt/finishedAt); restart it even though the job
+    // already started an earlier instance, otherwise the capture stalls at 0.
+    const freshInstance = !status.startedAt && !status.finishedAt;
+    if (!status.running && (freshInstance || !job.collectorStarted)) {
+      const restarts = (job.restarts || 0) + 1;
+      if (restarts > 8) {
+        return updateJob(job, {
+          phase: 'error',
+          restarts,
+          message: '明亚保单页反复刷新或跳转，采集没有完成。请回到明亚「保单」列表，点浏览器工具栏的采集助手手动采集。'
+        });
+      }
       await startCollector(tab.id);
       return updateJob(job, {
         phase: 'collecting',
         collectorStarted: true,
+        restarts,
         collectStartedAt: Date.now(),
         message: '正在读取明亚保单和详情…',
         count: status.count,

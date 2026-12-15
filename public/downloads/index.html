@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>明亚保单采集助手 v1.5.4 安装说明</title>
+<style>
+body{margin:0;font-family:-apple-system,"PingFang SC",sans-serif;background:#f5f7fa;color:#1f2937;line-height:1.7}
+main{max-width:720px;margin:0 auto;padding:32px 20px}
+h1{font-size:22px;margin:0 0 8px}
+.meta{color:#6b7280;font-size:14px;margin-bottom:24px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:20px 24px;margin-bottom:16px}
+h2{font-size:16px;margin:0 0 10px}
+ol,ul{margin:0;padding-left:22px}
+a.btn{display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600}
+code{background:#f3f4f6;border-radius:4px;padding:1px 6px;font-size:13px}
+.note{color:#92400e;background:#fef3c7;border-radius:8px;padding:10px 14px;font-size:14px;margin-top:12px}
+</style></head>
+<body><main>
+<h1>明亚保单采集助手 v1.5.4</h1>
+<p class="meta">2026-12-15 更新 · 在 v1.5.0 自动采集基础上，吸收站点改版容错：列表接口参数变化时仍可采集、分页字段改名兼容、「全部保单」不再因新增筛选字段返回空列表。</p>
+
+<div class="card">
+<h2>第一步：下载并安装</h2>
+<ol>
+  <li><a class="btn" href="./mingya-capture-extension-v1.5.4.zip" download>下载采集助手 v1.5.4</a></li>
+  <li>解压到一个<b>固定位置</b>，之后不要移动或删除该文件夹。</li>
+  <li>Chrome 地址栏输入 <code>chrome://extensions</code>（Edge 为 <code>edge://extensions</code>）。</li>
+  <li>打开右上角「开发者模式」→ 点「加载已解压的扩展程序」→ 选择解压出的 <code>mingya-export-extension</code> 文件夹。</li>
+  <li>在浏览器扩展菜单里固定「明亚保单采集助手」，然后<b>刷新已打开的保宝和明亚页面</b>。</li>
+</ol>
+<p class="note">从旧版本升级：先在扩展页移除旧版「明亚保单采集助手」或「明亚保单导出」，再按上面步骤安装新版，并刷新保宝与明亚页面。</p>
+</div>
+
+<div class="card">
+<h2>每次使用</h2>
+<ol>
+  <li>在保宝「添加 / 导入 → 明亚采集」点「打开明亚并采集」。</li>
+  <li>在打开的明亚工作台完成登录，扩展会自动进入「保单」、读取保单并回到保宝预览。</li>
+  <li>核对预览中的合并结果与归属，确认后保存。</li>
+</ol>
+<p>也可以在明亚页面手动采集：点浏览器工具栏的「明亚保单采集助手」，选范围后点「开始采集」，完成后点「返回保宝预览」。app / d / m / wps 等明亚域名均可使用。</p>
+</div>
+
+<div class="card">
+<h2>如果采集到 0 条</h2>
+<ul>
+  <li>把鼠标悬停在插件弹窗的提示文字上，查看「采集接口」地址。</li>
+  <li>截图该地址和弹窗提示反馈给维护者，据此再适配。</li>
+</ul>
+</div>
+</main></body></html>
