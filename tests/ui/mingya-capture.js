@@ -18,8 +18,8 @@ async (page) => {
   await directDownload.waitFor();
   const fixedDownload = downloadLinks.last();
   await fixedDownload.waitFor();
-  if (!(await directDownload.getAttribute("href"))?.includes("mingya-capture-extension-v1.5.0.zip"))
-    throw Error("install guide must download the v1.5.0 package");
+  if (!(await directDownload.getAttribute("href"))?.includes("mingya-capture-extension-v1.5.1.zip"))
+    throw Error("install guide must download the v1.5.1 package");
   if (await capture.getByRole("listitem").count() !== 3) throw Error("install guide must show three visible steps");
   await page.keyboard.press("Escape");
 
