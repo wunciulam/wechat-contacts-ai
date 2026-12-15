@@ -100,16 +100,16 @@
         });
         if ([401, 403].includes(response.status)) throw new Error('登录已失效，请重新登录后采集');
         if ((response.status === 429 || response.status >= 500) && attempt < 2) { await pause(1000 * (attempt + 1)); continue; }
-        if (!response.ok) throw new Error(`读取失败（${response.status}）`);
+        if (!response.ok) throw new Error(`读取失败（${response.status}）：${target}`);
         const json = await response.json();
         if (unauthorized(json)) throw new Error('登录已失效，请重新登录后采集');
-        if (!['00', '0', '200'].includes(String(json.code))) throw new Error(`网站未返回成功结果（${json.code || '无代码'}），请检查登录状态`);
+        if (!['00', '0', '200'].includes(String(json.code))) throw new Error(`网站未返回成功结果（${json.code || '无代码'}）：${target}`);
         if (!json.data || typeof json.data !== 'object') throw new Error('网站返回的数据结构已变化');
         return json.data;
       } catch (error) {
         if (cancelled) throw new Error('已停止');
-        if (error.name === 'AbortError') throw new Error('网站响应超时，请稍后重新采集');
-        if (error instanceof TypeError) throw new Error('网络连接失败，请检查网络后重试');
+        if (error.name === 'AbortError') throw new Error(`网站响应超时（${target}），请稍后重试`);
+        if (error instanceof TypeError) throw new Error(`网络连接失败或被浏览器拦截（${target}）`);
         throw error;
       } finally { clearTimeout(timer); }
     }
