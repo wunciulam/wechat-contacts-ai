@@ -58,3 +58,33 @@ test('export preserves identifiers, zero premium, formula-like text, nested valu
  const fields=XLSX.utils.sheet_to_json(decoded.Sheets['全部字段']);assert.equal(fields.filter(r=>r['字段']==='详情.remark').map(r=>r['值']).join(''),'长'.repeat(35000));
  assert.ok(fields.some(r=>r['字段']==='详情.insureds.0.cardNo'&&r['值']==='00001'));
 });
+
+test('unexpected pageList payload shape is kept as an unconfirmed fallback recipe',async()=>{
+ const h=harness(url=>url.endsWith('pageList')?ok({pageNum:1,total:1,list:[policy(1)]}):ok(policy(1)));
+ await h.w.fetch(base+'pageList',{method:'POST',headers:{erptoken:'t'},body:JSON.stringify({query:'new-shape'})});
+ const st=h.api.status();assert.equal(st.ready,true);assert.equal(st.confirmed,false);
+ h.api.start('current');await finished(h.api);
+ const p=h.api.export();assert.equal(p.records.length,1);
+ assert.equal(h.calls[1].url,base+'pageList');assert.equal(h.calls[1].body.query,'new-shape');
+ assert.equal(h.calls[2].url,base+'policyInfo');
+});
+test('confirmed payload overrides a previously seen unconfirmed shape',async()=>{
+ const h=harness((url,b)=>url.endsWith('pageList')?ok({pageNum:b.pageNum,total:1,list:[policy(1)]}):ok(policy(1)));
+ await h.w.fetch(base+'pageList',{method:'POST',headers:{},body:JSON.stringify({query:'odd'})});
+ assert.equal(h.api.status().confirmed,false);
+ await ready(h);assert.equal(h.api.status().confirmed,true);
+ h.api.start('all');await finished(h.api);assert.equal(h.api.export().status.complete,true);
+});
+test('renamed pagination fields (records/totalCount) are accepted',async()=>{
+ const h=harness(url=>url.endsWith('pageList')?ok({pageNum:1,totalCount:1,records:[policy(1)]}):ok(policy(1)));
+ await ready(h);h.api.start('all');await finished(h.api);
+ const p=h.api.export();assert.equal(p.status.complete,true);assert.equal(p.records.length,1);
+});
+test('all scope derives its body from the observed request when present',async()=>{
+ const h=harness((url,b)=>url.endsWith('pageList')?ok({pageNum:b.pageNum,total:1,list:[policy(1)]}):ok(policy(1)));
+ await h.w.fetch(base+'pageList',{method:'POST',headers:{erptoken:'t'},body:JSON.stringify({policyBigType:2,isTodo:false,pageSize:25,customFilter:'x',agentCode:'A1'})});
+ h.api.start('all');await finished(h.api);
+ assert.equal(h.calls[1].body.customFilter,'x');
+ assert.equal(h.calls[1].body.agentCode,undefined);
+ assert.equal(h.calls[1].body.pageSize,500);
+});

@@ -34,11 +34,18 @@
     apiBase = endpoint.base;
     try {
       const parsed = JSON.parse(body);
-      // Only the confirmed normal policy list, never proposal/todo endpoints.
-      if (+parsed.policyBigType !== 2 || parsed.isTodo !== false) return;
-      recipe = { headers: headersOf(headers), body: parsed };
-      try { document.documentElement.dataset.mingyaCollectorReady = '1'; } catch { /* test harness */ }
-      if (!running && !records.length) message = '已连接保单列表，可以开始采集。';
+      // The confirmed normal policy list is preferred. An unexpected payload
+      // shape is kept as a fallback, so a site change degrades to a warning
+      // instead of silently capturing zero rows.
+      const confirmed = +parsed.policyBigType === 2 && parsed.isTodo === false;
+      if (!recipe || confirmed || !recipe.confirmed) {
+        recipe = { headers: headersOf(headers), body: parsed, confirmed };
+        try { document.documentElement.dataset.mingyaCollectorReady = '1'; } catch { /* test harness */ }
+        if (!running && !records.length) {
+          message = confirmed ? '已连接保单列表，可以开始采集。'
+            : `已连接疑似保单列表接口（${apiBase}），可尝试采集；如结果异常请反馈此接口地址。`;
+        }
+      }
     } catch { /* Ignore non-JSON requests. */ }
   }
   // Observe only the two confirmed read endpoints, without changing website traffic.
@@ -108,6 +115,16 @@
     }
   }
   function allBody() {
+    // "全部保单"：以网站当前实际请求为底，只移除筛选条件；站点新增筛选字段后
+    // 不再因写死旧参数而返回空列表。已知旧布局参数仅作兜底。
+    if (recipe?.body && typeof recipe.body === 'object') {
+      const body = structuredClone(recipe.body);
+      for (const key of ['agentCode', 'policySourceList', 'policyStateList', 'productTypeList',
+        'userRoleList', 'productTypeTreeList', 'keyword', 'searchKey']) delete body[key];
+      body.hideTg = false; body.hideSx = false; body.isTodo = false; body.pageNum = 1;
+      body.pageSize = WINDOW;
+      return body;
+    }
     // Verified pageList parameters. Null/empty filters mean all policies accessible to this account.
     return { agentCode: null, orderBy: 'sortDate-desc', policyBigType: 2, isTodo: false,
       pageNum: 1, pageSize: WINDOW, hideTg: false, hideSx: false, policySourceList: [],
@@ -125,12 +142,16 @@
       for (let page = 1; page <= maxPages; page++) {
         message = `正在读取列表，第 ${page} 页…`;
         const data = await request('pageList', { ...body, pageNum: page }, source.headers);
-        if (!Array.isArray(data.list) || !Number.isFinite(+data.total)) throw new Error('分页格式已变化，已保留已采集数据');
-        if (+data.pageNum !== page) throw new Error('网站没有返回请求的页码，已停止以避免漏页');
-        if (total !== null && total !== +data.total) throw new Error('采集期间保单总数变化，请重新采集');
-        total = +data.total; readPages++;
+        // Tolerate renamed pagination fields so a response-shape change surfaces
+        // as a countable list instead of "分页格式已变化".
+        const list = Array.isArray(data.list) ? data.list : Array.isArray(data.records) ? data.records : Array.isArray(data.rows) ? data.rows : null;
+        const totalValue = [data.total, data.totalCount, data.count].find(v => Number.isFinite(+v));
+        if (!list || totalValue === undefined) throw new Error('分页格式已变化，已保留已采集数据');
+        if (Number.isFinite(+data.pageNum) && +data.pageNum !== page) throw new Error('网站没有返回请求的页码，已停止以避免漏页');
+        if (total !== null && total !== +totalValue) throw new Error('采集期间保单总数变化，请重新采集');
+        total = +totalValue; readPages++;
         let added = 0;
-        for (const policy of data.list) {
+        for (const policy of list) {
           if (!policy || (!policy.policyIndexId && !policy.policyId && !policy.policyCode)) throw new Error('保单标识缺失');
           const key = keyOf(policy);
           if (!seen.has(key)) { const entry = { key, list: policy, detail: null }; seen.set(key, entry); records.push(entry); added++; }
@@ -174,6 +195,7 @@
   function status() {
     return { ready: !!recipe, running, count: records.length, total, readPages, detailDone,
       failed: failures.length, message, scope, startedAt, finishedAt,
+      apiBase: currentBase(), confirmed: !!recipe?.confirmed,
       complete: !running && !!finishedAt && !cancelled && records.length === total && detailDone === total && !failures.length };
   }
   // Remove session credentials even if the backend adds them to future policy objects.
