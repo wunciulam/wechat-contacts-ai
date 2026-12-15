@@ -17,6 +17,7 @@ async function invoke(action, value) {
 }
 function render(s){
   $('message').textContent=s.message;
+  $('message').title=s.apiBase?`采集接口：${s.apiBase}${s.confirmed?'（参数已确认）':'（参数未确认，站点可能已改版）'}`:'';
   $('count').textContent=String(s.count);
   $('progress').textContent=`/ ${s.total??'—'} 份 · 详情 ${s.detailDone} 份${s.failed?` · 失败 ${s.failed} 份`:''}`;
   $('start').disabled=!s.ready||s.running;

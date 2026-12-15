@@ -10,7 +10,7 @@ const payload={version:1,status:{complete:true,count:1,total:1},records:[{list:{
 
 test('manifest connects BaoBao, Mingya login and the MAIN-world collector without widening another site',()=>{
   assert.equal(manifest.background.service_worker,'background.js');
-  assert.equal(manifest.version,'1.5.1');
+  assert.equal(manifest.version,'1.5.2');
   const scripts=manifest.content_scripts;
   assert.ok(manifest.host_permissions.includes('https://baobao-46d.pages.dev/*'));
   assert.ok(manifest.host_permissions.includes('https://m.mingya.com.cn/*'));

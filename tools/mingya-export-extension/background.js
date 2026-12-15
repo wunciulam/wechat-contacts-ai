@@ -232,11 +232,21 @@ async function tick() {
       return updateJob(job, {
         phase: 'collecting',
         collectorStarted: true,
+        collectStartedAt: Date.now(),
         message: '正在读取明亚保单和详情…',
         count: status.count,
         total: status.total,
         detailDone: status.detailDone,
         failed: status.failed
+      });
+    }
+    // Guard against a silently stuck capture: no progress for 90s means the
+    // collector cannot read the list; surface the endpoint so it can be fixed.
+    if (status.running && status.count === 0 && job.collectStartedAt &&
+        Date.now() - job.collectStartedAt > 150000) {
+      return updateJob(job, {
+        phase: 'error',
+        message: `采集超过 150 秒没有读到任何保单（接口 ${status.apiBase || '未知'}，${status.confirmed ? '参数已确认' : '参数未确认'}）。请回明亚「保单」页手动确认能显示列表后重试；若仍失败请截图弹窗提示反馈。`
       });
     }
     const progress = {
@@ -267,7 +277,9 @@ async function tick() {
     return updateJob(job, {
       ...progress,
       phase: 'error',
-      message: status.message || '没有读到保单，请确认已进入明亚「保单」页。'
+      message: status.count === 0
+        ? `没有读到保单（接口 ${status.apiBase || '未知'}，${status.confirmed ? '参数已确认' : '参数未确认'}）：${status.message || '请确认已进入明亚「保单」页，并能看到保单列表。'}`
+        : (status.message || '没有读到保单，请确认已进入明亚「保单」页。')
     });
   } catch (error) {
     const job = await getJob();
