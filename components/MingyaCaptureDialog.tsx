@@ -73,7 +73,7 @@ export default function MingyaCaptureDialog({open,onClose,onLegacyImport}:{
       </div>
       <ol className="grid gap-3 sm:grid-cols-3">
         <li className="rounded-xl border border-gray-200 p-4">
-          <a className="flex h-16 items-center justify-center gap-2 rounded-lg bg-gray-50 text-gray-700 hover:bg-gray-100" href="/downloads/mingya-capture-extension-v1.5.4.zip" download aria-label="下载采集助手" title="下载采集助手"><Download size={23} aria-hidden="true"/><span className="text-sm font-medium">明亚采集助手</span></a>
+          <a className="flex h-16 items-center justify-center gap-2 rounded-lg bg-gray-50 text-gray-700 hover:bg-gray-100" href="/downloads/mingya-capture-extension-v1.5.5.zip" download aria-label="下载采集助手" title="下载采集助手"><Download size={23} aria-hidden="true"/><span className="text-sm font-medium">明亚采集助手</span></a>
           <p className="mt-3 text-xs font-semibold text-gray-900">1. 下载并解压</p><p className="mt-1 text-xs leading-relaxed text-gray-500">解压后保留这个文件夹，不要移动其中文件。</p>
         </li>
         <li className="rounded-xl border border-gray-200 p-4">
@@ -105,9 +105,9 @@ export default function MingyaCaptureDialog({open,onClose,onLegacyImport}:{
       <p className="text-xs leading-relaxed text-gray-500">只读取当前登录账号在明亚页面本来能看到的保单；采集完成后会在这里预览，确认后才保存。</p>
     </div>}
     <WorkspaceDialogFooter className="mingya-capture-footer">
-      <a className="mr-auto inline-flex min-h-[44px] items-center gap-1 px-1 text-xs text-gray-500 underline-offset-2 hover:text-gray-700 hover:underline" href="/downloads/mingya-capture-extension-v1.5.4.zip" download><Download size={14} aria-hidden="true"/>下载 / 更新采集助手</a>
+      <a className="mr-auto inline-flex min-h-[44px] items-center gap-1 px-1 text-xs text-gray-500 underline-offset-2 hover:text-gray-700 hover:underline" href="/downloads/mingya-capture-extension-v1.5.5.zip" download><Download size={14} aria-hidden="true"/>下载 / 更新采集助手</a>
       <Button variant="secondary" onClick={onClose}>{bridge==='missing'?'稍后安装':'关闭'}</Button>
-      {bridge==='missing'&&<><Button variant="secondary" onClick={refreshAfterInstall}><RefreshCw size={16} aria-hidden="true"/>安装好了，刷新并检测</Button><a className="btn btn-primary text-sm" href="/downloads/mingya-capture-extension-v1.5.4.zip" download><Download size={16} aria-hidden="true"/>下载采集助手</a></>}
+      {bridge==='missing'&&<><Button variant="secondary" onClick={refreshAfterInstall}><RefreshCw size={16} aria-hidden="true"/>安装好了，刷新并检测</Button><a className="btn btn-primary text-sm" href="/downloads/mingya-capture-extension-v1.5.5.zip" download><Download size={16} aria-hidden="true"/>下载采集助手</a></>}
       {bridge!=='missing'&&(status.phase==='waiting_login'||status.phase==='error')&&<Button variant="primary" onClick={()=>request(status.phase==='error')}>{status.phase==='error'?'重新尝试':'再次打开明亚'}</Button>}
     </WorkspaceDialogFooter>
   </WorkspaceDialog>;

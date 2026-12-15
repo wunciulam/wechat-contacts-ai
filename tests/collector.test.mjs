@@ -82,9 +82,29 @@ test('renamed pagination fields (records/totalCount) are accepted',async()=>{
 });
 test('all scope derives its body from the observed request when present',async()=>{
  const h=harness((url,b)=>url.endsWith('pageList')?ok({pageNum:b.pageNum,total:1,list:[policy(1)]}):ok(policy(1)));
- await h.w.fetch(base+'pageList',{method:'POST',headers:{erptoken:'t'},body:JSON.stringify({policyBigType:2,isTodo:false,pageSize:25,customFilter:'x',agentCode:'A1'})});
+ await h.w.fetch(base+'pageList',{method:'POST',headers:{erptoken:'t'},body:JSON.stringify({policyBigType:2,isTodo:false,pageSize:25,customFilter:'x',agentCode:'A1',policyStateList:['1'],hideTg:true})});
  h.api.start('all');await finished(h.api);
  assert.equal(h.calls[1].body.customFilter,'x');
- assert.equal(h.calls[1].body.agentCode,undefined);
- assert.equal(h.calls[1].body.pageSize,500);
+ assert.equal(h.calls[1].body.agentCode,null);
+ assert.equal(h.calls[1].body.pageSize,25);
+ assert.deepEqual(h.calls[1].body.policyStateList,[]);
+ assert.equal(h.calls[1].body.hideTg,false);
+});
+test('all scope falls back to current filter when the site rejects the all request',async()=>{
+ const h=harness((url,b)=>{
+   if(url.endsWith('pageList')){
+     if(b.hideTg===false&&b.policyStateList?.length===0) return {ok:true,status:200,json:async()=>({code:'E500',data:null})};
+     return ok({pageNum:b.pageNum,total:1,list:[policy(1)]});
+   }
+   return ok(policy(1));
+ });
+ await h.w.fetch(base+'pageList',{method:'POST',headers:{erptoken:'t'},body:JSON.stringify({policyBigType:2,isTodo:false,pageSize:25,policyStateList:['1'],hideTg:true})});
+ h.api.start('all');await finished(h.api);
+ const p=h.api.export();
+ assert.equal(p.status.count,1);assert.equal(p.status.scope,'current');
+ const listCalls=h.calls.filter(c=>c.url.endsWith('pageList'));
+ assert.equal(listCalls.length,3);
+ assert.equal(listCalls[1].body.hideTg,false);
+ assert.equal(listCalls[2].body.hideTg,true);
+ assert.equal(listCalls[2].body.policyStateList[0],'1');
 });

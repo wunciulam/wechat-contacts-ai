@@ -114,20 +114,30 @@
       } finally { clearTimeout(timer); }
     }
   }
+  function observedPageSize(body) {
+    // Match the page size the site itself uses; forcing a much larger one made
+    // the "全部保单" request hang in production while "当前筛选" kept working.
+    const n = Number(body?.pageSize);
+    return Number.isFinite(n) && n > 0 ? Math.min(WINDOW, n) : Math.min(WINDOW, 50);
+  }
   function allBody() {
-    // "全部保单"：以网站当前实际请求为底，只移除筛选条件；站点新增筛选字段后
-    // 不再因写死旧参数而返回空列表。已知旧布局参数仅作兜底。
+    // "全部保单"：沿用网站自己的请求形状（保留未知的新字段），只清空筛选条件
+    // 并打开“包含终止/托管”。已确认的筛选键改为空值而不是删除，避免服务端因
+    // 缺字段而长时间不返回。
     if (recipe?.body && typeof recipe.body === 'object') {
       const body = structuredClone(recipe.body);
-      for (const key of ['agentCode', 'policySourceList', 'policyStateList', 'productTypeList',
-        'userRoleList', 'productTypeTreeList', 'keyword', 'searchKey']) delete body[key];
+      if ('agentCode' in body) body.agentCode = null;
+      for (const key of ['policySourceList', 'policyStateList', 'productTypeList',
+        'userRoleList', 'productTypeTreeList']) if (key in body) body[key] = [];
+      if ('keyword' in body) body.keyword = '';
+      if ('searchKey' in body) body.searchKey = '';
       body.hideTg = false; body.hideSx = false; body.isTodo = false; body.pageNum = 1;
-      body.pageSize = WINDOW;
+      body.pageSize = observedPageSize(recipe.body);
       return body;
     }
     // Verified pageList parameters. Null/empty filters mean all policies accessible to this account.
     return { agentCode: null, orderBy: 'sortDate-desc', policyBigType: 2, isTodo: false,
-      pageNum: 1, pageSize: WINDOW, hideTg: false, hideSx: false, policySourceList: [],
+      pageNum: 1, pageSize: Math.min(WINDOW, 50), hideTg: false, hideSx: false, policySourceList: [],
       policyStateList: [], productTypeList: [], userRoleList: [], productTypeTreeList: [] };
   }
   async function collect(selectedScope) {
@@ -138,7 +148,7 @@
     const seen = new Map();
     try {
       let ended = false;
-      const maxPages = Math.min(1000, Math.ceil(100000 / WINDOW));
+      const maxPages = Math.min(1000, Math.ceil(100000 / (observedPageSize(body) || WINDOW)));
       for (let page = 1; page <= maxPages; page++) {
         message = `正在读取列表，第 ${page} 页…`;
         const data = await request('pageList', { ...body, pageNum: page }, source.headers);
@@ -182,7 +192,14 @@
         await pause(250);
       }
       message = failures.length ? '部分详情未取得，请查看导出文件中的失败清单。' : '采集完成。';
-    } catch (error) { message = cancelled ? '已停止，可导出已采集的信息。' : error.message; }
+    } catch (error) {
+      if (!cancelled && selectedScope === 'all' && records.length === 0 && !/登录/.test(error.message)) {
+        // 全部保单的请求被站点拒绝或超时：退回当前筛选再采一次，避免一直卡在 0 条。
+        message = '全部保单模式未成功，正在改用当前筛选重试…';
+        try { return await collect('current'); } catch { /* fall through to error message */ }
+      }
+      message = cancelled ? '已停止，可导出已采集的信息。' : error.message;
+    }
     finally { running = false; controller = null; finishedAt = new Date().toISOString(); }
   }
   function diagnose() {
