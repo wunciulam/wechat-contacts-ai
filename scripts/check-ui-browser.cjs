@@ -150,6 +150,7 @@ function command(args) {
   await run("FWD automatic capture and install guide", "fwd-capture.js");
   await run("FWD import footer layout", "fwd-footer-measure.js");
   await run("FWD import bulk merge", "fwd-bulk-probe.js");
+  await run("FWD import stale page resync", "fwd-cloud-mismatch.js");
   await run("fixture reset", "setup.js");
   await run("mobile compact page headers", "mobile-header.js");
   await run("fixture reset", "setup.js");

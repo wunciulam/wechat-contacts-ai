@@ -599,19 +599,27 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       throw new Error("客户资料尚未同步成功，请先重试保存。");
   };
 
+  const adoptCloudContactsIfStale = (snapshot: Pick<ContactImportSnapshot, 'contacts'>) => {
+    if (
+      canonicalContactData(snapshot.contacts.map(applyAutoTags)) ===
+      canonicalContactData(contactsRef.current.map(applyAutoTags))
+    )
+      return;
+    // The open page can be behind the cloud (for example it fell back to an older
+    // local cache). Pending writes were already flushed above, so the cloud copy is
+    // the newest one: adopt it and continue instead of blocking the import.
+    console.warn("当前页面客户资料落后于云端，已采用云端最新资料继续导入。");
+    const adopted = snapshot.contacts;
+    skipImportSyncRef.current = adopted;
+    contactsRef.current = adopted;
+    cacheContactsLocally(adopted);
+    setContacts(adopted);
+  };
   const loadMingyaSnapshot = async (): Promise<ContactImportSnapshot> => {
     await contactsWriteRef.current;
-    const localVersion = JSON.stringify(contactsRef.current);
     const snapshot = await readContactImportSnapshot();
-    if (
-      canonicalContactData(snapshot.contacts.map(applyAutoTags)) !==
-      canonicalContactData(contactsRef.current.map(applyAutoTags))
-    ) {
-      throw new Error(
-        "云端与当前页面的客户资料不同，请先完成同步或刷新后再导入。",
-      );
-    }
-    return { ...snapshot, localVersion };
+    adoptCloudContactsIfStale(snapshot);
+    return { ...snapshot, localVersion: JSON.stringify(contactsRef.current) };
   };
 
   const applyMingyaImport = async (
@@ -677,17 +685,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
   const loadFwdSnapshot = async (): Promise<ContactImportSnapshot> => {
     await contactsWriteRef.current;
-    const localVersion = JSON.stringify(contactsRef.current);
     const snapshot = await readContactImportSnapshot();
-    if (
-      canonicalContactData(snapshot.contacts.map(applyAutoTags)) !==
-      canonicalContactData(contactsRef.current.map(applyAutoTags))
-    ) {
-      throw new Error(
-        "云端与当前页面的客户资料不同，请先完成同步或刷新后再导入。",
-      );
-    }
-    return { ...snapshot, localVersion };
+    adoptCloudContactsIfStale(snapshot);
+    return { ...snapshot, localVersion: JSON.stringify(contactsRef.current) };
   };
 
   const withSaveTimeout = <T,>(promise: Promise<T>, ms: number, message: string): Promise<T> => {
