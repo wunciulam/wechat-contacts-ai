@@ -533,6 +533,29 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             ])).slice(0,2).map(id=>policies.find(p=>p.id===id)!);
             const contactReminders = firstDue.size;
             const isSelected = selectedIds.has(contact.id);
+            const cardsId = panelId + "-policies-" + contact.id;
+            const selectAllPolicies = onDeletePolicies && (
+              <input
+                type="checkbox"
+                aria-label={`全选${name}的保单`}
+                disabled={deleting}
+                checked={policyAllSelected}
+                ref={(e) => {
+                  if (e)
+                    e.indeterminate =
+                      checkedPolicies.size > 0 &&
+                      !policyAllSelected;
+                }}
+                onChange={() =>
+                  setSelectedPolicies((prev) => ({
+                    ...prev,
+                    [contact.id]: policyAllSelected
+                      ? new Set()
+                      : new Set(policyIds),
+                  }))
+                }
+              />
+            );
             return (
               <div
                 key={contact.id}
@@ -603,7 +626,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                       </div>
                     </div>
                     <div className="wb-policy-highlights">
-                      {highlights.map(policy=>{
+                      {!isExpanded && highlights.map(policy=>{
                         const item = firstDue.get(policy.id);
                         return <Button key={policy.id} variant="plain" className="wb-policy-product"
                           title={policy.productName || policy.policyNumber}
@@ -612,11 +635,16 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                           {item && <PaymentDate date={item.date} estimated={item.estimated} kind={item.type} showKind/>}
                         </Button>;
                       })}
-                      {(policies.length>highlights.length || contactReminders>0) && (
+                      {((!isExpanded && policies.length>highlights.length) || contactReminders>0 || (isExpanded && onDeletePolicies)) && (
                         <div className="wb-policy-links">
-                          {policies.length>highlights.length && <Button variant="plain" aria-expanded={isExpanded}
+                          {isExpanded && selectAllPolicies && (
+                            <label className="wb-policy-all" onClick={event => event.stopPropagation()}>
+                              {selectAllPolicies}全选保单
+                            </label>
+                          )}
+                          {!isExpanded && policies.length>highlights.length && <Button variant="plain" aria-expanded={false}
                             onClick={e=>{e.stopPropagation();toggleExpand(contact.id)}}>
-                            {isExpanded ? "收起明细" : `另有 ${policies.length-highlights.length} 份`}
+                            另有 {policies.length-highlights.length} 份
                           </Button>}
                           {contactReminders>0 && <Button variant="plain" className="policy-mobile-reminder"
                             onClick={e=>{e.stopPropagation();onPolicyTab?.("renewals", contact)}}>
@@ -630,6 +658,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                       <div className="wb-policy-total"><small>单期保费合计</small><span>{totalPremium}</span></div>
                       <IconButton
                         className="wb-policy-expander"
+                        aria-controls={isExpanded ? cardsId : undefined}
                         aria-expanded={isExpanded}
                         aria-label={`${isExpanded ? "收起" : "展开"}${name}的保单`}
                         onClick={(e) => {e.stopPropagation();toggleExpand(contact.id);}}>
@@ -639,7 +668,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                   </div>
                 )}
                 {isExpanded && (
-                  <div className="policy-mobile-expanded animate-in slide-in-from-top-2">
+                  <div id={cardsId} role="group" aria-label={`${name}的保单明细`} className="policy-mobile-expanded">
                     {onDeletePolicies && checkedPolicies.size > 0 && (
                       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
                         <span className="mr-auto text-gray-600">
@@ -675,11 +704,12 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                         </Button>
                       </div>
                     )}
-                    <div className="policy-mobile-cards md:hidden">
+                    <div className={embedded ? "policy-mobile-cards md:hidden" : "policy-mobile-cards wb-register-cards"}>
                       {contact.policies?.map((policy) => (
                         <article
                           key={policy.id}
                           className="policy-mobile-card"
+                          data-selected={checkedPolicies.has(policy.id)}
                         >
                           <header className="policy-mobile-card-header">
                             {onDeletePolicies && (
@@ -700,58 +730,64 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                               onClick={() => onPolicyDetail?.(policy)}
                               variant="plain"
                             >
-                              {policy.productName}
+                              {policy.productName || "未命名保单"}
                             </Button>
-                            <PolicyStatus status={policy.status} />
+                            {embedded ? <PolicyStatus status={policy.status} /> : (
+                              <span className="wb-register-status"><PolicyStatus status={policy.status} /></span>
+                            )}
                           </header>
-                          <dl className="policy-mobile-card-fields">
-                            <div>
-                              <dt>保单号</dt>
-                              <dd>{policy.policyNumber || "待补充"}</dd>
-                            </div>
-                            <div>
-                              <dt>单期保费</dt>
-                              <dd>
-                                {formatMoney(
-                                  policy.premium,
-                                  policyCurrency(policy),
-                                )}
-                                {policy.insuranceLevy ? <span className="mt-1 block text-xs text-gray-500">保险征费 {formatMoney(policy.insuranceLevy, policyCurrency(policy))}</span> : null}
-                              </dd>
-                            </div>
-                            <div className="policy-mobile-card-wide">
-                              <dt>下次缴费</dt>
-                              <dd>
-                                <PolicyPaymentSummary
-                                  policy={{
-                                    ...policy,
-                                    payments:
-                                      (policy as ManagedPolicy).payments || [],
-                                  }}
-                                />
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>缴费方式</dt>
-                              <dd>{policy.paymentFrequency || "待补充"}</dd>
-                            </div>
-                            <div>
-                              <dt>缴费期间</dt>
-                              <dd>{policy.paymentYears || "待补充"}</dd>
-                            </div>
-                            <div>
-                              <dt>投保人</dt>
-                              <dd>{policy.applicant || "待补充"}</dd>
-                            </div>
-                            <div>
-                              <dt>被保人</dt>
-                              <dd>{policy.insured || "待补充"}</dd>
-                            </div>
-                            <div>
-                              <dt>生效日期</dt>
-                              <dd>{policy.effectiveDate || "待补充"}</dd>
-                            </div>
-                          </dl>
+                          {!embedded ? (
+                            <RegisterPolicyFacts policy={policy} reminder={firstDue.get(policy.id)} />
+                          ) : (
+                            <dl className="policy-mobile-card-fields">
+                              <div>
+                                <dt>保单号</dt>
+                                <dd>{policy.policyNumber || "待补充"}</dd>
+                              </div>
+                              <div>
+                                <dt>单期保费</dt>
+                                <dd>
+                                  {formatMoney(
+                                    policy.premium,
+                                    policyCurrency(policy),
+                                  )}
+                                  {policy.insuranceLevy ? <span className="mt-1 block text-xs text-gray-500">保险征费 {formatMoney(policy.insuranceLevy, policyCurrency(policy))}</span> : null}
+                                </dd>
+                              </div>
+                              <div className="policy-mobile-card-wide">
+                                <dt>下次缴费</dt>
+                                <dd>
+                                  <PolicyPaymentSummary
+                                    policy={{
+                                      ...policy,
+                                      payments:
+                                        (policy as ManagedPolicy).payments || [],
+                                    }}
+                                  />
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>缴费方式</dt>
+                                <dd>{policy.paymentFrequency || "待补充"}</dd>
+                              </div>
+                              <div>
+                                <dt>缴费期间</dt>
+                                <dd>{policy.paymentYears || "待补充"}</dd>
+                              </div>
+                              <div>
+                                <dt>投保人</dt>
+                                <dd>{policy.applicant || "待补充"}</dd>
+                              </div>
+                              <div>
+                                <dt>被保人</dt>
+                                <dd>{policy.insured || "待补充"}</dd>
+                              </div>
+                              <div>
+                                <dt>生效日期</dt>
+                                <dd>{policy.effectiveDate || "待补充"}</dd>
+                              </div>
+                            </dl>
+                          )}
                           <footer className="policy-mobile-card-actions">
                             <Button
                               onClick={() => onPolicyDetail?.(policy)}
@@ -778,7 +814,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                         </article>
                       ))}
                     </div>
-                    <div className="policy-mobile-table-wrap hidden md:block max-w-full bg-white overflow-x-auto">
+                    {embedded && <div className="policy-mobile-table-wrap hidden md:block max-w-full bg-white overflow-x-auto">
                       <table
                         className="policy-mobile-table w-full table-fixed text-left text-sm"
                         style={{
@@ -805,26 +841,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                           <tr className="divide-x divide-gray-100">
                             {onDeletePolicies && (
                               <th className="px-3 py-3">
-                                <input
-                                  type="checkbox"
-                                  aria-label={`全选${contact.remarkName || contact.nickname}的保单`}
-                                  disabled={deleting}
-                                  checked={policyAllSelected}
-                                  ref={(e) => {
-                                    if (e)
-                                      e.indeterminate =
-                                        checkedPolicies.size > 0 &&
-                                        !policyAllSelected;
-                                  }}
-                                  onChange={() =>
-                                    setSelectedPolicies((prev) => ({
-                                      ...prev,
-                                      [contact.id]: policyAllSelected
-                                        ? new Set()
-                                        : new Set(policyIds),
-                                    }))
-                                  }
-                                />
+                                {selectAllPolicies}
                               </th>
                             )}
                             <th className="px-4 py-3">险种名称</th>
@@ -1009,7 +1026,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                           })}
                         </tbody>
                       </table>
-                    </div>
+                    </div>}
                   </div>
                 )}
               </div>
@@ -1130,5 +1147,43 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
     </div>
   );
 };
+
+// The register card has the same business fields at every width. An expiry
+// reminder is not an instalment; never present its premium as an amount due.
+function RegisterPolicyFacts({ policy, reminder }: {
+  policy: Policy;
+  reminder?: ReturnType<typeof reminderItems>[number];
+}) {
+  const currency = policyCurrency(policy);
+  return (
+    <dl className="wb-card-facts">
+      <div className="wb-card-payment">
+        {reminder?.type === "renewal" ? (
+          <>
+            <dt>到期续保</dt>
+            <dd><PaymentDate date={reminder.date} estimated={reminder.estimated} kind="renewal" /></dd>
+          </>
+        ) : (
+          <>
+            <dt>下次缴费</dt>
+            <dd><PolicyPaymentSummary policy={{ ...policy, payments: (policy as ManagedPolicy).payments || [] }} /></dd>
+          </>
+        )}
+      </div>
+      <div><dt>保单号</dt><dd>{policy.policyNumber || "待补充"}</dd></div>
+      <div><dt>生效日期</dt><dd>{policy.effectiveDate || "待补充"}</dd></div>
+      <div><dt>投保人</dt><dd>{policy.applicant || "待补充"}</dd></div>
+      <div><dt>被保人</dt><dd>{policy.insured || "待补充"}</dd></div>
+      <div>
+        <dt>单期保费</dt>
+        <dd>
+          {formatMoney(policy.premium, currency)}
+          {policy.insuranceLevy ? <small>保险征费 {formatMoney(policy.insuranceLevy, currency)}</small> : null}
+        </dd>
+      </div>
+      <div><dt>缴费方式</dt><dd>{policy.paymentFrequency || "待补充"} / {policy.paymentYears || "待补充"}</dd></div>
+    </dl>
+  );
+}
 
 export default PolicyDashboard;

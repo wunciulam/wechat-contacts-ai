@@ -53,8 +53,36 @@ async page => {
   await search.clear();
   const expander = row.locator(".wb-policy-expander");
   await expander.focus(); await page.keyboard.press("Enter");
-  await row.locator(".policy-mobile-table-wrap").waitFor();
-  assert(await row.locator(".policy-mobile-row").count()===3,"展开丢失保单或混入终止保单");
+  const expanded = row.getByRole("group", {name:"示例客户的保单明细", exact:true});
+  const policyCards = expanded.locator(".policy-mobile-card");
+  await policyCards.first().waitFor();
+  assert(await expanded.locator("table").count()===0,"客户明细不应再渲染横向滚动表格");
+  assert(await policyCards.count()===3,"展开丢失保单或混入终止保单");
+  const firstPolicy=policyCards.first();
+  await firstPolicy.getByText(sample.policyNumber,{exact:true}).waitFor();
+  await firstPolicy.getByText("本期应缴",{exact:true}).waitFor();
+  const expiryCard=policyCards.filter({hasText:"测试到期保障"});
+  await expiryCard.getByText("到期续保",{exact:true}).waitFor();
+  assert(await expiryCard.getByText("本期应缴").count()===0,"合同到期不能标注为本期缴费");
+  await firstPolicy.getByRole("button",{name:"查看详情"}).click();
+  await detail.getByText(sample.policyNumber,{exact:true}).waitFor();
+  await page.keyboard.press("Escape"); await detail.waitFor({state:"hidden"});
+  const allPolicies=row.getByRole("checkbox",{name:"全选示例客户的保单"});
+  await firstPolicy.getByRole("checkbox").check();
+  assert(await allPolicies.evaluate(el=>el.indeterminate),"单份勾选未反映为本组部分选中");
+  await allPolicies.check();
+  assert(await policyCards.locator("input:checked").count()===3,"未全选当前客户的可见保单");
+  await row.getByRole("button",{name:"删除所选"}).click();
+  const remove=page.getByRole("dialog",{name:"删除 3 份保单",exact:true});
+  await remove.waitFor(); await page.keyboard.press("Escape"); await remove.waitFor({state:"hidden"});
+  await row.getByRole("button",{name:"取消选择"}).click();
+  assert(await policyCards.locator("input:checked").count()===0,"取消选择后仍有选项");
+  for (const width of [1304,1149,980,768,390,375]) {
+    await page.setViewportSize({width,height:844});
+    const overflow = await expanded.evaluate(el=>[el,...el.querySelectorAll("article,header,footer,dl,dd,button")]
+      .some(node=> node.scrollWidth>node.clientWidth+1));
+    assert(!overflow,`展开保单卡在 ${width}px 出现横向溢出`);
+  }
   const checks=[];
   for (const width of [390,375]) {
     await page.setViewportSize({width,height:844});
@@ -113,9 +141,9 @@ async page => {
   await page.getByText("暂无导入记录",{exact:true}).waitFor();
   await page.keyboard.press("Escape");
   await allTab.click();
-  await row.locator(".policy-mobile-row").first().waitFor();
+  await policyCards.first().waitFor();
   assert(await register.locator(".wb-policy-record").count()===1,"同一客户应只有一组");
-  assert(await row.locator(".policy-mobile-row").count()===3,"返回全部保单未保留展开状态或保单不全");
+  assert(await policyCards.count()===3,"返回全部保单未保留展开状态或保单不全");
   await row.locator(".policy-mobile-reminder").click();
   await button("示例客户 · 查看所有客户").click();
   await pay.getByText(sample.policyNumber,{exact:true}).waitFor();
