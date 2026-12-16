@@ -5,6 +5,8 @@ async (page) => {
     await page.keyboard.press("Escape");
     await initial.waitFor({state:"hidden"});
   }
+  // The preceding mobile case leaves the drawer closed; wait for matchMedia to mount the rail.
+  await page.locator(".wb-sidebar .global-search input").waitFor();
   const inputs = page.locator(".ui-input-shell:visible");
   if (!(await inputs.count())) throw Error("missing shared search");
   const metrics = await inputs.evaluateAll((nodes) =>
@@ -68,6 +70,7 @@ async (page) => {
   await card("其他客户").waitFor();
   await page.keyboard.press("Escape");
   await card("其他客户").waitFor({state:"hidden"});
+  await btn("收起侧栏").click();
   await page.setViewportSize({width:390,height:844});
   await btn("筛选与添加").click();
   await search.fill("示 例");
@@ -80,5 +83,8 @@ async (page) => {
   assert(!await page.locator(".ui-navigation-drawer").count(), "mobile returned to the drawer");
   await page.locator(".mobile-bottom-nav button[aria-current=page]").getByText("保单",{exact:true}).waitFor();
   await page.setViewportSize({width:1304,height:880});
+  await btn("搜索联系人").waitFor();
+  await btn("展开侧栏").click();
+  await search.waitFor();
   return { passed:true, metrics, unfilteredLookup:true, noDuplicate:true, mobileBack:true };
 };
