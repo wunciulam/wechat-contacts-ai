@@ -82,13 +82,13 @@ async page => {
   if (await product.inputValue() !== '保单草稿') throw Error('lost policy draft');
   await page.setViewportSize({width:1304,height:880});
   await page.goto('__BASE_URL__/?view=contacts');
-  await page.locator('.wb-directory-search input').fill('通讯录新增客户');
+  await page.locator('.global-search input').fill('通讯录新增客户');
   await create('通讯录新增客户').click();
   await dialog('通讯录新增客户的客户详情').waitFor();
   await page.goto('__BASE_URL__/?view=followups');
   await page._openCustomerBoard();
   await btn('添加联系人到未分类').click();
-  const lane = page.getByRole('searchbox',{name:'搜索联系人',exact:true});
+  const lane = page.locator('.wb-lane-add').getByRole('searchbox',{name:'搜索联系人',exact:true});
   await lane.fill('通讯录新增客户');
   if (await create('通讯录新增客户').count()) throw Error('offered second customer in same column');
   await page.route('**/rpc/save_contact_category_v1', route => {
@@ -104,7 +104,7 @@ async page => {
   await create('看板分栏客户').click();
   await lane.waitFor({state:'hidden'});
   await page.locator('[data-category-id="__uncategorized__"]').getByText('看板分栏客户',{exact:true}).first().waitFor();
-  await page.getByRole('searchbox',{name:'搜索客户',exact:true}).fill('看板新增客户');
+  await page.locator('.global-search input').fill('看板新增客户');
   await create('看板新增客户').click();
   await dialog('看板新增客户的客户详情').waitFor();
   if(count('看板新增客户') !== 1 || count('通讯录新增客户') !== 1) throw Error('search fallback missing saved profile');

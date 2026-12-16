@@ -60,17 +60,25 @@ async (page) => {
 
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "联系人", exact: true }).last().click();
-  const contactSearch = await assertInlineSearch("contacts", "搜索联系人");
+  if (await page.locator(".wb-contacts input[type=search]").count())
+    throw Error("duplicate search in contact list");
   if (await page.locator(".page-header-compact-mobile .page-header-title:visible").count())
     throw Error("contact module repeats the page title on mobile");
-  const contactHeader = await assertCompactHeader("contacts");
+  const contactHeader = await page.locator(".wb-mobile-filters").boundingBox();
+  if (!contactHeader || contactHeader.height > 48) throw Error("unexpected contact filter height");
   const contactIconTargets = await inspectIconTargets("contacts");
   await page.screenshot({
     timeout: 30000,
     animations: "disabled",
     path: "output/ui-regression/mobile-contacts-header.png",
   });
+  await page.getByRole("button",{name:"筛选与添加",exact:true}).click();
+  const drawer = page.locator(".ui-navigation-drawer");
+  const contactSearch = await drawer.getByRole("searchbox",{ name:"搜索联系人",exact:true }).locator("..").boundingBox();
+  if (!contactSearch || contactSearch.height < 44) throw Error("drawer contact search unavailable");
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/mobile-header-search.png" });
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({state:"hidden"});
   await page.getByRole("button", { name: "保单", exact: true }).last().click();
   await page.getByRole("button", { name: "录入保单", exact: true }).waitFor();
   const policySearch = await assertInlineSearch(
@@ -190,8 +198,8 @@ async (page) => {
       policies: policyHeader.height,
       emptyPolicies: 0,
     },
+    drawerContactSearch: contactSearch.width,
     inlineSearch: {
-      contacts: contactSearch.width,
       policies: policySearch.width,
     },
     centeredTargets: {

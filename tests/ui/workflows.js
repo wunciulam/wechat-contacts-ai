@@ -86,7 +86,7 @@ async (page) => {
   await page
     .getByRole("button", { name: "添加联系人到未分类", exact: true })
     .click();
-  const search = page.getByRole("searchbox", {
+  const search = page.locator(".wb-lane-add").getByRole("searchbox", {
     name: "搜索联系人",
     exact: true,
   });

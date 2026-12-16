@@ -61,6 +61,20 @@ async page => {
   const search = rail.getByRole("searchbox",{name:"搜索标签或分组",exact:true});
   const selected = box("筛选标签：同事转介绍", rail);
   await rail.getByRole("region",{name:"客户来源",exact:true}).waitFor();
+  assert(!await search.count(), "tag search must not take up a row when closed");
+  const toggle = button("搜索标签或分组", rail);
+  const layout = await Promise.all([box("全选标签",rail),toggle,button("管理标签",rail)].map(el=>el.boundingBox()));
+  const [all,lens,manage] = layout;
+  assert(all.x+all.width < lens.x && lens.x+lens.width <= manage.x &&
+    Math.abs(all.y+all.height/2-lens.y-lens.height/2) < 2 && Math.abs(lens.y-manage.y) < 2,
+    "tag tools should be aligned to the right of select-all");
+  await toggle.click();
+  assert(await search.evaluate(el=>el===document.activeElement), "search should focus when opened");
+  await search.fill("同事");
+  await search.press("Escape");
+  assert(!await search.count() && await toggle.evaluate(el=>el===document.activeElement),
+    "Escape should remove tag search and return focus");
+  await toggle.click();
   await search.fill("同事");
   assert(!await box("筛选标签：家庭保障",rail).count(), "search did not narrow results");
   await selected.check();

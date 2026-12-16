@@ -21,7 +21,13 @@ async (page) => {
   await page.goto('__BASE_URL__/?view=contacts');
   await side.waitFor();
   assert((await side.boundingBox()).width === 196,'tablet rail shrunk');
-  assert(!(await side.locator('.sidebar-brand-slogan').isVisible()),'slogan collides with fold control');
+  const slogan = side.getByText('你的专属保险跟进智能助手',{exact:true});
+  await slogan.waitFor();
+  const brand = await slogan.boundingBox(), fold = await side.locator('.side-fold').boundingBox();
+  const field = await side.locator('.global-search').boundingBox();
+  assert(fold.y + fold.height <= brand.y && brand.y + brand.height <= field.y &&
+    brand.x + brand.width <= 190 && await slogan.evaluate(el=>el.scrollWidth <= el.clientWidth+1),
+    'slogan is clipped or overlaps the fold control');
   for (const width of [390,375]) {
     await page.setViewportSize({width,height:844});
     await page.goto('__BASE_URL__/?view=followups');
