@@ -38,8 +38,9 @@ async (page) => {
     top: getComputedStyle(e).paddingTop,
     bottom: getComputedStyle(e).paddingBottom,
   }));
-  if (padding.top !== "8px" || padding.bottom !== "10px")
-    throw Error("timeline not compact");
+  // v25 pairs the full date with its channel, then one 22px gap between events.
+  if (padding.top !== "0px" || padding.bottom !== "22px")
+    throw Error("v25 timeline item spacing: " + JSON.stringify(padding));
   await row.hover();
   await row
     .getByRole("button", { name: "编辑跟进记录：原有记录", exact: true })

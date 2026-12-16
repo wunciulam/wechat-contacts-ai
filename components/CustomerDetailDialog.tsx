@@ -230,7 +230,7 @@ export default function CustomerDetailDialog({
         closeDisabled={statusBusy}
         onOpenAiSettings={onOpenAiSettings}
         followupStatusControl={
-          <div className="customer-followup-status">
+          <div className="customer-followup-status" data-active={contact.followUpStatus === "following"}>
             <Select
               aria-label="跟进状态"
               value={contact.followUpStatus || "idle"}

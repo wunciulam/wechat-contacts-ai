@@ -10,6 +10,7 @@ import PolicyPaymentSummary, {
 } from "./PolicyPaymentSummary";
 import { ArrowLeft, Settings } from "lucide-react";
 import PolicyDashboard from "./PolicyDashboard";
+import CustomerPolicyReminders from "./CustomerPolicyReminders";
 import { PageHeader } from "./PageHeader";
 import PolicyDetail from "./PolicyDetail";
 import {
@@ -540,6 +541,9 @@ export default function RenewalWorkspace({
     const n = remainingInstallments(p);
     return n === undefined ? "待补充" : `${n} 期`;
   };
+  const caseOwner = dashboardProps.embedded && dashboardProps.scopeContactId
+    ? contacts.find(c => c.id === dashboardProps.scopeContactId && (!visibleCustomerIds || visibleCustomerIds.has(c.id)))
+    : undefined;
   const open = (p: ManagedPolicy) => {
     setSelected(p);
     setModal("detail");
@@ -568,6 +572,20 @@ export default function RenewalWorkspace({
       {!remindersOpen && !customerId ? (
         <PolicyDashboard
           {...dashboardProps}
+          customerReminders={caseOwner && (
+            <CustomerPolicyReminders
+              key={caseOwner.id}
+              applicantId={caseOwner.id}
+              name={caseOwner.remarkName || caseOwner.nickname}
+              policies={data.policies}
+              disabled={!cloudReady || busy || syncing || Boolean(syncError)}
+              onContact={item => void mark(item.policy, "contact", item.date)}
+              onConfirm={item => {
+                setSelected(item.policy);
+                setModal(item.type === "payment" ? "paid:" + item.date : "renewed");
+              }}
+            />
+          )}
           contacts={projectContacts(contacts, data.policies, true).filter(c=>!visibleCustomerIds||visibleCustomerIds.has(c.id))}
           filterTags={dashboardProps.filterTags || new Set()}
           followUpFilter={dashboardProps.followUpFilter || null}

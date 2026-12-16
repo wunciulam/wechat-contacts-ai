@@ -1,13 +1,19 @@
-import ChatFollowUpTasks from './ChatFollowUpTasks';
+import { SearchInput } from './ui/Input';
+import { reminderItems, reminderGroups } from './RenewalReminderPanel';
+import { getRenewalSnapshot, subscribeRenewalSnapshot } from '../services/renewalCache';
+import { mergePolicies, migrate } from '../services/renewal';
+import { isPreviewDataMode } from '../services/previewData';
 import type { ProgressRecord } from '../types';
 import Button, {IconButton} from './ui/Button';
 import {PageHeader} from './PageHeader';
-import {categoryIds,parseBoardCardId} from '../services/contactIdentity';
+import {categoryIds,parseBoardCardId,contactNameKey} from '../services/contactIdentity';
 import React, { useState, useMemo } from 'react';
 import {
   DndContext,
   DragOverlay,
   closestCorners,
+  pointerWithin,
+  type CollisionDetection,
   KeyboardSensor,
   PointerSensor,
   useSensor,
@@ -20,15 +26,26 @@ import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
-  horizontalListSortingStrategy,
-  verticalListSortingStrategy,
+  rectSortingStrategy,
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Category, Contact } from '../types';
 import CategoryColumn from './CategoryColumn';
-import ContactCard from './ContactCard';
-import { Settings } from 'lucide-react';
+import ContactCard, { type BoardReminder } from './ContactCard';
+import { Rows3, Settings } from 'lucide-react';
+
+// A category moves over slots in the grid. A customer moves between categories,
+// not between other people's cards. Keep all empty lanes valid drop targets.
+const boardCollision: CollisionDetection = (args) => {
+  const movingCategory = String(args.active.id).startsWith('category-sort-');
+  const lanes = args.droppableContainers.filter(({ id }) =>
+    movingCategory ? String(id).startsWith('category-sort-')
+      : String(id).startsWith('category-sort-') || id === '__uncategorized__',
+  );
+  const targets = { ...args, droppableContainers: lanes };
+  return args.pointerCoordinates ? pointerWithin(targets) : closestCorners(targets);
+};
 
 interface CategoryBoardProps {
   embedded?: boolean;
@@ -55,6 +72,8 @@ interface SortableCategoryColumnProps {
   category: Category;
   contacts: Contact[];
   count: number;
+  query: string;
+  reminders: ReadonlyMap<string, BoardReminder>;
   isOver?: boolean;
   isFiltered?: boolean;
   onContactClick: (contact: Contact) => void;
@@ -70,6 +89,8 @@ const SortableCategoryColumn: React.FC<SortableCategoryColumnProps> = ({
   category,
   contacts,
   count,
+  query,
+  reminders,
   isOver,
   isFiltered,
   onContactClick,
@@ -98,12 +119,14 @@ const SortableCategoryColumn: React.FC<SortableCategoryColumnProps> = ({
     <div
       ref={setNodeRef}
       style={style}
-      className={`category-sortable-column h-full min-h-0 shrink-0 ${isDragging ? 'opacity-50' : ''}`}
+      className={`category-sortable-column ${isDragging ? 'opacity-50' : ''}`}
     >
       <CategoryColumn
         category={category}
         contacts={contacts}
         count={count}
+        query={query}
+        reminders={reminders}
         isOver={isOver}
         isFiltered={isFiltered}
         onContactClick={onContactClick}
@@ -138,6 +161,9 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
   onImportAudio,
   onCompleteChatTask,
 }) => {
+  const [query, setQuery] = useState('');
+  const [compact, setCompact] = useState(false);
+  const term = contactNameKey(query);
   const [activeContact, setActiveContact] = useState<Contact | null>(null);
   const [activeCategory, setActiveCategory] = useState<Category | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
@@ -164,6 +190,29 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
       return isFollowing && matchesTags;
     });
   }, [contacts, filterTags]);
+
+  // Reuse the workbench's read-only policy projection. Do not infer a
+  // relationship by name, and never issue a request for a second snapshot.
+  const [snapshot, setSnapshot] = useState(() => isPreviewDataMode() ? undefined : getRenewalSnapshot());
+  React.useEffect(() => {
+    if (isPreviewDataMode()) return;
+    const unsubscribe = subscribeRenewalSnapshot(setSnapshot);
+    setSnapshot(getRenewalSnapshot());
+    return unsubscribe;
+  }, []);
+  const reminders = useMemo(() => {
+    const visible = new Set(contacts.map(c => c.id));
+    const existing = (snapshot?.policies || []).filter(p =>
+      visible.has(p.applicantId || '') || visible.has(p.insuredId || '')
+    );
+    const data = mergePolicies(existing, migrate(contacts));
+    const groups = reminderGroups(reminderItems(data), contacts);
+    const byContact = new Map<string, BoardReminder>();
+    for (const { contact, items } of groups) {
+      if (contact && items.length) byContact.set(contact.id, items[0]);
+    }
+    return byContact;
+  }, [snapshot, contacts]);
 
   // 可添加到跟进工作台的联系人（尚未跟进）
   const availableContacts = useMemo(() => {
@@ -256,7 +305,7 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
   };
 
   return (
-    <div className="flex-1 h-full min-h-0 flex flex-col overflow-hidden">
+    <div className="wb-board flex-1 h-full min-h-0 flex flex-col overflow-hidden" data-compact={compact}>
       {movePending&&<p role="status" className="px-5 py-3 text-sm text-gray-500">正在保存分类…</p>}
       {moveError&&<p role="alert" className="px-5 py-3 text-sm text-danger-600">{moveError}</p>}
       {!embedded && <div className="shrink-0 border-b border-gray-100 bg-white"><PageHeader compactActions title="跟进工作台" count={filteredContacts.length} actionButton={<div className="flex items-center gap-2">{onImportAudio&&<Button variant="secondary" size="sm" onClick={onImportAudio}>导入录音</Button>}<Button variant="secondary" size="sm" onClick={onImportChat}>导入聊天</Button><IconButton onClick={onOpenCategoryManager} className="" aria-label="管理分类" title="管理分类"><Settings size={20}/></IconButton></div>}/></div>}
@@ -264,16 +313,26 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
 
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={boardCollision}
+        onDragCancel={() => { setActiveCategory(null); setActiveContact(null); setOverId(null); }}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
       >
-        <div className="category-board-scroll flex-1 min-h-0 overflow-x-auto overflow-y-hidden p-4 md:p-6">
-          <div className="category-board-columns flex gap-4 h-full min-h-0 min-w-max">
+        <div className="category-board-scroll">
+          <div className="wb-board-tools">
+            <SearchInput aria-label="搜索客户" placeholder="搜索客户" value={query}
+              onChange={e => setQuery(e.target.value)} />
+            <Button variant="plain" className="wb-density" aria-pressed={compact}
+              onClick={() => setCompact(value => !value)}>
+              <Rows3 size={14} aria-hidden="true" />
+              {compact ? '标准显示' : '紧凑显示'}
+            </Button>
+          </div>
+          <div className="category-board-columns">
             <SortableContext
               items={categories.map(category => `category-sort-${category.id}`)}
-              strategy={horizontalListSortingStrategy}
+              strategy={rectSortingStrategy}
             >
               {categories.map(category => (
                 <SortableCategoryColumn
@@ -281,7 +340,9 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
                   category={category}
                   contacts={contactsByCategory[category.id] || []}
                   count={counts[category.id]}
-                  isOver={overId === `category-${category.id}`}
+                  query={term}
+                  reminders={reminders}
+                  isOver={overId === `category-sort-${category.id}`}
                   isFiltered={categoryFilter === category.id}
                   onContactClick={onContactClick}
                   onStatusChange={onStatusChange}
@@ -299,15 +360,17 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
               category={null}
               contacts={contactsByCategory['__uncategorized__'] || []}
               count={counts['__uncategorized__']}
+              query={term}
+              reminders={reminders}
               isOver={overId === '__uncategorized__'}
-              isFiltered={categoryFilter === null}
+              isFiltered={categoryFilter === '__uncategorized__'}
               onContactClick={onContactClick}
               onStatusChange={onStatusChange}
               onRemoveFromFollowUp={id=>onRemoveFromFollowUp(id,'__uncategorized__')}
               onAddToFollowUp={onAddToFollowUp}
               onQuickCreateContact={onQuickCreateContact}
               availableContacts={availableContacts}
-              onFilterClick={() => onCategoryFilter(null)}
+              onFilterClick={() => onCategoryFilter(categoryFilter === '__uncategorized__' ? null : '__uncategorized__')}
               isUncategorized
             />
           </div>
@@ -317,6 +380,7 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
           {activeContact && (
             <ContactCard
               contact={activeContact}
+              reminder={reminders.get(activeContact.id)}
               isOverlay
               onClick={() => {}}
               onStatusChange={() => {}}
@@ -324,19 +388,9 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
             />
           )}
           {activeCategory && (
-            <div className="w-72 opacity-90">
-              <CategoryColumn
-                category={activeCategory}
-                contacts={contactsByCategory[activeCategory.id] || []}
-                count={counts[activeCategory.id]}
-                onContactClick={() => {}}
-                onStatusChange={() => {}}
-                onRemoveFromFollowUp={() => {}}
-                onAddToFollowUp={() => {}}
-                onQuickCreateContact={() => {}}
-                availableContacts={[]}
-                onFilterClick={() => {}}
-              />
+            <div className="wb-category-preview">
+              <span style={{ background: activeCategory.color }} />
+              {activeCategory.name} · {counts[activeCategory.id]}
             </div>
           )}
         </DragOverlay>

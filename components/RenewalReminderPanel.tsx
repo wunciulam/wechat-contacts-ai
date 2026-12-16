@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Bell, ChevronUp } from "lucide-react";
+import { Bell, ChevronUp, Copy, Check, ChevronDown } from "lucide-react";
 import Button from "./ui/Button";
+import {WorkbenchAvatar} from "./WorkbenchAvatar";
 import {
   PaymentDate,
   formatMoney,
@@ -46,7 +47,7 @@ type ReminderGroup = {
 
 // One row per policy: the payment date is more actionable than a duplicate
 // expiry row when both fall inside the reminder window.
-function reminderItems(policies: ManagedPolicy[]) {
+export function reminderItems(policies: ManagedPolicy[]) {
   const byPolicy = new Map<string, DueItem>();
   for (const item of dueItems(policies)) {
     const existing = byPolicy.get(item.policy.id);
@@ -57,7 +58,7 @@ function reminderItems(policies: ManagedPolicy[]) {
 }
 
 // Group reminders by customer so one person's several policies stay together.
-function reminderGroups(items: DueItem[], contacts: Contact[]): ReminderGroup[] {
+export function reminderGroups(items: DueItem[], contacts: Contact[]): ReminderGroup[] {
   const groups = new Map<string, ReminderGroup>();
   for (const item of items) {
     const contact =
@@ -118,6 +119,14 @@ export default function RenewalReminderPanel({
   onOpenCustomer?: (contact: Contact) => void;
 }) {
   const headingId = useId();
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [mobile, setMobile] = useState(() => window.matchMedia("(max-width:767px)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width:767px)");
+    const update = () => setMobile(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const cached = getRenewalSnapshot();
   const [snapshotPolicies, setSnapshotPolicies] = useState<
     ManagedPolicy[] | null
@@ -275,13 +284,14 @@ export default function RenewalReminderPanel({
       <div className="followup-module-heading">
         <Bell size={16} aria-hidden="true" />
         <h3 id={headingId}>续费提醒</h3>
-        {items.length ? <span>{items.length} 份待处理</span> : null}
+        {items.length ? <span className="wb-count">{items.length}<small className="sr-only"> 份待处理</small></span> : null}
+        <small className="wb-horizon">30 天内，含逾期</small>
         <Button variant="plain" className="queue-jump" onClick={onBackToTasks}>
           回到待办 <ChevronUp size={16} />
         </Button>
       </div>
       {items.length ? (
-        <div className="followup-renewal-list">
+        <div className="followup-renewal-list" data-long={items.length > 5}>
           {groups.map((group) => (
             <section className="followup-renewal-group" key={group.key}>
               <div className="followup-renewal-group-head">
@@ -291,14 +301,14 @@ export default function RenewalReminderPanel({
                     className="followup-renewal-name"
                     onClick={() => onOpenCustomer(group.contact!)}
                   >
-                    <strong>{group.name}</strong>
+                    <WorkbenchAvatar name={group.name}/><strong>{group.name}</strong>
                   </Button>
                 ) : (
                   <strong className="followup-renewal-name">
-                    {group.name}
+                    <WorkbenchAvatar name={group.name}/>{group.name}
                   </strong>
                 )}
-                <span>{group.items.length} 份保单</span>
+                {group.items.length > 1 && <span>{group.items.length} 份保单</span>}
               </div>
               {group.items.map((item) => {
                 const policy = item.policy;
@@ -320,6 +330,14 @@ export default function RenewalReminderPanel({
                 const contacted = reminderContacted(policy, item);
                 const name = group.name;
                 const product = policy.productName || "保单";
+                const show = mobile || expanded.has(id);
+                const toggle = () => {
+                  setExpanded(previous => {
+                    const next = new Set(previous);
+                    if (next.has(id)) next.delete(id); else next.add(id);
+                    return next;
+                  });
+                };
                 return (
                   <article
                     key={id}
@@ -327,19 +345,27 @@ export default function RenewalReminderPanel({
                     data-renewal-type={item.type}
                     data-renewal-channel={channel}
                   >
-                    <div className="followup-renewal-product">
-                      {policy.productName || "保单信息待补充"}
-                    </div>
-                    <div className="followup-renewal-due">
-                      <small>
+                    {mobile ? <div className="followup-renewal-product">{product}</div> :
+                      <Button variant="plain" className="followup-renewal-product" aria-expanded={show}
+                        title="查看日期、保费、缴费渠道和记录操作" onClick={toggle}
+                        aria-label={(show ? "收起" : "展开") + " " + name + " " + product + " 续费信息"}>
+                        <span>{product}</span><ChevronDown size={12} aria-hidden="true"/>
+                      </Button>}
+                    <div className="followup-renewal-due" data-expanded={show}>
+                      {contacted && !mobile && <small className="wb-contacted">已联系</small>}
+                      <small className="wb-deadline-type">
                         {item.type === "renewal" ? "到期日" : "缴费日"}
                       </small>
-                      <PaymentDate
-                        date={item.date}
-                        estimated={item.estimated}
-                        kind={item.type}
-                      />
+                      <PaymentDate date={item.date} estimated={item.estimated} kind={item.type}/>
                     </div>
+                    {!mobile && <Button variant="plain" className="wb-copy" size="sm"
+                      title={copiedId === id ? "已复制" : "复制提醒"}
+                      aria-label={`复制 ${name} ${product} 的续费提醒`}
+                      onClick={() => void copyReminder(item)}>
+                      {copiedId === id ? <Check size={14}/> : <Copy size={14}/>}
+                      <span aria-live="polite" className="sr-only">{copiedId === id ? "已复制" : "复制提醒"}</span>
+                    </Button>}
+                    {show && <>
                     <div className="followup-renewal-pay">
                       <small>
                         {item.type === "renewal"
@@ -360,13 +386,13 @@ export default function RenewalReminderPanel({
                       </span>
                     </div>
                     <div className="followup-renewal-action">
-                      <Button
+                      {mobile && <Button
                         size="sm"
                         aria-label={`复制 ${name} ${product} 的续费提醒`}
                         onClick={() => void copyReminder(item)}
                       >
                         {copiedId === id ? "已复制" : "复制提醒"}
-                      </Button>
+                      </Button>}
                       <Button
                         size="sm"
                         disabled={pending || contacted}
@@ -395,6 +421,7 @@ export default function RenewalReminderPanel({
                           : "标记已续费"}
                       </Button>
                     </div>
+                    </>}
                   </article>
                 );
               })}

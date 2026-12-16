@@ -32,7 +32,7 @@ async (page) => {
  await card.getByRole('button',{name:'收起',exact:true}).click();
  const back=await read();
  if(back.dataExpanded!=='false'||back.clientH>=back.scrollH)throw Error('card record did not collapse back');
- // 同一视图里任务行：长标题与最近记录都要折叠；未来安排默认展开
+ // 同一视图里任务行：长标题与最近记录都要折叠；桌面默认收起未来安排，点击图标按需查看最近记录
  s.contacts[0].progressHistory.push(
   {id:'t-fold',kind:'task',date:'2026-11-20',content:long,completed:false},
   {id:'t-future',kind:'task',date:'2026-11-24',content:'未来安排',completed:false}
@@ -44,7 +44,12 @@ async (page) => {
  const taskRow=page.locator('.followup-task-row').first();
  await taskRow.waitFor({timeout:20000});
  const futureToggle=page.getByRole('button',{name:/之后有安排/});
- if(await futureToggle.getAttribute('aria-expanded')!=='true')throw Error('future schedule must be expanded by default on desktop');
+ if(await futureToggle.getAttribute('aria-expanded')!=='false')throw Error('desktop schedule must start collapsed');
+ await futureToggle.click();
+ await page.getByText('未来安排',{exact:true}).waitFor();
+ if(await futureToggle.getAttribute('aria-expanded')!=='true')throw Error('future schedule failed to expand');
+ await taskRow.getByRole('button',{name:/^查看最近沟通：/}).click();
+ await taskRow.locator('.wb-task-note').waitFor();
  const taskFold=await taskRow.evaluate(el=>[...el.querySelectorAll('.expandable-text-block')].map(block=>{
    const p=block.querySelector('.expandable-text');
    const btn=block.querySelector('.ui-text-button');

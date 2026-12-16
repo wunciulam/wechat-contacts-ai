@@ -229,7 +229,7 @@ async (page) => {
   )
     throw Error("AI tasks did not use the visitor configuration");
   await page.getByRole("tab", { name: "客户分类", exact: true }).click();
-  await page.getByRole("heading", { name: "示例客户", exact: true }).click();
+  await page.getByRole("button", { name: "示例客户", exact: true }).click();
   const customer = page.getByRole("dialog", {
     name: "示例客户的客户详情",
     exact: true,

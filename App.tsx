@@ -1873,6 +1873,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       <GlobalNotifications/>
       {categoryDeleteIds&&<CategoryDeleteDialog categories={categories.filter(c=>categoryDeleteIds.includes(c.id))} count={contacts.filter(c=>categoryIds(c).some(id=>categoryDeleteIds.includes(id))).length} onClose={()=>setCategoryDeleteIds(null)} onDelete={()=>deleteCategories(categoryDeleteIds)}/>}
       <Sidebar
+        categoryCounts={Object.fromEntries(categories.map(category => [
+          category.id, contacts.filter(c => categoryIds(c).includes(category.id)).length,
+        ]))}
         categories={categories}
         selectedCategories={selectedCategories}
         onToggleAllCategories={ids=>setSelectedCategories(new Set(ids))}

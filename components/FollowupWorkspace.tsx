@@ -9,7 +9,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  CircleAlert,
+  Clock, CalendarCheck2, CalendarClock, MessagesSquare, Phone, FileText, ArrowUpRight, RefreshCw,
   ListTodo,
   Mic,
   Menu,
@@ -48,8 +48,8 @@ import {
 } from "./FollowupDialogs";
 import ExpandableText from "./ExpandableText";
 import RenewalReminderPanel from "./RenewalReminderPanel";
+import {WorkbenchAvatar} from "./WorkbenchAvatar";
 import FollowupCustomerPanel, {
-  FollowupAvatar,
   FollowupTaskDate,
 } from "./FollowupCustomerPanel";
 type TaskEntry = { contactId: string; task: ProgressRecord };
@@ -92,10 +92,11 @@ export default function FollowupWorkspace({
 }) {
   const [tab, setTab] = useState<"leads" | "categories">("leads"),
     [filter, setFilter] = useState("all"),
-    [future, setFuture] = useState(true),
-    [later, setLater] = useState(false),
+    [future, setFuture] = useState(isMobileLayout),
+    [openNotes, setOpenNotes] = useState<Set<string>>(() => new Set()),
     [rules, setRules] = useState<FollowupRules>(DEFAULT_RULES),
     [showRules, setShowRules] = useState(false);
+  const [phone, setPhone] = useState(isMobileLayout);
   const [customerId, setCustomerId] = useState<string | null>(null),
     [evidenceId, setEvidenceId] = useState<string | undefined>(),
     [result, setResult] = useState<TaskEntry | null>(null),
@@ -146,7 +147,8 @@ export default function FollowupWorkspace({
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 767px)");
     const handleChange = () => {
-      if (mobile.matches) setFuture(true);
+      setPhone(mobile.matches);
+      setFuture(mobile.matches);
     };
     handleChange();
     mobile.addEventListener("change", handleChange);
@@ -355,8 +357,14 @@ export default function FollowupWorkspace({
   }: {
     contact: Contact;
     task: ProgressRecord;
-  }) => (
-    <div key={task.id} className="followup-task-row">
+  }) => {
+    const note = notes(contact)[0];
+    const id = contact.id + ":" + task.id;
+    const show = openNotes.has(id);
+    const Channel = note?.channel === "phone" ? Phone : note?.channel === "wechat" ? MessagesSquare
+      : note?.channel === "meeting" ? CalendarDays : FileText;
+    return (
+    <div key={id} className="followup-task-row">
       <label className="followup-task-check">
         <input
           type="checkbox"
@@ -370,19 +378,27 @@ export default function FollowupWorkspace({
         className="followup-task-customer"
         onClick={() => open(contact)}
       >
-        <FollowupAvatar contact={contact} />
+        <WorkbenchAvatar name={contact.remarkName || contact.nickname || "?"} />
         <strong>{contact.remarkName || contact.nickname}</strong>
       </Button>
       <div className="followup-task-copy">
+        <Button variant="plain" className="wb-channel" title={show ? "收起沟通记录" : "看最近一次沟通"}
+          aria-label={(show ? "收起沟通记录：" : "查看最近沟通：") + task.content}
+          aria-expanded={show} onClick={() => setOpenNotes(before => {
+            const next = new Set(before);
+            if (show) next.delete(id); else next.add(id);
+            return next;
+          })}>
+          <Channel size={14} aria-hidden="true" />
+        </Button>
         <ExpandableText
           text={task.content}
           lines={2}
           className="followup-task-title"
         />
-        <ExpandableText
-          text={notes(contact)[0]?.content || "尚无沟通记录"}
-          lines={2}
-        />
+        {(phone || show) && <div className="wb-task-note">
+          <ExpandableText text={note?.content || "尚无沟通记录"} lines={2} />
+        </div>}
       </div>
       <time className="followup-task-mobile-date" dateTime={task.date}>
         {task.date || "待安排日期"}
@@ -415,57 +431,30 @@ export default function FollowupWorkspace({
       </IconButton>
     </div>
   );
+  };
   const leadCard = (c: Contact, type: "follow" | "reactivate" | "check") => (
     <article key={c.id} className="followup-lead">
-      <Button
-        variant="plain"
-        className="followup-lead-name"
-        onClick={() => open(c)}
-      >
-        <FollowupAvatar contact={c} />
-        <strong>{c.remarkName || c.nickname}</strong>
-      </Button>
-      {type === "check" ? (
-        <p>{lastEffective(c, today)}后未记录有效沟通，先核对需求与联系约定。</p>
-      ) : (
-        <>
-          {c.followupAnalysis?.nextAction && (
-            <ExpandableText
-              text={c.followupAnalysis.nextAction}
-              lines={2}
-              className="followup-lead-title"
-            />
-          )}
-          {c.followupAnalysis?.opportunity?.reason && (
-            <ExpandableText
-              text={c.followupAnalysis.opportunity.reason}
-              lines={2}
-            />
-          )}
-          <Button
-            variant="text"
-            className="mt-1"
-            onClick={() => setEvidence(c)}
-          >
-            查看依据
-          </Button>
-        </>
-      )}
+      <div className="wb-lead-top">
+        <Button variant="plain" className="followup-lead-name" onClick={() => open(c)}>
+          <WorkbenchAvatar name={c.remarkName || c.nickname || "?"}/>
+          <strong>{c.remarkName || c.nickname}</strong>
+        </Button>
+        <Button variant="text" className="wb-lead-evidence"
+          onClick={() => type === "check" ? open(c) : setEvidence(c)}>
+          {type === "check" ? "查看客户" : "查看依据"} <ArrowUpRight size={13} aria-hidden="true"/>
+        </Button>
+      </div>
+      <ExpandableText className="wb-lead-reason" lines={2}
+        text={type === "check" ? notes(c)[0]?.content || "尚无有效沟通记录，先核对需求与联系约定。"
+          : c.followupAnalysis?.opportunity?.reason || c.followupAnalysis?.explanation || "待核对跟进依据"}/>
       <div className="followup-lead-action">
-        <Button
-          size="sm"
-          className="w-full"
-          onClick={() =>
-            type === "check"
-              ? open(c)
-              : scheduleFor(
-                  c,
-                  c.followupAnalysis?.nextAction,
-                  c.followupAnalysis?.evidence[0]?.recordId,
-                )
-          }
-        >
-          {type === "check" ? "查看待检查客户" : "安排跟进"}
+        <ExpandableText className="followup-lead-title" lines={2}
+          text={type === "check" ? (lastEffective(c, today) ? "上次联系 " + lastEffective(c, today) : "待核对联系约定")
+            : c.followupAnalysis?.nextAction || "待确认下一步"}/>
+        <Button variant="text" onClick={() => scheduleFor(c,
+            type === "check" ? undefined : c.followupAnalysis?.nextAction,
+            type === "check" ? undefined : c.followupAnalysis?.evidence[0]?.recordId)}>
+          安排跟进
         </Button>
       </div>
     </article>
@@ -475,8 +464,13 @@ export default function FollowupWorkspace({
   const jumpTo = (section: HTMLElement | null) => {
     if (!section) return;
     section.focus({ preventScroll: true });
-    section.scrollIntoView({ block: "start", behavior:
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    // Move only the workspace scrollport; document-level scrollIntoView can
+    // pull fixed phone headers and bottom navigation out of the viewport.
+    const viewport = section.closest<HTMLElement>(".followup-home-content");
+    if (viewport) viewport.scrollTo({
+      top: viewport.scrollTop + section.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 12,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
   };
   const countCards = [
     {
@@ -484,32 +478,33 @@ export default function FollowupWorkspace({
       count: overdue.length,
       unit: "项",
       label: "逾期待办",
-      Icon: CircleAlert,
+      Icon: Clock,
     },
     {
       key: "today",
       count: todayTasks.length,
       unit: "项",
       label: "今日待办",
-      Icon: CalendarDays,
+      Icon: CalendarCheck2,
     },
     {
       key: "follow",
       count: leads.follow.length,
       unit: "人",
       label: "值得跟进",
-      Icon: MessageSquare,
+      Icon: Sparkles,
     },
     {
       key: "reactivate",
       count: leads.activate.length,
       unit: "人",
       label: "可以激活",
-      Icon: RotateCcw,
+      Icon: RefreshCw,
     },
   ];
   return (
     <div className="followup-workspace">
+      <div className="wb-toolbar">
       <div className="followup-workspace-header">
         <PageHeader
           workbench
@@ -525,16 +520,17 @@ export default function FollowupWorkspace({
           actionButton={
             <>
               <div className="followup-desktop-actions hidden md:flex items-center gap-2">
-              <Button variant="ghost" onClick={onOpenAiSettings}><Sparkles size={15}/>AI 设置</Button>
-              <Button variant="ghost" onClick={() => onImportAudio()}><Mic size={15}/>
+              <Button variant="ghost" className="wb-ai-settings" title="AI 设置" onClick={onOpenAiSettings}><Sparkles size={15}/>AI 设置</Button>
+              <Button variant="ghost" title="导入录音" onClick={() => onImportAudio()}><Mic size={15}/>
                 导入录音
               </Button>
-              <Button variant="ghost" onClick={() => onImport()}><MessageSquare size={15}/>
+              <Button variant="ghost" title="导入聊天" onClick={() => onImport()}><MessageSquare size={15}/>
                 导入聊天
               </Button>
               <Button
                 variant={newData ? "primary" : "secondary"}
                 disabled={busy || !!analyzing}
+                title={lastUpdate ? lastUpdate + " 更新" : "更新线索"}
                 onClick={refresh}
               >
                 <RotateCcw size={15}/>{busy ? "更新中…" : "更新线索"}
@@ -570,10 +566,6 @@ export default function FollowupWorkspace({
           </Button>
         </div>
         <div className="followup-tabs-tools">
-          <small>
-            截至{today}
-            {lastUpdate ? "　" + lastUpdate + "更新" : ""}
-          </small>
           <Button
             variant="plain"
             className="followup-rules-action"
@@ -585,6 +577,7 @@ export default function FollowupWorkspace({
             {tab === "leads" ? "提醒规则" : "管理分类"}
           </Button>
         </div>
+      </div>
       </div>
       {tab === "categories" ? (
         <div className="followup-category-view">
@@ -607,14 +600,10 @@ export default function FollowupWorkspace({
                 onClick={() => setFilter(filter === key ? "all" : key)}
               >
                 <div>
-                  <strong
-                    className={
-                      key === "overdue" && count ? "text-danger-600" : ""
-                    }
-                  >
+                  <strong>
                     {count}
                   </strong>
-                  <span>{unit}</span>
+                  <span className="sr-only">{unit}</span>
                   <Icon size={18} />
                 </div>
                 <small>{label}</small>
@@ -630,10 +619,15 @@ export default function FollowupWorkspace({
             </div>
           )}
           {["all", "today", "overdue"].includes(filter) && (
+            <div className="wb-queue-pair">
             <section className="followup-panel followup-now" ref={queueStart} tabIndex={-1}>
               <div className="followup-module-heading">
                 <ListTodo size={16} />
                 <h3>现在要处理</h3>
+                <time className="wb-today" dateTime={today}>
+                  {new Intl.DateTimeFormat("zh-CN", { month:"numeric", day:"numeric", weekday:"short", timeZone:"Asia/Shanghai" })
+                    .format(new Date(today + "T12:00:00+08:00")).replace("/", " 月 ").replace("周", " 日　周")}
+                </time>
                 {filter === "all" && (
                   <Button variant="plain" className="queue-jump" onClick={() => jumpTo(reminders.current)}>
                     续费提醒 <ChevronDown size={16} />
@@ -656,21 +650,8 @@ export default function FollowupWorkspace({
                 <p className="followup-empty">暂无需要处理的任务</p>
                 <Button className="followup-empty-mobile-action md:hidden" onClick={onOpenMenu}>添加或导入客户</Button>
               </div>}
-            </section>
-          )}
-          {filter === "all" && (
-            <RenewalReminderPanel
-              sectionRef={reminders}
-              onBackToTasks={() => jumpTo(queueStart.current)}
-              contacts={contacts}
-              allContacts={allContacts}
-              onContacts={onPolicyContacts}
-              beforeSave={beforePolicySave}
-              onOpenCustomer={(contact) => open(contact)}
-            />
-          )}
           {filter === "all" && buckets.future.length > 0 && (
-            <section className="followup-panel followup-future">
+            <section className="followup-future">
               <Button
                 variant="plain"
                 className="followup-future-toggle"
@@ -678,18 +659,14 @@ export default function FollowupWorkspace({
                 onClick={() => setFuture(!future)}
               >
                 <CalendarRange size={16} />
-                <span>之后有安排</span>
+                <span>之后有安排</span><b className="wb-count wb-fold-count">{buckets.future.length}</b>
                 <small>
-                  {buckets.future.length} 项，最近
+                  <span className="wb-phone-count">{buckets.future.length} 项，</span>{"最近 "}
                   {buckets.future[0].task.date === addDays(today, 1)
                     ? "明天"
                     : buckets.future[0].task.date}
                 </small>
-                {future ? (
-                  <ChevronDown size={16} />
-                ) : (
-                  <ChevronRight size={16} />
-                )}
+                <ChevronDown size={16} />
               </Button>
               {future && (
                 <div>
@@ -711,12 +688,27 @@ export default function FollowupWorkspace({
             </section>
           )}
           {filter === "all" && buckets.undated.length > 0 && (
-            <details className="followup-panel">
-              <summary className="text-xs text-gray-500 cursor-pointer">
-                待安排日期 {buckets.undated.length} 项
+            <details className="wb-undated">
+              <summary>
+                <CalendarClock size={15}/>待安排日期 <b className="wb-count">{buckets.undated.length}</b>
+                <ChevronDown size={15}/>
               </summary>
               {buckets.undated.map(taskRow)}
             </details>
+          )}
+            </section>
+          {filter === "all" && (
+            <RenewalReminderPanel
+              sectionRef={reminders}
+              onBackToTasks={() => jumpTo(queueStart.current)}
+              contacts={contacts}
+              allContacts={allContacts}
+              onContacts={onPolicyContacts}
+              beforeSave={beforePolicySave}
+              onOpenCustomer={(contact) => open(contact)}
+            />
+          )}
+            </div>
           )}
           {["all", "follow", "reactivate"].includes(filter) && (
             <div className="followup-lead-columns">
@@ -725,7 +717,7 @@ export default function FollowupWorkspace({
                   <div className="followup-module-heading">
                     <Sparkles size={16} />
                     <h3>值得跟进</h3>
-                    <span>{leads.follow.length} 人</span>
+                    <span className="wb-count">{leads.follow.length}<small className="sr-only"> 人</small></span>
                   </div>
                   <div className="followup-lead-list">
                     {leads.follow.map((c) => leadCard(c, "follow"))}
@@ -738,9 +730,9 @@ export default function FollowupWorkspace({
               {(filter === "all" || filter === "reactivate") && (
                 <section className={`followup-panel ${!leads.activate.length && filter === "all" ? "followup-panel-empty-mobile" : ""}`}>
                   <div className="followup-module-heading">
-                    <RotateCcw size={16} />
+                    <RefreshCw size={16} />
                     <h3>可以激活</h3>
-                    <span>{leads.activate.length} 人</span>
+                    <span className="wb-count">{leads.activate.length}<small className="sr-only"> 人</small></span>
                   </div>
                   <div className="followup-lead-list">
                     {leads.activate.map((c) => leadCard(c, "reactivate"))}
@@ -755,7 +747,7 @@ export default function FollowupWorkspace({
                   <div className="followup-module-heading">
                     <UserRoundSearch size={16} />
                     <h3>长期未联系，待检查</h3>
-                    <span>{leads.check.length} 人</span>
+                    <span className="wb-count">{leads.check.length}<small className="sr-only"> 人</small></span>
                   </div>
                   <div className="followup-lead-list">
                     {leads.check.map((c) => leadCard(c, "check"))}

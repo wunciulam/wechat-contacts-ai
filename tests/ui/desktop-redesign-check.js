@@ -45,15 +45,24 @@ async (page) => {
   const categoryBoard = await page.locator(".category-board-columns").evaluate((board) => {
     const columns = Array.from(board.querySelectorAll(":scope > .category-sortable-column > [data-category-id], :scope > [data-category-id]"));
     return {
-      direction: getComputedStyle(board).flexDirection,
+      layout: getComputedStyle(board).display,
+      tracks: getComputedStyle(board).gridTemplateColumns.split(' ').length,
+      gap: parseFloat(getComputedStyle(board).columnGap),
+      clipped: board.scrollWidth > board.clientWidth + 1,
+      firstRow: columns.slice(0, 3).map(column => column.getBoundingClientRect().top),
       width: board.getBoundingClientRect().width,
       columnWidths: columns.map((column) => column.getBoundingClientRect().width),
     };
   });
   if (
-    categoryBoard.direction !== "row" ||
+    categoryBoard.layout !== "grid" ||
+    categoryBoard.tracks !== 3 ||
+    categoryBoard.gap !== 16 ||
+    categoryBoard.clipped ||
+    categoryBoard.firstRow.some(top => Math.abs(top - categoryBoard.firstRow[0]) > 1) ||
     !categoryBoard.columnWidths.length ||
-    categoryBoard.columnWidths.some((width) => Math.abs(width - 288) > 1)
+    categoryBoard.columnWidths.some(width =>
+      Math.abs(width - (categoryBoard.width - 2 * categoryBoard.gap) / 3) > 1)
   )
     throw Error(`desktop category board changed: ${JSON.stringify(categoryBoard)}`);
   await page.screenshot({

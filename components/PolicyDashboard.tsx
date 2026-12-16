@@ -35,6 +35,7 @@ import { PageHeader } from "./PageHeader";
 interface PolicyDashboardProps {
   contacts: Contact[];
   embedded?: boolean;
+  customerReminders?: React.ReactNode;
   onOpenCustomer?: (contact: Contact) => void;
   scopeContactId?: string | null;
   onClearScope?: () => void;
@@ -57,6 +58,7 @@ interface PolicyDashboardProps {
 
 const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
   embedded = false,
+  customerReminders,
   onOpenCustomer,
   contacts,
   scopeContactId,
@@ -390,7 +392,8 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
         </div>
       )}
       {embedded && (
-        <div className="flex flex-wrap items-center gap-3 p-5">
+        <div className="case-policy-heading flex flex-wrap items-center gap-3 p-5">
+          <h3><Shield size={16} />关联保单</h3>
           <span className="mr-auto text-sm text-gray-600">
             共{" "}
             {filteredContactsWithPolicies.reduce(
@@ -408,6 +411,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
         </div>
       )}
       <div className="policy-dashboard-list flex-1 overflow-y-auto p-4 md:p-6 pb-20 custom-scrollbar space-y-4 md:space-y-6">
+        {embedded && filteredContactsWithPolicies.length > 0 && customerReminders}
         {selectionMode && (
           <div className="policy-batch-mobile md:hidden">
             <span>{selectedIds.size} 位客户</span>

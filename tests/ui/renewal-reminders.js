@@ -121,6 +121,14 @@ async (page) => {
     `超过5条时列表应在卡片内滚动：${JSON.stringify(scroll)}`,
   );
 
+  const products = firstGroup.locator("button.followup-renewal-product");
+  assert(await products.count() === 3, "应按保单提供三个明细入口");
+  assert(await firstGroup.locator(".followup-renewal-pay").count() === 0, "桌面默认收起保费明细");
+  await firstGroup.locator(".followup-renewal-row").first().getByText("已到期 8 天", {exact:true}).waitFor();
+  for (const product of await products.all()) {
+    await product.click();
+    assert(await product.getAttribute("aria-expanded") === "true", "展开明细失败");
+  }
   const panelText = await panel.innerText();
   assert(panelText.includes("招商银行 尾号 5678"), "银行卡行未显示银行和尾号");
   assert(panelText.includes("短信链接续期"), "无银行卡行未显示短信链接续期");

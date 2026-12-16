@@ -11,11 +11,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import {isDeepStrictEqual} from 'node:util';
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import type { Plugin } from 'vite';
-import type { Contact, ProgressRecord } from '../types';
+import type { Category, Contact, ProgressRecord } from '../types';
+import { categoryIds, contactKey, contactNameKey } from '../services/contactIdentity';
 import { CHAT_STAGES, isChatDate, parseChatAnalysis } from '../services/chatAnalysis';
 import { MAX_TRANSCRIPT_LENGTH } from '../services/chatTranscript';
 
-export const CHAT_PREVIEW_PORT = 4180;
+export const CHAT_PREVIEW_PORT = 4181; // Isolate the v27 sample workspace from v26.
 export const CHAT_PREVIEW_URL = `http://127.0.0.1:${CHAT_PREVIEW_PORT}`;
 export const CHAT_PREVIEW_APP_ID = 'followup-workbench-local';
 
@@ -196,6 +197,40 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
             const dates=(contact.progressHistory||[]).filter(r=>r.kind!=='task'&&r.channel!=='attempt'&&r.channel!=='internal'&&isChatDate(r.date)).map(r=>r.date).sort();contact.lastDate=dates.at(-1)||'';
             if (body.p_kind === 'add') contact.followUpStatus = 'following';
             if (!contacts.includes(contact)) contacts.push(contact);
+            save(nextData);
+            return send(res, 200, contact);
+          }
+          // Preview counterpart of save_contact_category_v1. Only mutate this
+          // local fixture; adding a membership must not replace other categories.
+          if (url.pathname === '/rest/v1/rpc/save_contact_category_v1') {
+            if (req.method !== 'POST' || body?.p_app_id !== CHAT_PREVIEW_APP_ID)
+              return send(res, 400, { message: '仅支持本地工作台预览。' });
+            const contacts = nextData.contacts as Contact[];
+            const categories = nextData.categories as Category[];
+            const source = body.p_source === '__uncategorized__' ? null : body.p_source;
+            const target = body.p_target === '__uncategorized__' ? null : body.p_target;
+            if (target != null && !categories.some(c => c.id === target))
+              return send(res, 409, { message: '跟进分类已删除，请刷新后重试。' });
+            const name = typeof body.p_name === 'string' ? body.p_name.trim() : '';
+            const key = contactNameKey(name);
+            if (body.p_contact_id == null && (!key || body.p_remove))
+              return send(res, 400, { message: '请填写联系人姓名。' });
+            const matches = contacts.filter(c => body.p_contact_id == null
+              ? contactKey(c) === key : c.id === body.p_contact_id);
+            if (matches.length > 1 || (!matches.length && body.p_contact_id != null))
+              return send(res, 409, { message: '请刷新后选择已有联系人。' });
+            let contact = matches[0];
+            if (!contact) {
+              contact = { id: crypto.randomUUID(), remarkName: name, nickname: name, wxid: '',
+                remarkInfo: '', tags: [], addedAt: Date.now(), dealProducts: [], intentProducts: [],
+                policies: [], progressHistory: [] };
+              contacts.push(contact);
+            }
+            const memberships = categoryIds(contact).filter(id => id !== source);
+            if (target && !body.p_remove && !memberships.includes(target)) memberships.push(target);
+            delete contact.categoryId;
+            contact.categoryIds = memberships;
+            contact.followUpStatus = body.p_remove && !memberships.length ? 'idle' : 'following';
             save(nextData);
             return send(res, 200, contact);
           }

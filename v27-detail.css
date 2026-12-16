@@ -1,0 +1,266 @@
+/* The approved case sheet uses one shared frame for all three live views.
+   Keep the selectors here local; nested dialogs own their own header / footer. */
+@layer components {
+  .followup-detail-dialog {
+    color:#24272c;
+    font-size:13px;line-height:20px;
+    --case-inset:24px;
+  }
+  .followup-detail-dialog::backdrop { background:#17233835;backdrop-filter:blur(2px); }
+  .customer-case > div > header {align-items:center;justify-content:flex-start;border-color:var(--work-line);}
+  .customer-case > div > header > .workspace-dialog-close {margin-left:auto;align-self:center;}
+  .customer-detail-head, .customer-detail-id, .customer-detail-head .customer-followup-status {
+    display:flex;align-items:center;min-width:0;gap:8px;
+  }
+  .customer-detail-head {gap:16px;flex:1;}
+  .customer-detail-id h2 {
+    font-size:16px;line-height:24px;font-weight:550;color:var(--work-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .customer-detail-head .customer-followup-status {
+    flex-direction:row;margin:0;width:80px;gap:6px;flex:none;
+    color:#636a74;font-size:12px;line-height:18px;
+  }
+  .customer-detail-head .customer-followup-status::before {
+    content:"";width:7px;height:7px;background:#b7c1cf;border-radius:50%;flex:none;
+  }
+  .customer-detail-head .customer-followup-status[data-active=true]::before {background:#19ab84;}
+  .customer-detail-head .customer-followup-status .ui-select {min-width:0;flex:1;}
+  .customer-detail-head .customer-followup-status .ui-select-trigger {
+    background:transparent;border:0;box-shadow:none;padding:0;gap:2px;
+    font-size:12px;color:inherit;
+  }
+  .customer-detail-head .customer-followup-status .ui-select-trigger:hover {background:#f5f7fa;}
+  .customer-detail-head .customer-followup-status .ui-select-trigger:focus-visible {outline:2px solid #79a0e6;}
+  .customer-detail-head .customer-followup-status .ui-select-trigger svg {width:13px;height:13px;}
+  .customer-detail-head .customer-followup-status [role=alert] {
+    position:absolute;top:100%;left:0;right:0;z-index:2;padding:8px 24px;
+    max-width:none;background:#fff5f4;
+  }
+  .customer-case > div > header {position:relative;z-index:2;}
+  .customer-detail-head .customer-detail-tabs {
+    position:static;min-height:0;padding:0;border:none;gap:24px;
+  }
+  .customer-detail-head .customer-detail-tabs [role=tab] {
+    min-width:32px;height:100%;padding:0;display:grid;place-items:center;position:relative;
+    font-weight:400;color:var(--work-muted);background:none;font-size:14px;
+  }
+  .customer-detail-head .customer-detail-tabs [role=tab]:hover {color:var(--work-ink);}
+  .customer-detail-head .customer-detail-tabs [role=tab][aria-selected=true] {
+    font-weight:550;color:var(--work-ink);background:none;
+  }
+  .customer-detail-head .customer-detail-tabs [aria-selected=true]::after {
+    content:"";position:absolute;bottom:-1px;width:32px;height:2px;border-radius:2px;background:var(--work-ink);
+  }
+  .customer-case > div > [data-dialog-body] {flex:1;min-height:0;scroll-padding-block:16px;}
+  .followup-detail-dialog .followup-stage-track {
+    margin:20px var(--case-inset) 0;padding:0 20px;background:#f6f8fb;border-radius:8px;border:none;
+  }
+  .followup-detail-dialog .followup-stage-connector {margin:0 14px;background:#dce1e9;}
+  .followup-detail-dialog .followup-stage-node {color:#767e8b;gap:8px;}
+  .followup-detail-dialog .followup-stage-marker {width:7px;height:7px;background:#cbd1db;}
+  .followup-detail-dialog .followup-stage-node:is([data-passed=true],[data-active=true]) {color:#282e38;font-weight:500;}
+  .followup-detail-dialog .followup-stage-node[data-passed=true] .followup-stage-marker {
+    width:12px;height:12px;background:transparent;border:1px solid currentColor;
+  }
+  .followup-detail-dialog .followup-stage-node[data-active=true] {padding:0;background:none;border:1px solid transparent;}
+  .followup-detail-dialog .followup-stage-node[data-active=true] .followup-stage-marker {
+    background:#171717;box-shadow:0 0 0 4px #e4e7ec;
+  }
+  .followup-detail-dialog .followup-stage-node[data-active=true] .followup-stage-marker::after{display:none;}
+  .followup-detail-dialog .followup-judgment {gap:14px;overflow-wrap:anywhere;}
+  .followup-detail-dialog .followup-ai-heading {padding:14px 16px 0;}
+  .followup-detail-dialog .followup-ai-heading > span {font-weight:550;}
+  .followup-detail-dialog .followup-ai-judgment, .followup-detail-dialog .followup-ai-action,
+  .followup-detail-dialog .followup-ai-todos, .followup-detail-dialog .followup-ai-evidence {
+    padding:12px 16px;border-color:var(--work-line);
+  }
+  .followup-detail-dialog .followup-ai-judgment h3 {font-size:15px;line-height:23px;font-weight:550;margin:6px 0 0;}
+  .followup-detail-dialog .followup-ai-judgment p {margin:5px 0 0;}
+  .followup-detail-dialog .followup-ai-action {gap:6px;}
+  .followup-detail-dialog .followup-ai-action > p {font-size:13px;line-height:21px;margin:0;}
+  .followup-detail-dialog .followup-script {border:0;border-radius:8px;background:#f8f9fb;padding:8px 12px 12px;margin-top:4px;}
+  .followup-detail-dialog .followup-script p {margin:0;}
+  .case-script-head {display:flex;align-items:center;justify-content:space-between;}
+  .case-script-head .icon-btn {color:#8b94a2;}
+  .followup-detail-dialog .followup-ai-todos {gap:4px;}
+  .followup-detail-dialog .followup-ai-todos > small {color:#7452ae;font-weight:400;}
+  .followup-detail-dialog .followup-ai-todos li {background:none;padding:0;border:0;gap:8px;align-items:center;}
+  .followup-detail-dialog .followup-ai-todo-actions {gap:8px;}
+  .followup-detail-dialog .followup-ai-todo-actions .ui-text-button {padding:0;color:var(--work-muted);}
+  .followup-detail-dialog .followup-ai-todo-actions .ui-text-button:first-child {color:var(--work-ink);}
+  .followup-detail-dialog .followup-ai-evidence > .ui-text-button {color:#646c77;}
+  .followup-detail-dialog .followup-customer-tasks {padding-top:12px;border-color:var(--work-line);}
+  .followup-detail-dialog .followup-customer-tasks h3 {margin:0 0 4px;font-size:13px;font-weight:550;}
+  .followup-detail-dialog .followup-customer-task {padding-bottom:4px;align-items:center;gap:8px;}
+  .followup-detail-dialog .followup-customer-task label {font-weight:400;font-size:13px;}
+  .followup-detail-dialog .followup-history-heading {margin:0 0 22px;min-height:30px;}
+  .followup-detail-dialog .followup-history-heading h3 {font-weight:550;color:var(--work-ink);}
+  .followup-detail-dialog .followup-history-heading .icon-btn {color:#68717e;}
+  .followup-detail-dialog .followup-history-heading > div {gap:6px;}
+  .followup-detail-dialog .followup-history-year > h4 {
+    position:absolute;margin:0;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);
+  }
+  .followup-detail-dialog .followup-history-year+.followup-history-year {margin-top:0;}
+  .followup-detail-dialog .followup-history-row {
+    grid-template-columns:12px minmax(0,1fr);gap:16px;padding:0 0 22px;
+  }
+  .followup-detail-dialog .followup-history-mark {width:7px;height:7px;place-self:start center;margin-top:11px;}
+  .followup-detail-dialog .followup-history-mark::after {inset:0;width:7px;height:7px;box-shadow:0 0 0 4px #fff;background:#c7ced8;}
+  .followup-detail-dialog .followup-history-row[data-latest=true] .followup-history-mark::after {background:#242933;}
+  .followup-detail-dialog .followup-history-row::before {
+    left:6px;top:0;bottom:0;width:1px;background:var(--work-line);
+  }
+  .followup-detail-dialog .followup-history-year:not(:last-of-type) .followup-history-row:last-of-type::before {display:block;}
+  .case-event-meta {display:flex;align-items:center;gap:10px;min-height:28px;margin-bottom:6px;}
+  .case-event-meta time {font-size:12px;line-height:18px;color:var(--work-muted);}
+  .case-event-meta .followup-history-channel {margin:0;}
+  .case-event-meta .followup-record-actions {margin-left:auto;}
+  .followup-detail-dialog .followup-history-copy p {font-size:13px;line-height:22px;color:#353a43;}
+  .case-profile h3 {font-size:13px;line-height:20px;color:var(--work-ink);font-weight:550;}
+  @media (min-width:768px) {
+    .customer-case {
+      width:min(1030px,94vw) !important;max-width:1030px !important;height:min(760px,90dvh);
+      border:0 !important;border-radius:14px !important;box-shadow:0 22px 70px #181e2930 !important;
+    }
+    .customer-case > div:first-child {height:100%;}
+    .customer-case > div > header {padding:0 22px !important;border-color:var(--work-line) !important;}
+    .customer-detail-head,.customer-detail-head .customer-detail-tabs {height:56px;}
+    .customer-case > div > header .workspace-dialog-close {align-self:center !important;}
+    .followup-detail-dialog .followup-detail-grid {
+      padding:20px var(--case-inset) 18px;grid-template-columns:43% minmax(0,1fr);gap:32px;
+    }
+    .followup-detail-dialog .followup-ai-todo-actions .ui-text-button,
+    .followup-detail-dialog .followup-ai-evidence > .ui-text-button {min-height:20px;height:auto;padding-block:0;}
+    .followup-detail-dialog .followup-history-heading .icon-btn,.case-event-meta .icon-btn {min-height:28px;width:28px;height:28px;}
+    .case-script-head .icon-btn {width:22px;height:22px;min-height:22px;}
+    .followup-detail-dialog .followup-customer-task {flex-direction:row;gap:10px;}
+    .followup-detail-dialog .followup-customer-task input[type=checkbox] {
+      appearance:none;width:15px;height:15px;border:1px solid #bbc5d3;border-radius:4px;
+    }
+    .followup-detail-dialog .followup-task-date time {font-size:12px;color:var(--work-muted);}
+    .followup-detail-dialog .followup-task-date time.text-danger-600 {color:#c64940;}
+    .followup-detail-dialog .followup-customer-task .followup-task-actions {
+      align-self:center;width:auto;flex:none;gap:0;padding:0;
+    }
+    .followup-detail-dialog .followup-customer-task .followup-task-actions .followup-task-edit {opacity:0;}
+    .followup-detail-dialog .followup-customer-task:is(:hover,:focus-within) .followup-task-actions .followup-task-edit {opacity:1;}
+    .followup-detail-dialog .followup-task-actions .followup-task-date {order:1;}
+    .followup-detail-dialog .followup-task-actions .followup-task-date time {min-width:72px;text-align:right;}
+    .followup-detail-dialog > div > .workspace-dialog-footer > .case-footer {
+      padding:12px var(--case-inset) !important;border-color:var(--work-line) !important;
+    }
+    .followup-detail-dialog > div > .workspace-dialog-footer > .case-footer .btn {
+      min-height:34px;height:34px;background:var(--work-ink);padding:0 12px;border-radius:8px;font-size:13px;
+    }
+    .case-profile {padding:36px 34px 28px;}
+    .case-profile h3 {margin-bottom:14px;}
+    .case-profile .customer-inline-profile fieldset {padding:0 !important;}
+    .case-profile fieldset .grid.grid-cols-1.gap-x-6 {display:contents !important;}
+    .case-profile fieldset > .grid > .space-y-4 > div:not(.grid),
+    .case-profile fieldset .ui-field {
+      display:grid;grid-template-columns:108px minmax(0,1fr);align-items:center;column-gap:0;row-gap:0;
+      margin:0 !important;border-bottom:1px solid #eff1f4;min-height:51px;padding-block:6px;
+    }
+    .case-profile fieldset label {color:var(--work-muted) !important;font-size:13px !important;font-weight:400 !important;margin:0 !important;}
+    .case-profile fieldset div:has(> .grid.grid-cols-1.gap-x-6) > .grid {margin-bottom:0 !important;}
+    .case-profile fieldset :is(.input,.ui-token-field,.ui-date-control):not(:focus-within):not(:hover) {
+      background:transparent !important;border-color:transparent !important;box-shadow:none;
+    }
+    .case-profile fieldset .ui-token-field {padding:6px 12px !important;min-height:38px !important;margin:0 !important;}
+    .case-profile fieldset textarea.input {min-height:54px !important;height:60px !important;line-height:20px;}
+    .case-profile fieldset .input {font-size:13px;color:#24272c;}
+    .customer-case > div > .workspace-dialog-footer > div:empty {display:none;}
+    .customer-case .customer-policy-view {height:100%;min-height:0;}
+  }
+  @media (min-width:768px) and (max-width:1190px) {
+    .followup-detail-dialog .followup-detail-grid {gap:20px;grid-template-columns:minmax(320px,43%) minmax(0,1fr);}
+  }
+  @media (max-width:767px) {
+    .customer-case > div > header {display:grid !important;grid-template-columns:44px minmax(0,1fr) auto;}
+    .customer-case.workspace-dialog.workspace-dialog-mobile-fullscreen > div > header {padding:calc(6px + env(safe-area-inset-top)) 8px 0 !important;}
+    .customer-detail-head {display:contents;}
+    .customer-detail-head .customer-detail-id {padding:0 8px;}
+    .customer-detail-head .customer-followup-status {width:106px;grid-column:3;grid-row:1;}
+    .customer-detail-head .customer-followup-status .ui-select-trigger {min-height:44px;font-size:14px;}
+    .customer-detail-head .customer-detail-tabs {grid-column:1/-1;gap:0 !important;height:44px;display:grid;padding:0 8px !important;}
+    .customer-detail-head .customer-detail-tabs [role=tab] {height:44px;}
+    .followup-detail-dialog .followup-stage-mobile {margin:16px 16px 0;border:none;background:#f6f8fb;border-radius:8px;gap:0;}
+    .followup-detail-dialog .followup-stage-mobile > div {background:none;padding:0 12px;}
+    .followup-detail-dialog .followup-stage-mobile > div:first-child {padding-left:0;border-right:1px solid #dce1e9;border-radius:0;}
+    .followup-detail-dialog .followup-history-heading {margin-bottom:12px;}
+    .followup-detail-dialog .followup-customer-tasks h3,.followup-detail-dialog .followup-history-heading h3 {font-size:16px;line-height:24px;}
+    .followup-detail-dialog .followup-customer-task {align-items:stretch;gap:0;flex-direction:column;}
+    .followup-detail-dialog .followup-customer-task .followup-task-actions {width:100%;padding-bottom:0;gap:0;}
+    .followup-detail-dialog .followup-customer-task .followup-task-date {flex:1;}
+    .followup-detail-dialog .followup-customer-task .followup-task-date > div {justify-content:space-between;}
+    .followup-detail-dialog .followup-customer-task .followup-task-actions :is(.followup-date-icon,.followup-task-edit,.followup-task-delete) {
+      position:static;opacity:1;transform:none;
+    }
+    .followup-detail-dialog .followup-customer-task label,.followup-detail-dialog .followup-ai-action > p,
+    .followup-detail-dialog .followup-ai-todos li p,.followup-detail-dialog .followup-history-copy p {font-size:14px;line-height:22px;}
+    .followup-detail-dialog .followup-ai-todos li {align-items:flex-start;flex-wrap:wrap;}
+    .followup-detail-dialog .followup-ai-todos li > .followup-ai-todo-copy {flex-basis:150px;}
+    .followup-detail-dialog .followup-ai-todo-actions {margin-left:auto;}
+    .followup-detail-dialog .followup-ai-heading {align-items:center;}
+    .followup-detail-dialog .followup-history-row {gap:10px;}
+    .case-event-meta {gap:6px;flex-wrap:wrap;}
+    .followup-detail-dialog .followup-history-mark {margin-top:18px;}
+    .case-profile h3 {padding:16px 16px 0;font-size:16px;}
+    .case-footer .btn {width:100%;}
+  }
+}
+
+@layer components {
+  @media (min-width:768px) and (hover:none) {
+    .followup-detail-dialog .followup-customer-task .followup-task-actions :is(.followup-task-edit,.followup-task-delete,.followup-date-icon) {opacity:1;}
+  }
+}
+
+@layer components {
+  .customer-case .case-policy-heading {padding:32px 32px 14px !important;gap:10px;}
+  .case-policy-heading h3,.case-reminders h3,.case-reminder-text {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:550;line-height:22px;}
+  .case-policy-heading h3 svg {color:#596477;}
+  .customer-case .case-policy-heading > span {font-size:12px;color:var(--work-muted);}
+  .customer-case .customer-policy-view .policy-dashboard-list {padding:0 32px 24px !important;}
+  .customer-case .customer-policy-view .case-reminders {margin:0;}
+  .case-policy-options {display:grid;gap:8px;}
+  .case-policy-option.ui-action {
+    display:flex;gap:12px;align-items:center;text-align:left;font-weight:400;white-space:normal;
+    background:white;border:1px solid var(--work-line);border-radius:8px;padding:14px 16px;
+    min-height:72px;color:#272d34;min-width:0;overflow-wrap:anywhere;
+  }
+  .case-policy-option.ui-action:hover {background:#f9fafc;}
+  .case-policy-option.ui-action[aria-pressed=true] {background:#f7f9fc;border-color:#a7bafb;}
+  .case-option-mark {width:14px;height:14px;flex:none;border-radius:50%;border:1px solid #bac3d1;background:white;}
+  .case-policy-option[aria-pressed=true] .case-option-mark {border:4px solid #517ce1;}
+  .case-policy-product {display:grid;gap:4px;flex:1;min-width:0;}
+  .case-policy-product strong {font-weight:500;line-height:20px;}
+  .case-policy-due,.case-policy-amount {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .case-policy-due,.case-policy-amount small,.case-policy-due > div {color:var(--work-muted);font-size:12px;line-height:18px;}
+  .case-policy-due > div {font-size:12px !important;}
+  .case-policy-amount {font-size:14px;justify-content:flex-end;}
+  .case-reminder-text {display:grid;gap:10px;margin-top:22px;font-size:13px;}
+  .case-reminder-text textarea.input {field-sizing:content;height:auto;min-height:136px;max-height:320px;font-size:13px;font-weight:400;line-height:22px;
+    padding:14px;background:#f7f9fc;border:1px solid var(--work-line);border-radius:8px;resize:vertical;color:#353a43;}
+  .case-reminder-text textarea.input:focus {border-color:#8aa7ed;}
+  .case-reminder-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;}
+  .case-reminder-actions .btn {font-size:13px;border-radius:8px;padding:0 12px;}
+  .case-reminder-actions .btn:last-child {margin-left:auto;}
+  .case-reminders h3 {margin:28px 0 12px;border-top:1px solid var(--work-line);padding-top:20px;}
+  @media (max-width:767px) {
+    .customer-case .case-policy-heading {padding:12px 16px !important;gap:6px;}
+    .case-policy-heading h3 {font-size:16px;}
+    .customer-case .case-policy-heading > span {order:1;margin:0 0 0 auto !important;}
+    .customer-case .case-policy-heading .btn {order:2;flex:auto;}
+    .customer-case .case-policy-heading::after {content:"";order:1;flex-basis:100%;height:0;}
+    .customer-case .customer-policy-view .policy-dashboard-list {padding:0 16px 24px !important;}
+    .case-policy-option.ui-action {display:grid;grid-template-columns:14px minmax(0,1fr);padding:12px;gap:6px 10px;}
+    .case-policy-option .case-policy-amount {grid-column:2;justify-content:flex-start;}
+    .case-policy-option .case-option-mark {align-self:start;margin-top:3px;}
+    .case-reminder-actions {gap:4px;}
+    .case-reminder-actions .btn {padding:0 6px;}
+    .case-reminder-text textarea.input {min-height:190px;max-height:340px;font-size:16px;line-height:24px;}
+    .case-reminders h3 {font-size:16px;}
+  }
+}

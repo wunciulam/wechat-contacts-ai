@@ -139,7 +139,7 @@ async (page) => {
   await page.setViewportSize({ width: 1304, height: 880 });
   await page.getByRole("button", { name: /跟进工作台/ }).click();
   await page.getByRole("tab", { name: "客户分类", exact: true }).click();
-  await page.getByRole("heading", { name: "示例客户", exact: true }).click();
+  await page.getByRole("button", { name: "示例客户", exact: true }).click();
   await detail.waitFor();
   if (
     (await detail

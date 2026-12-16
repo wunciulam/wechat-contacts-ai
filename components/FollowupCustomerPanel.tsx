@@ -5,7 +5,10 @@ import {
   Sparkles,
   ChevronDown,
   ChevronRight,
-  RefreshCw,
+  MessagesSquare,
+  Mic,
+  Copy,
+  Plus,
   Check,
   CalendarDays,
   Pencil,
@@ -20,7 +23,10 @@ import {
   lastEffective,
 } from "../services/followupDomain";
 import { chinaDate, isChatDate } from "../services/chatAnalysis";
-import WorkspaceDialog from "./WorkspaceDialog";
+import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
+import { WorkbenchAvatar } from "./WorkbenchAvatar";
+import { copyText } from "../services/clipboard";
+import { notify } from "../services/notifications";
 import Button, { IconButton } from "./ui/Button";
 import Input from "./ui/Input";
 import Tag from "./ui/Tag";
@@ -34,11 +40,7 @@ import {
 } from "../services/ignoredTodos";
 import ExpandableText from "./ExpandableText";
 export function FollowupAvatar({ contact }: { contact: Contact }) {
-  return (
-    <span aria-hidden="true" className="followup-avatar" data-tone={contact.id.charCodeAt(contact.id.length - 1) % 3}>
-      {(contact.remarkName || contact.nickname || "?").slice(0, 1)}
-    </span>
-  );
+  return <WorkbenchAvatar name={contact.remarkName || contact.nickname || "?"} />;
 }
 export function FollowupTaskDate({
   task,
@@ -220,9 +222,7 @@ export default function FollowupCustomerPanel({
     }
   }, [stageIndex, activeTab]);
   useEffect(() => {
-    if (window.matchMedia("(max-width: 767px)").matches) {
-      dialogBody.current?.scrollTo({ top: 0 });
-    }
+    dialogBody.current?.scrollTo({ top: 0 });
   }, [activeTab]);
   return (
     <WorkspaceDialog
@@ -233,11 +233,41 @@ export default function FollowupCustomerPanel({
       }
       headerContent={
         onTabChange ? (
-          <div className="flex items-center gap-3">
-            <FollowupAvatar contact={contact} />
-            <h2 className="text-base font-semibold">
-              {contact.remarkName || contact.nickname}
-            </h2>
+          <div className="customer-detail-head">
+            <div className="customer-detail-id">
+              <FollowupAvatar contact={contact} />
+              <h2 title={contact.remarkName || contact.nickname}>
+                {contact.remarkName || contact.nickname}
+              </h2>
+            </div>
+            {activeTab === "followup" && followupStatusControl ? followupStatusControl : (
+              <span className="customer-followup-status" data-active={contact.followUpStatus === "following"}>
+                {contact.followUpStatus === "following" ? "跟进中" : "暂未跟进"}
+              </span>
+            )}
+            <div
+              className="customer-detail-tabs"
+              role="tablist"
+              aria-label="客户详情视图"
+            >
+              {[
+                ["followup", "跟进"],
+                ["profile", "资料"],
+                ["policies", "保单"],
+              ].map(([key, label]) => (
+                <Button
+                  key={key}
+                  role="tab"
+                  variant="plain"
+                  aria-selected={activeTab === key}
+                  onClick={() =>
+                    onTabChange(key as "followup" | "profile" | "policies")
+                  }
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="followup-customer-basics">
@@ -280,7 +310,7 @@ export default function FollowupCustomerPanel({
         )
       }
       size="followup"
-      className="followup-detail-dialog"
+      className={onTabChange ? "followup-detail-dialog customer-case" : "followup-detail-dialog"}
       bodyClassName="min-h-0 overflow-y-auto p-0"
       bodyRef={dialogBody}
       mobileFullscreen
@@ -289,35 +319,11 @@ export default function FollowupCustomerPanel({
       onClose={onClose}
       closeDisabled={closeDisabled}
     >
-      {onTabChange && (
-        <div
-          className="customer-detail-tabs"
-          role="tablist"
-          aria-label="客户详情视图"
-        >
-          {[
-            ["followup", "跟进"],
-            ["profile", "资料"],
-            ["policies", "保单"],
-          ].map(([key, label]) => (
-            <Button
-              key={key}
-              role="tab"
-              variant="plain"
-              aria-selected={activeTab === key}
-              onClick={() =>
-                onTabChange(key as "followup" | "profile" | "policies")
-              }
-            >
-              {label}
-            </Button>
-          ))}
-          {activeTab==='followup'&&followupStatusControl}
-
-        </div>
-      )}
       {activeTab === "profile" ? (
-        profileContent
+        <div className="case-profile">
+          <h3>基本信息</h3>
+          {profileContent}
+        </div>
       ) : activeTab === "policies" ? (
         <div className="customer-policy-view">{policyContent}</div>
       ) : (
@@ -374,7 +380,9 @@ export default function FollowupCustomerPanel({
                       <span
                         className="followup-stage-marker"
                         aria-hidden="true"
-                      />
+                      >
+                        {i < stageIndex && <Check size={8} strokeWidth={2.5} />}
+                      </span>
                       <span>{stage}</span>
                     </li>
                     {i < STAGES.length - 1 && (
@@ -387,11 +395,7 @@ export default function FollowupCustomerPanel({
                 ))}
               </ol>
             </div>
-            <small>
-              {stageIndex >= 0
-                ? "第 " + (stageIndex + 1) + " / 5 阶段"
-                : a?.stage || "阶段待确认"}
-            </small>
+            {stageIndex < 0 && <small>{currentStage}</small>}
           </div>
           <div className="followup-detail-grid">
             <aside className="followup-judgment">
@@ -450,33 +454,30 @@ export default function FollowupCustomerPanel({
                   <p>{a?.nextAction || "先导入聊天或记录沟通。"}</p>
                   {a?.script && (
                     <div className="followup-script">
-                      <small>参考话术</small>
+                      <div className="case-script-head">
+                        <small>参考话术</small>
+                        <IconButton
+                          aria-label="复制参考话术"
+                          title="复制参考话术"
+                          onClick={async () => {
+                            try {
+                              await copyText(a.script);
+                              notify("参考话术已复制");
+                            } catch {
+                              notify("复制失败，请选中话术手动复制。");
+                            }
+                          }}
+                        >
+                          <Copy size={13} />
+                        </IconButton>
+                      </div>
                       <ExpandableText text={a.script} lines={5} />
                     </div>
-                  )}
-                  {a?.nextAction && (
-                    <Button
-                      variant="primary"
-                      disabled={stale && !existingAction}
-                      onClick={() => {
-                        const task = existingAction;
-                        if (task)
-                          document
-                            .getElementById("pending-" + task.id)
-                            ?.scrollIntoView({
-                              block: "center",
-                              behavior: "smooth",
-                            });
-                        else onSchedule(a.nextAction, a.evidence[0]?.recordId);
-                      }}
-                    >
-                      {existingAction ? "查看已安排" : "安排跟进"}
-                    </Button>
                   )}
                 </div>
                 {todos.length > 0 && (
                   <div className="followup-ai-todos">
-                    <small>待办</small>
+                    <small>AI 建议待办</small>
                     <ul>
                       {todos.map((t) => (
                         <li key={t.content}>
@@ -490,7 +491,7 @@ export default function FollowupCustomerPanel({
                           </div>
                           <div className="followup-ai-todo-actions">
                             <Button
-                              variant="secondary"
+                              variant="text"
                               size="sm"
                               disabled={stale}
                               onClick={() =>
@@ -520,7 +521,7 @@ export default function FollowupCustomerPanel({
                       aria-expanded={basis}
                     >
                       判断依据
-                      <ChevronDown size={14} />
+                      {basis ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                     </Button>
                     {basis &&
                       a.evidence.map((e, i) => (
@@ -604,15 +605,15 @@ export default function FollowupCustomerPanel({
                 <h3>跟进记录</h3>
                 <div className="flex gap-2">
                   {onImportAudio && (
-                    <Button size="sm" onClick={onImportAudio}>
-                      导入录音
-                    </Button>
+                    <IconButton aria-label="导入录音" title="导入录音" onClick={onImportAudio}>
+                      <Mic size={16} />
+                    </IconButton>
                   )}
-                  <Button size="sm" onClick={onImport}>
-                    导入聊天
-                  </Button>
+                  <IconButton aria-label="导入聊天" title="导入聊天" onClick={onImport}>
+                    <MessagesSquare size={16} />
+                  </IconButton>
                   <Button size="sm" onClick={onWrite}>
-                    写跟进
+                    <Plus size={15} />写跟进
                   </Button>
                 </div>
               </div>
@@ -627,11 +628,21 @@ export default function FollowupCustomerPanel({
                   data-highlight={record.id === evidenceRecordId}
                   data-latest={record.id===history[0]?.id}
                 >
-                  <time dateTime={record.date}>{record.date.slice(5).replace("-","月")}日</time>
                   <span className="followup-history-mark" aria-hidden="true" />
                   <div>
-                    <div className="followup-history-copy"><ExpandableText text={record.content}/>{onHistoryEdit&&onHistoryDelete&&<div className="followup-record-actions"><IconButton aria-label={'编辑跟进记录：'+record.content} title="编辑记录" onClick={()=>onHistoryEdit(record)}><Pencil size={14}/></IconButton><IconButton aria-label={'删除跟进记录：'+record.content} title="删除记录" onClick={()=>onHistoryDelete(record)}><Trash2 size={14}/></IconButton></div>}</div>
-                    {channelLabel(record)&&<div className="followup-history-channel"><Tag>{channelLabel(record)}</Tag></div>}
+                    <div className="case-event-meta">
+                      <time dateTime={record.date}>{record.date}</time>
+                      {channelLabel(record) && (
+                        <div className="followup-history-channel"><Tag>{channelLabel(record)}</Tag></div>
+                      )}
+                      {onHistoryEdit && onHistoryDelete && (
+                        <div className="followup-record-actions">
+                          <IconButton aria-label={"编辑跟进记录：" + record.content} title="编辑记录" onClick={() => onHistoryEdit(record)}><Pencil size={14} /></IconButton>
+                          <IconButton aria-label={"删除跟进记录：" + record.content} title="删除记录" onClick={() => onHistoryDelete(record)}><Trash2 size={14} /></IconButton>
+                        </div>
+                      )}
+                    </div>
+                    <div className="followup-history-copy"><ExpandableText text={record.content} /></div>
                     {record.chat?.transcript&&<Button size="sm" variant="text" onClick={()=>setOriginal(record)}>{record.chat.source==='audio'?'查看录音原文':'查看原话'}</Button>}
                   </div>
                 </article>
@@ -643,6 +654,25 @@ export default function FollowupCustomerPanel({
               )}
             </section>
           </div>
+          {a?.nextAction && (
+            <WorkspaceDialogFooter className="case-footer">
+              <Button
+                variant="primary"
+                disabled={stale && !existingAction}
+                onClick={() => {
+                  if (existingAction) {
+                    document.getElementById("pending-" + existingAction.id)
+                      ?.scrollIntoView({ block: "center", behavior: "smooth" });
+                  } else {
+                    onSchedule(a.nextAction, a.evidence[0]?.recordId);
+                  }
+                }}
+              >
+                <CalendarDays size={15} />
+                {existingAction ? "查看已安排" : "安排跟进"}
+              </Button>
+            </WorkspaceDialogFooter>
+          )}
         </>
       )}
       {original&&<FollowupOriginalDialog record={original} onClose={()=>setOriginal(null)}/>}

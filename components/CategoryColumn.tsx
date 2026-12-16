@@ -1,19 +1,20 @@
 import Button, {IconButton} from './ui/Button';
-import Input, {SearchInput} from './ui/Input';
-import Tag from './ui/Tag';
+import {SearchInput} from './ui/Input';
+import {WorkbenchAvatar} from './WorkbenchAvatar';
 import {boardCardId,contactKey,contactNameKey} from '../services/contactIdentity';
 import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Category, Contact } from '../types';
-import ContactCard from './ContactCard';
-import * as LucideIcons from 'lucide-react';
-import { GripVertical, Plus, Search, X, UserPlus } from 'lucide-react';
+import ContactCard, { type BoardReminder } from './ContactCard';
+import { GripVertical, Plus, X, UserPlus } from 'lucide-react';
 
 interface CategoryColumnProps {
   category: Category | null;
   contacts: Contact[];
   count: number;
+  query: string;
+  reminders: ReadonlyMap<string, BoardReminder>;
   isOver?: boolean;
   isFiltered?: boolean;
   onContactClick: (contact: Contact) => void | Promise<void>;
@@ -31,6 +32,8 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
   category,
   contacts,
   count,
+  query,
+  reminders,
   isOver,
   isFiltered,
   onContactClick,
@@ -53,22 +56,18 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
     id: droppableId,
   });
 
-  // 获取图标组件
-  const getIcon = (iconName: string) => {
-    const Icon = (LucideIcons as any)[iconName] || (LucideIcons as any)['Star'];
-    return Icon;
-  };
-
-  const handleStatusChange = (contactId: string, status: 'idle' | 'following') => {
-    onStatusChange(contactId, status);
-  };
+  const name = isUncategorized ? '未分类' : category!.name;
+  // Keep the full membership for add/duplicate checks while the view is narrowed.
+  const visible = query ? contacts.filter(contact =>
+    contactKey(contact).includes(query) || contactNameKey(contact.nickname).includes(query)
+  ) : contacts;
 
   const targetCategoryId=isUncategorized?'__uncategorized__':category!.id;
   const perform=async(work:()=>void|Promise<void>)=>{if(saving)return;setSaving(true);setError('');try{await work();setIsAdding(false);setSearchQuery('');}catch(e){setError(e instanceof Error?e.message:'分类未保存，请重试。');}finally{setSaving(false);}};
   const handleAddContact=(id:string)=>perform(()=>onAddToFollowUp?.(id,targetCategoryId));
   const handleQuickCreate=()=>{if(searchQuery.trim())return perform(()=>onQuickCreateContact?.(searchQuery.trim(),targetCategoryId));};
 
-  const filteredAvailableContacts = availableContacts.filter(c =>
+  const filteredAvailableContacts = !isAdding ? [] : availableContacts.filter(c =>
     !contacts.some(ac => ac.id === c.id) &&
     (c.remarkName || c.nickname || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -77,65 +76,36 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
     <div
       style={{ "--board-accent": category?.color || "#98a2b3" } as React.CSSProperties}
       data-category-id={isUncategorized?'__uncategorized__':category?.id}
-      className={`w-72 h-full min-h-0 shrink-0 flex flex-col bg-gray-50 rounded-xl transition-colors ${
-        isOver || isDropOver ? 'ring-2 ring-gray-900 ring-offset-2' : ''
-      }`}
+      ref={setNodeRef}
+      className="wb-lane"
+      data-over={Boolean(isOver || isDropOver)}
+      data-filtered={!!isFiltered}
     >
-      {/* Column Header */}
-      <div
-        className="p-3 border-b border-gray-100 cursor-pointer hover:bg-gray-100/50 transition-colors rounded-t-xl"
-        onClick={onFilterClick}
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 min-w-0">
-            {category && (
-              <div
-                className="w-7 h-7 rounded-md flex items-center justify-center text-white text-xs font-bold shrink-0"
-                style={{ backgroundColor: category.color }}
-              >
-                {(() => {
-                  const Icon = getIcon(category.icon);
-                  return Icon ? <Icon size={14} /> : category.name[0];
-                })()}
-              </div>
-            )}
-            <span className="text-sm font-semibold text-gray-900 truncate">
-              {isUncategorized ? '未分类' : category?.name}
-            </span>
-            <Tag className={isFiltered ? "ui-tag-inverse" : ""}>
-              {count}
-            </Tag>
-          </div>
-          <div className="flex items-center gap-1">
-            {dragHandleProps && (
-              <IconButton
-                {...dragHandleProps}
-                onClick={(e) => e.stopPropagation()}
-                className="text-gray-300 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors cursor-grab active:cursor-grabbing"
-                title="拖拽排序栏目" aria-label="拖拽排序栏目"
-              >
-                <GripVertical size={16} />
-              </IconButton>
-            )}
-            {/* 添加联系人按钮 */}
-            {onAddToFollowUp && (
-              <IconButton
-                disabled={saving} onClick={(e) => { e.stopPropagation(); setIsAdding(!isAdding); }}
-                className="text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors"
-                title="添加联系人" aria-label={`添加联系人到${isUncategorized?'未分类':category?.name}`}
-              >
-                <Plus size={16} />
-              </IconButton>
-            )}
-          </div>
-        </div>
+      <div className="wb-lane-head">
+        <Button variant="plain" className="wb-lane-label" aria-pressed={!!isFiltered}
+          title={name} onClick={onFilterClick}>
+          <span className="wb-dot" aria-hidden="true" />
+          <span className="truncate">{name}</span>
+          <span className="wb-lane-count" title="当前筛选下跟进中的客户数">{query ? visible.length : count}</span>
+        </Button>
+        {dragHandleProps && (
+          <IconButton {...dragHandleProps} className="wb-lane-handle" title="拖拽排序栏目" aria-label="拖拽排序栏目">
+            <GripVertical size={15} aria-hidden="true" />
+          </IconButton>
+        )}
+        {onAddToFollowUp && (
+          <IconButton disabled={saving} onClick={() => { setIsAdding(!isAdding); setError(''); }}
+            aria-expanded={isAdding} title="添加联系人" aria-label={`添加联系人到${name}`}>
+            <Plus size={16} aria-hidden="true" />
+          </IconButton>
+        )}
       </div>
 
       {/* 添加联系人面板 */}
       {isAdding && (
-        <div className="p-2 border-b border-gray-100 bg-white">
+        <div className="wb-lane-add">
           <div className="flex gap-2 mb-2">
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-0">
               <SearchInput
                 type="text"
                 value={searchQuery}
@@ -172,9 +142,7 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
                   disabled={saving} onClick={() => handleAddContact(contact.id)}
                   className="w-full text-left px-2 py-1.5 text-xs hover:bg-gray-100 rounded transition-colors flex items-center gap-2" variant="plain"
                 >
-                  <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 text-xs font-bold">
-                    {contact.remarkName?.[0] || contact.nickname?.[0] || '?'}
-                  </div>
+                  <WorkbenchAvatar name={contact.remarkName || contact.nickname}/>
                   <span className="truncate">{contact.remarkName || contact.nickname}</span>
                 </Button>
               ))
@@ -185,31 +153,23 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
 
       {saving&&<p role="status" className="px-3 py-2 text-xs text-gray-500">正在保存…</p>}
       {error&&<p role="alert" className="px-3 py-2 text-xs text-danger-600">{error}</p>}
-      {/* Drop Zone */}
-      <div
-        ref={setNodeRef}
-        className={`flex-1 min-h-0 overflow-y-auto p-2 space-y-2 ${
-          isDropOver ? 'bg-gray-100' : ''
-        }`}
-      >
+      <div className="wb-lane-list">
         <SortableContext
-          items={contacts.map(c => boardCardId(c.id,targetCategoryId))}
+          items={visible.map(c => boardCardId(c.id,targetCategoryId))}
           strategy={verticalListSortingStrategy}
         >
-          {contacts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-32 text-gray-300 text-sm">
-              <p>暂无联系人</p>
-
-            </div>
+          {visible.length === 0 ? (
+            <p className="wb-lane-empty">{query ? '没有匹配的客户' : '暂无联系人'}</p>
           ) : (
-            contacts.map(contact => (
+            visible.map(contact => (
               <ContactCard
                 key={contact.id}
                 contact={contact}
+                reminder={reminders.get(contact.id)}
                 sortableId={boardCardId(contact.id,targetCategoryId)}
                 removalLabel={isUncategorized?'移出工作台':'移出此分类'}
                 onClick={() => onContactClick(contact)}
-                onStatusChange={handleStatusChange}
+                onStatusChange={status => onStatusChange(contact.id, status)}
                 onRemoveFromFollowUp={id=>perform(()=>onRemoveFromFollowUp(id))}
               />
             ))
