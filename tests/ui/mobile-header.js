@@ -49,15 +49,6 @@ async (page) => {
       throw Error(`${label}: mobile secondary header is ${header?.height || 0}px tall`);
     return header;
   };
-  const assertInlineSearch = async (label, name) => {
-    const search = page.getByRole("searchbox", { name, exact: true });
-    await search.waitFor();
-    const box = await search.boundingBox();
-    if (!box || box.width < 300)
-      throw Error(`${label}: inline search row is only ${box?.width || 0}px wide`);
-    return box;
-  };
-
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "联系人", exact: true }).last().click();
   if (await page.locator(".wb-contacts input[type=search]").count())
@@ -81,18 +72,19 @@ async (page) => {
   await drawer.waitFor({state:"hidden"});
   await page.getByRole("button", { name: "保单", exact: true }).last().click();
   await page.getByRole("button", { name: "录入保单", exact: true }).waitFor();
-  const policySearch = await assertInlineSearch(
-    "policies",
-    "搜索客户、保单号、险种",
-  );
+  const policySearchToggle = page.getByRole("button", {name:"搜索保单", exact:true});
+  const policySearchInput = page.getByRole("searchbox", {name:"搜索保单号、险种", exact:true});
+  if (await policySearchInput.count()) throw Error("policy search should stay collapsed by default");
+  const policySearch = await policySearchToggle.boundingBox();
+  if (!policySearch || policySearch.width < 44) throw Error("policy search trigger is too small");
   if (await page.locator(".page-header-compact-mobile .page-header-title:visible").count())
     throw Error("policy module repeats the page title on mobile");
   const policyHeader = await assertCompactHeader("policies");
   const policyIconTargets = await inspectIconTargets("policies");
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/mobile-policy-header.png" });
-  await page
-    .getByRole("searchbox", { name: "搜索客户、保单号、险种", exact: true })
-    .fill("不存在的保单");
+  await policySearchToggle.click();
+  await policySearchInput.fill("不存在的保单");
+  await page.keyboard.press("Escape");
   await page.getByText("暂无符合条件的保单", { exact: true }).waitFor();
   await page.screenshot({
     timeout: 30000,
@@ -174,10 +166,7 @@ async (page) => {
       .locator(".page-header-compact-mobile")
       .getByRole("button", { name: "选择全部", exact: true })
       .count()) ||
-    (await page
-      .locator(".page-header-compact-mobile")
-      .getByRole("button", { name: "搜索", exact: true })
-      .count())
+    (await page.getByRole("button", {name:"搜索保单", exact:true}).count())
   )
     throw Error("empty policy header still renders selection or search");
   await page.getByRole("button", { name: "录入保单", exact: true }).waitFor();
