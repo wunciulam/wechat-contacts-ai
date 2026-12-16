@@ -17,12 +17,15 @@ async page => {
   if (await page.getByText(base.remarkName,{exact:true}).isVisible())
     throw Error("跟进中联系人误入暂未跟进");
   await page.getByText("历史联系人",{exact:true}).click();
+  await page.getByRole("tab",{name:"跟进",exact:true}).click();
   const control = page.getByRole("combobox",{name:"跟进状态"});
   await control.waitFor();
-  if ((await control.inputValue()) !== "idle")
+  if ((await control.innerText()).trim() !== "暂未跟进")
     throw Error("旧数据没有对应在用状态");
-  if (await control.locator("option").count() !== 2)
+  await control.click();
+  if (await page.getByRole("option").count() !== 2)
     throw Error("联系人详情还可写入已停用状态");
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await filters.getByRole("button",{name:"跟进中",exact:true}).click();
   await page.getByText(base.remarkName,{exact:true}).waitFor();

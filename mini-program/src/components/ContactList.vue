@@ -458,11 +458,6 @@ const loadMore = () => {
   color: #1890ff;
 }
 
-.status-badge.contacted {
-  background-color: #f6ffed;
-  color: #52c41a;
-}
-
 .status-badge.idle {
   background-color: #f5f5f5;
   color: #999;
