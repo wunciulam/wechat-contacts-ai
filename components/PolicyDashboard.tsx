@@ -329,8 +329,9 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
           }}>
           <SearchInput type="text" aria-label="搜索保单号、险种" placeholder="搜索保单号、险种…"
             value={activePolicySearch} onChange={event => setActivePolicySearch(event.target.value)} />
-          {activePolicySearch && <IconButton aria-label="清除保单搜索" title="清除保单搜索" onClick={() => {
+          {activePolicySearch && <IconButton aria-label="清除保单搜索" title="清除保单搜索" onClick={event => {
             setActivePolicySearch("");
+            event.currentTarget.closest("[role=dialog]")?.querySelector("input")?.focus();
           }}><X size={16} /></IconButton>}
         </Popover.Content>
       </Popover.Portal>

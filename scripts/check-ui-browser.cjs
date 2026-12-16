@@ -219,6 +219,8 @@ function command(args) {
   await run("multiple custom tasks on one lead", "lead-tasks.js");
   await run("fixture reset", "setup.js");
   await run("retired status remains discoverable without a separate filter", "followup-status-v31.js");
+  await run("fixture reset", "setup.js");
+  await run("compact policy-number and product search", "policy-search-v31.js");
   await run("component acceptance", "acceptance.js");
   fs.writeFileSync(
     path.join(out, "results.json"),
