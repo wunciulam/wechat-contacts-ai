@@ -1,0 +1,256 @@
+/* Same surface and typography as v27. Auth keeps the approved split-panel
+   footprint; its content can grow for notices and validation at any zoom. */
+@layer components {
+  .account-access, .account-page, .invite-dialog {
+    font-family: var(--work-font);
+    font-variant-numeric: tabular-nums;
+    color: var(--work-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  .account-access .buddy-auth-form { min-width: 0; }
+  .account-access .buddy-auth-heading { gap: 8px; }
+  .account-access .buddy-auth-greeting {
+    font-size: 22px;
+    line-height: 32px;
+    font-weight: 600;
+    color: var(--work-ink);
+  }
+  .account-access .buddy-auth-lead,
+  .account-access .buddy-auth-slogan,
+  .account-access .buddy-auth-notice,
+  .account-access .buddy-auth-tabs>.ui-action[aria-selected=false] {
+    color: var(--work-action);
+  }
+  .account-access .buddy-auth-notice,
+  .account-access .buddy-auth-error {
+    overflow-wrap: anywhere;
+    line-height: 20px;
+  }
+  .account-access .buddy-auth-tabs { border-color: var(--work-line); }
+  .account-access .buddy-auth-tabs>.ui-action[aria-selected=true] {
+    font-weight: 500;
+    border-radius: 6px;
+    box-shadow: 0 1px 4px #1629490a, 0 0 0 1px #1526450d;
+  }
+  .account-access .buddy-auth-tabs>.ui-action:focus-visible,
+  .account-page .account-menu-row:focus-visible {
+    outline: 2px solid #81a5dc;
+    outline-offset: -2px;
+  }
+  .account-access .buddy-auth-text-action:disabled {
+    opacity: 1;
+    color: var(--work-muted);
+    text-decoration: none;
+  }
+  .account-access .buddy-auth-fields .ui-field:has([aria-invalid=true]) .input {
+    border-color: var(--color-danger-500);
+  }
+  @media (min-width: 1024px) {
+    .account-access { padding-block: clamp(24px, 5vh, 64px); }
+    .account-access .buddy-auth-panel {
+      min-height: 560px;
+      height: auto;
+      border-color: var(--work-line);
+      border-radius: var(--work-radius);
+      box-shadow: var(--work-shadow);
+    }
+    .account-access .buddy-auth-intro {
+      gap: var(--work-gap);
+      background: var(--work-tint);
+    }
+    .account-wordmark {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      line-height: 24px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .account-wordmark img { mix-blend-mode: multiply; }
+    .account-access .buddy-auth-headline {
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 40px;
+      color: var(--work-ink);
+    }
+    .account-access .buddy-auth-lede {
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--work-action);
+      text-wrap: pretty;
+    }
+    .account-access .buddy-auth-form { padding-block: 36px; }
+  }
+  @media (max-width: 1023px) {
+    .account-access {
+      padding: calc(32px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    }
+    .account-access .buddy-auth-form { gap: 24px; }
+    .account-access .buddy-auth-form>.buddy-auth-brand {
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--work-line);
+    }
+    .account-access .buddy-auth-title { line-height: 24px; }
+    .account-access .buddy-auth-slogan { color: var(--work-muted); }
+    .account-access .buddy-auth-greeting { font-size: 20px; line-height: 28px; }
+    .account-access .buddy-auth-account { gap: 20px; }
+  }
+
+  /* Shared account identity: no false affordance of an editable email. */
+  .account-page { display: grid; gap: var(--work-gap); grid-template-columns: minmax(0, 1fr); }
+  .account-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border-radius: var(--work-radius);
+    background: var(--work-tint);
+  }
+  .account-identity .wb-avatar { background: #e4eaf1; color: #4f657f; }
+  .account-identity>div { min-width: 0; display: grid; gap: 4px; }
+  .account-identity>div>span,
+  .account-password-heading p,
+  .account-invite-actions>span {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--work-muted);
+  }
+  .account-identity p {
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    user-select: text;
+  }
+  .ui-popover.ui-settings-menu {
+    padding: 4px;
+    font-family: var(--work-font);
+    border-color: var(--work-line);
+    border-radius: var(--work-radius);
+    box-shadow: 0 8px 24px #16294612, 0 1px 4px #16294608;
+  }
+  .ui-settings-menu .ui-settings-menu-item {
+    border-radius: var(--work-control-radius);
+    color: var(--work-action);
+  }
+  .ui-settings-menu .ui-settings-menu-item:is(:hover, :focus-visible) {
+    background: var(--work-tint);
+    color: var(--work-ink);
+  }
+  .account-menu-list, .account-invite-list {
+    border: 1px solid var(--work-line);
+    border-radius: var(--work-radius);
+    background: white;
+    box-shadow: var(--work-shadow);
+    overflow: hidden;
+  }
+  .account-menu-list .account-menu-row {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 20px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    text-align: left;
+    font-size: 14px;
+    line-height: 20px;
+    min-height: 52px;
+  }
+  .account-menu-row>svg { color: var(--work-action); }
+  .account-menu-row>svg:last-child { color: var(--work-muted); }
+  .account-menu-row:hover { background: var(--work-tint); }
+  .account-menu-row+.account-menu-row,
+  .account-invite-list li+li { border-top: 1px solid var(--work-line); }
+  .account-password-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .account-password-heading h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
+
+  /* One flow, with the same label and copy rails for both invite values. */
+  .account-invite, .account-invite-results {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--work-gap);
+  }
+  .account-invite .invite-flow {
+    padding: 16px 12px;
+    border: 0;
+    background: var(--work-tint);
+    border-radius: var(--work-radius);
+  }
+  .account-invite .invite-flow-step>div {
+    gap: 8px;
+    color: var(--work-action);
+    line-height: 16px;
+  }
+  .account-invite-icon {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #476dbc;
+    background: #e8f0ff;
+  }
+  .invite-flow-step:nth-child(2) .account-invite-icon { background: #f0eafa; color: #7957b1; }
+  .invite-flow-step:last-child .account-invite-icon { background: #e4f5ef; color: #267f6b; }
+  .account-invite-note { font-size: 14px; line-height: 22px; color: var(--work-action); }
+  .account-invite-results { gap: 12px; }
+  .account-invite-value.ui-field {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px 8px;
+  }
+  .account-invite-actions { display: flex; align-items: center; gap: 8px; }
+  .account-invite-value .input { grid-column: 1 / -1; min-width: 0; }
+  .account-invite-value textarea.input {
+    min-height: var(--ui-control-height);
+    field-sizing: content;
+    max-height: 8em;
+    resize: none;
+    word-break: break-all;
+  }
+  .account-invite-list li { padding: 12px 16px; }
+  .account-invite-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  .account-invite-line code { overflow-wrap: anywhere; }
+  .account-invite-list dl { display: grid; gap: 4px; margin-top: 8px; }
+  .account-invite-list dl>div {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--work-action);
+  }
+  .account-invite-list dt { color: var(--work-muted); }
+  .account-invite-list dd { overflow-wrap: anywhere; }
+  @media (max-width: 767px) {
+    .account-menu-list .account-menu-row { min-height: 56px; font-size: 16px; }
+    .account-password-heading h3 { font-size: 16px; line-height: 24px; }
+    .account-invite-actions .ui-text-button { font-size: 14px; }
+    .account-invite-results { gap: 8px; }
+    .account-invite-value.ui-field {
+      gap: 0 8px;
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .account-invite-value textarea.input { min-height: 60px; }
+    .account-invite-actions { flex-wrap: wrap; justify-content: end; }
+    .account-invite-list dl>div { font-size: 14px; line-height: 20px; }
+  }
+}

@@ -1,3 +1,5 @@
+import { WorkbenchAvatar } from "./WorkbenchAvatar";
+import "../v28-intake.css";
 import ClientPicker from './ui/ClientPicker';
 import Button, {IconButton} from './ui/Button';
 import Input, {SearchInput} from './ui/Input';
@@ -100,9 +102,9 @@ export const QuickFollowUpForm: React.FC<QuickFollowUpFormProps> = ({
   const feedback=saveError?<p role="alert" className="text-sm text-danger-600">{saveError}</p>:saving?<p role="status" className="text-sm text-gray-500">正在保存到数据库…</p>:null;
 
   const renderTodoItems = () => (
-    <div className="space-y-1.5 max-h-[220px] overflow-y-auto custom-scrollbar pr-1">
+    <div className="intake-todos custom-scrollbar">
       {todoItems.map((item, idx) => (
-        <div key={item.id} className="flex items-center gap-3 group/todo">
+        <div key={item.id} className="intake-todo">
           <IconButton
             type="button"
             onClick={() => handleToggleTodo(item.id)}
@@ -123,6 +125,7 @@ export const QuickFollowUpForm: React.FC<QuickFollowUpFormProps> = ({
                 handleRemoveTodo(item.id);
               }
             }}
+            aria-label={"跟进内容 " + (idx + 1)}
             placeholder="填写跟进内容…"
             className={`flex-1 ${item.completed?'line-through text-gray-400':''}`}
             autoFocus={idx === todoItems.length - 1 && isExpanded}
@@ -131,7 +134,7 @@ export const QuickFollowUpForm: React.FC<QuickFollowUpFormProps> = ({
             <IconButton
               type="button"
               onClick={() => handleRemoveTodo(item.id)}
-              className="opacity-100 md:opacity-0 md:group-hover/todo:opacity-100 text-gray-300 hover:text-gray-600 transition-colors" aria-label="删除"
+              className="text-gray-500 hover:text-gray-900" aria-label="删除"
             >
               <Trash2 size={16} />
             </IconButton>
@@ -142,9 +145,9 @@ export const QuickFollowUpForm: React.FC<QuickFollowUpFormProps> = ({
         <Button
           type="button"
           onClick={handleAddTodo}
-          className="flex items-center gap-2 text-xs font-medium text-gray-500 hover:text-gray-900 mt-2 pl-7 transition-colors" variant="plain"
+          className="intake-add-item" variant="text"
         >
-          <Plus size={12} strokeWidth={3} />
+          <Plus size={16} />
           <span>添加新记录项</span>
         </Button>
       )}
@@ -169,7 +172,7 @@ export const QuickFollowUpForm: React.FC<QuickFollowUpFormProps> = ({
                   </div>
                   <div className="relative flex flex-col gap-2.5">
                        {isExpanded ? (
-                           <div className="bg-gray-50 rounded-md p-3 border border-gray-100">
+                           <div className="intake-todo-group">
                              {renderTodoItems()}
                           </div>
                        ) : (
@@ -209,28 +212,32 @@ export const QuickFollowUpForm: React.FC<QuickFollowUpFormProps> = ({
   }
 
   return (
-    <fieldset disabled={saving} className={`min-w-0 space-y-4 ${className}`}>
+    <fieldset disabled={saving} className={`intake-form ${className}`}>
       {feedback}
            <div className="space-y-2 relative">
-              <label className="text-xs font-medium text-gray-700 block ml-1">关联客户</label>
+              <label className="text-xs font-medium text-gray-500 block">关联客户</label>
               {isCreatingNew ? (
                   <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left-2 duration-300">
                       <div className="relative flex-1"><Input aria-label="客户姓名" leadingIcon={UserPlus} type="text" value={newContactName} onChange={(e) => setNewContactName(e.target.value)} className="w-full" placeholder="客户姓名" autoFocus /></div>
                       <Button onClick={() => setIsCreatingNew(false)} className="text-xs font-medium text-gray-400 hover:text-gray-900 underline" variant="plain">返回搜索</Button>
                   </div>
               ) : selectedContactId ? (
-                  <div className="flex items-center justify-between p-3 bg-gray-50 border border-gray-100 rounded-md"><div className="flex items-center gap-3"><div className="w-9 h-9 rounded-md bg-gray-100 flex items-center justify-center text-sm font-medium text-gray-700 border border-gray-200">{selectedContact?.remarkName?.[0] || selectedContact?.nickname?.[0] || '?'}</div><div><div className="font-medium text-gray-900 text-sm">{selectedContact?.remarkName || selectedContact?.nickname}</div></div></div>{!initialRecord && <Button onClick={() => setSelectedContactId('')} className="text-xs text-gray-600 font-medium px-3 py-1.5 hover:bg-gray-100 border border-gray-200 rounded-md transition-colors" variant="plain">更换</Button>}</div>
+                  <div className="intake-client">
+                    <WorkbenchAvatar name={selectedContact?.remarkName || selectedContact?.nickname || "?"} />
+                    <strong>{selectedContact?.remarkName || selectedContact?.nickname}</strong>
+                    {!initialRecord && <Button onClick={() => setSelectedContactId("")} size="sm">更换</Button>}
+                  </div>
                ) : (
                    <ClientPicker contacts={contacts} value={selectedContactId} disabled={Boolean(initialRecord)} className="min-w-0" onChange={id=>{setSelectedContactId(id);setIsCreatingNew(false);}} onCreate={name=>{setIsCreatingNew(true);setNewContactName(name);setSelectedContactId('');}}/>
                )}
            </div>
             <div className="space-y-2">
-               <label className="text-xs font-medium text-gray-700 block ml-1">沟通日期</label>
+               <label className="text-xs font-medium text-gray-500 block">沟通日期</label>
                <div className="relative group"><Input aria-label="沟通日期" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full" /></div>
             </div>
             <div className="space-y-2">
-               <label className="text-xs font-medium text-gray-700 block ml-1">{initialRecord ? '更新记录详情' : '跟进事项清单'}</label>
-               <div className="bg-gray-50 rounded-md p-3 border border-gray-100">
+               <label className="text-xs font-medium text-gray-500 block">{initialRecord ? '更新记录详情' : '跟进事项清单'}</label>
+               <div className="intake-todo-group">
                  {renderTodoItems()}
                </div>
             </div>

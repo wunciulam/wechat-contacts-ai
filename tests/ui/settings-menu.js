@@ -10,9 +10,15 @@ async (page) => {
   });
   await page.route('**/auth/v1/user', r => r.fulfill({json:{id:'u1',email:'fixture@example.com'}}));
   await page.route('**/auth/v1/token**', r => r.fulfill({status:400,json:{error:'invalid_grant',error_description:'Invalid login credentials'}}));
+  // setup.js opens the sample customer. Wait for native dialog focus restoration
+  // before exercising ArrowDown; otherwise the keystroke can go to the card.
+  const customerDialog = page.getByRole('dialog').first();
+  await customerDialog.waitFor({state:'visible'});
   await page.keyboard.press('Escape');
+  await customerDialog.waitFor({state:'hidden'});
   const settings = page.getByRole('button',{name:'账号设置',exact:true});
   await settings.focus();
+  assert(await settings.evaluate(el => el === document.activeElement), '关闭客户后账号设置应可聚焦');
   await page.keyboard.press('ArrowDown');
   const menu = page.getByRole('menu',{name:'账号设置'});
   await menu.waitFor();
@@ -39,6 +45,10 @@ async (page) => {
   await page.getByRole('menuitem',{name:'修改个人信息'}).click();
   let profile = page.getByRole('dialog',{name:'修改个人信息',exact:true});
   await profile.waitFor();
+  const identity = profile.locator('.account-identity');
+  assert((await identity.innerText()).includes('fixture@example.com'), '账号摘要应显示当前邮箱');
+  assert(await identity.locator('.wb-avatar').count() === 1, '账号摘要应复用工作台圆头像');
+  assert(await profile.getByRole('button',{name:'显示密码',exact:true}).count() === 3, '三个密码框应允许独立查看');
   assert(!await page.getByRole('menu').count() && !await profile.getByRole('button',{name:'生成邀请码'}).count() && reads===0,'个人信息不能混入邀请');
   await profile.getByLabel('当前密码').fill('wrong-password');
   await profile.getByLabel('新密码',{exact:true}).fill('new-password');
@@ -76,6 +86,9 @@ async (page) => {
   const account = page.locator('.mobile-account-page');
   await my.click();
   await account.waitFor();
+  assert(await account.locator('.account-identity .wb-avatar').count() === 1, '手机我的应复用工作台圆头像');
+  const rowBoxes = await account.getByRole('button').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+  assert(rowBoxes.length === 3 && rowBoxes.every(row => row.height >= 44 && row.x === rowBoxes[0].x), '手机账号三项操作应对齐且可点击');
   await page.screenshot({path:'output/ui-regression/settings-mobile-menu.png'});
   const box = await account.boundingBox();
   assert(box.x===0 && box.width===390 && box.y>=55,'手机账号页应停留在应用内容区');

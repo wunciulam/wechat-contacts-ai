@@ -1,3 +1,4 @@
+import {WorkbenchAvatar} from "./WorkbenchAvatar";
 import Button, {IconButton} from './ui/Button';
 import Field from './ui/Field';
 import Input, {SearchInput} from './ui/Input';
@@ -108,7 +109,7 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
           <p className="text-xs text-gray-500">预览，尚未保存。</p>
           {plan.filteredPolicies>0&&<p className="text-xs text-gray-500">已过滤 {plan.filteredPolicies} 份非正式保单。</p>}
           {!payload.status.complete&&<p className="text-sm text-gray-600">这是部分采集结果，仅合并已取得的信息。</p>}
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+          <dl className="wb-policy-import-totals grid grid-cols-2 sm:grid-cols-4">
             {([['新增客户',plan.addedContacts],['补充客户',plan.updatedContacts],['新增保单',plan.addedPolicies],['更新保单',plan.updatedPolicies]] as const).map(([k,v])=><div key={k}><dt className="text-xs text-gray-500">{k}</dt><dd className="text-lg font-semibold">{v}</dd></div>)}
           </dl>
           <p className="text-xs leading-relaxed text-gray-500">已有保单默认保留你填过的内容，只补 FWD 有、系统里空着的字段；新保单照常新增。</p>
@@ -124,7 +125,7 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
               {bulkConflictCount+bulkAmbiguousCount>0&&<p className="text-xs leading-relaxed text-amber-700">{bulkAutoCount===0?"这些客户无法自动合并，请逐个选择归属。":"其余 "}{bulkAutoCount>0?`${bulkConflictCount+bulkAmbiguousCount} 位`:null}需逐个处理：{[bulkAmbiguousCount>0?`${bulkAmbiguousCount} 位有多个同名客户`:null,bulkConflictCount>0?`${bulkConflictCount} 位的保单号与已有保单冲突`:null].filter(Boolean).join("，")}。</p>}
             </div>
             {plan.issues.map(issue=><div key={issue.key} className="grid items-start gap-x-6 gap-y-3 border-b border-gray-100 pb-4 sm:grid-cols-2">
-              <div><h4 className="font-medium">{issue.name||'未提供姓名'}</h4><p className="mt-1.5 text-xs leading-relaxed text-gray-500">{issue.reason}</p>{!issue.allowNew&&issue.candidates.length===1?<p className="mt-1 text-xs leading-relaxed text-amber-700">这份保单已记录在「{issue.candidates[0].name}」名下，但保险公司不同。确认后选择合并到该客户，或本次跳过。</p>:issue.candidates.length>1?<p className="mt-1 text-xs leading-relaxed text-gray-500">有 {issue.candidates.length} 位同名客户，请选择其中一位。</p>:null}</div>
+              <div><h4 className="wb-policy-import-name">{issue.name && <WorkbenchAvatar name={issue.name} size={25}/>}{issue.name||'未提供姓名'}</h4><p className="mt-1.5 text-xs leading-relaxed text-gray-500">{issue.reason}</p>{!issue.allowNew&&issue.candidates.length===1?<p className="mt-1 text-xs leading-relaxed text-amber-700">这份保单已记录在「{issue.candidates[0].name}」名下，但保险公司不同。确认后选择合并到该客户，或本次跳过。</p>:issue.candidates.length>1?<p className="mt-1 text-xs leading-relaxed text-gray-500">有 {issue.candidates.length} 位同名客户，请选择其中一位。</p>:null}</div>
               <label className="min-w-0"><span className="sr-only">{issue.name}的归属</span><Select className="" disabled={busy} value={resolutions[issue.key]||''} onValueChange={selectedValue => setResolutions({...resolutions,[issue.key]:selectedValue})}>
                 <option value="">请选择处理方式</option>{issue.candidates.map(c=><option key={c.id} value={c.id}>合并到 {c.name}{phoneTail(c.phone)?`（手机尾号 ${phoneTail(c.phone)}）`:''}</option>)}{issue.allowNew&&<option value="new">建立独立客户</option>}<option value="skip">本次跳过</option>
               </Select></label>

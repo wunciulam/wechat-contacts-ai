@@ -145,11 +145,11 @@ export default function FwdCaptureDialog({open,onClose,onLegacyImport}:{
   const collecting=status.phase==='collecting';
   return <WorkspaceDialog title="FWD 保单采集" size="import" className="fwd-capture-dialog" mobileFullscreen closeDisabled={false} onClose={onClose}>
     {bridge==='missing'?<div className="space-y-5 text-sm">
-      <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-        <ShieldCheck size={20} className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true"/>
+      <div className="wb-capture-intro">
+        <ShieldCheck size={20} className="mt-0.5 shrink-0 text-gray-600" aria-hidden="true"/>
       <div><p className="font-medium text-gray-900">未检测到 FWD 采集助手</p><p className="mt-1 leading-relaxed text-gray-600">请按下面三步安装或重新加载扩展，再点“安装好了，重新检测”。已安装却仍提示未检测到时，请在扩展管理里重新加载扩展，并刷新一次保宝页面。</p></div>
       </div>
-      <ol className="grid gap-3 sm:grid-cols-3">
+      <ol className="wb-capture-steps grid gap-3 sm:grid-cols-3">
         <li className="rounded-xl border border-gray-200 p-4">
           <a className="flex h-16 items-center justify-center gap-2 rounded-lg bg-gray-50 text-gray-700 hover:bg-gray-100" href={DOWNLOAD_URL} download aria-label="下载 FWD 采集助手" title="下载 FWD 采集助手"><Download size={23} aria-hidden="true"/><span className="text-sm font-medium">FWD 采集助手</span></a>
           <p className="mt-3 text-xs font-semibold text-gray-900">1. 下载并解压</p><p className="mt-1 text-xs leading-relaxed text-gray-500">解压后保留这个文件夹，不要移动其中文件。</p>

@@ -1,3 +1,4 @@
+import "../v28-intake.css";
 import React, { useEffect, useRef, useState } from "react";
 import { ZoomIn, ZoomOut } from "lucide-react";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
@@ -35,7 +36,7 @@ export default function ChatScreenshotViewer({
       title="查看截图"
       size="chat"
       onClose={onClose}
-      className="chat-screenshot-dialog"
+      className="chat-screenshot-dialog wb-intake"
       bodyClassName="p-0 min-h-0"
     >
       <div
@@ -97,29 +98,31 @@ export default function ChatScreenshotViewer({
         )}
       </div>
       <WorkspaceDialogFooter>
-        <Button size="sm" onClick={() => fit()}>
-          适应宽度
-        </Button>
-        <Button size="sm" onClick={() => zoom(1)}>
-          原始大小
-        </Button>
-        <IconButton
-          aria-label="缩小截图"
-          disabled={scale <= 0.1}
-          onClick={() => zoom(scale / 1.25)}
-        >
-          <ZoomOut size={18} />
-        </IconButton>
-        <span className="text-xs tabular-nums text-gray-500" aria-live="polite">
-          {Math.round(scale * 100)}%
-        </span>
-        <IconButton
-          aria-label="放大截图"
-          disabled={scale >= 4}
-          onClick={() => zoom(scale * 1.25)}
-        >
-          <ZoomIn size={18} />
-        </IconButton>
+        <div className="intake-zoom-tools" role="group" aria-label="截图缩放">
+          <Button size="sm" onClick={() => fit()}>
+            适应宽度
+          </Button>
+          <Button size="sm" onClick={() => zoom(1)}>
+            原始大小
+          </Button>
+          <IconButton
+            aria-label="缩小截图"
+            disabled={scale <= 0.1}
+            onClick={() => zoom(scale / 1.25)}
+          >
+            <ZoomOut size={18} />
+          </IconButton>
+          <span className="text-xs tabular-nums text-gray-500" aria-live="polite">
+            {Math.round(scale * 100)}%
+          </span>
+          <IconButton
+            aria-label="放大截图"
+            disabled={scale >= 4}
+            onClick={() => zoom(scale * 1.25)}
+          >
+            <ZoomIn size={18} />
+          </IconButton>
+        </div>
       </WorkspaceDialogFooter>
     </WorkspaceDialog>
   );

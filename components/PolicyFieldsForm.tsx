@@ -35,7 +35,7 @@ export default function PolicyFieldsForm({value,onChange,contacts,identityReadon
     const duplicated = !!name && (nameCounts.get(name) || 0) > 1;
     return duplicated && phone ? `${name}（手机尾号 ${phone.slice(-4)}）` : name;
   };
-  return <div className="space-y-6">{groups.map(group=><fieldset key={group.label} disabled={disabled}>
+  return <div className="wb-policy-fields space-y-6">{groups.map(group=><fieldset key={group.label} disabled={disabled}>
     <legend className="mb-4 text-sm font-semibold">{group.label}</legend>
     <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">{group.keys.map(key=>{
       const [k,label,type] = fieldMap.get(key as keyof ManagedPolicy)!;

@@ -1,34 +1,31 @@
+import "../v28-policies.css";
+import { WorkbenchAvatar } from "./WorkbenchAvatar";
 import Button, { IconButton } from "./ui/Button";
 import Input, { SearchInput } from "./ui/Input";
 import { excludedPolicyImport } from "../services/policyImportRules";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import PolicyStatus from "./PolicyStatus";
-import Tag from "./ui/Tag";
 import CustomerTags from "./CustomerTags";
-import PolicyPaymentSummary, { formatMoney, policyCurrency } from "./PolicyPaymentSummary";
+import PolicyPaymentSummary, { formatMoney, policyCurrency, PaymentDate } from "./PolicyPaymentSummary";
 import {
   ManagedPolicy,
   dueItems,
-  nextPayment,
-  today,
 } from "../services/renewal";
 
 import React, { useState, useMemo } from "react";
 import { Contact, Policy } from "../types";
 import {
-  Search,
+  ArrowLeft,
+  UserRound,
   Shield,
   ChevronDown,
   Edit2,
   Plus,
   Trash2,
   CheckSquare,
-  Square,
   X,
-  Upload,
   Bell,
   MoreHorizontal,
-  UserRound,
 } from "lucide-react";
 import { PageHeader } from "./PageHeader";
 
@@ -131,14 +128,14 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
     : actionWidth;
   const columns = [
     44,
-    280,
-    240,
-    140,
-    160,
-    260,
-    180,
-    130,
-    120,
+    224,
+    226,
+    148,
+    152,
+    152,
+    148,
+    128,
+    116,
     visibleActionWidth,
   ];
   const togglePolicy = (contactId: string, id: string) =>
@@ -231,8 +228,8 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
           (c.phoneNumber && String(c.phoneNumber).includes(lower));
         const matchesPolicy = c.policies?.some(
           (p) =>
-            (p.policyNumber && p.policyNumber.toLowerCase().includes(lower)) ||
-            (p.productName && p.productName.toLowerCase().includes(lower)),
+            (p.policyNumber && String(p.policyNumber).toLowerCase().includes(lower)) ||
+            (p.productName && String(p.productName).toLowerCase().includes(lower)),
         );
         return matchesContact || matchesPolicy;
       });
@@ -293,10 +290,11 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
   };
 
   return (
-    <div className="flex-1 h-full w-full overflow-hidden flex flex-col bg-white relative">
+    <div className={`flex-1 h-full w-full overflow-hidden flex flex-col bg-white relative ${embedded ? "wb-policy-embedded" : "wb-policy-page"}`}>
       {!embedded && (
         <div className={`policy-dashboard-page-header sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100 ${filteredContactsWithPolicies.length === 0 && !searchTerm.trim() && reminderCount === 0 ? "policy-dashboard-page-header-empty" : ""}`}>
           <PageHeader
+            className="wb-policies-toolbar"
             compactMobile
             mobileShowSelect={filteredContactsWithPolicies.length > 0}
             mobileShowSearch={
@@ -312,7 +310,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             allSelected={allSelected}
             onSelectAll={handleSelectAll}
             actionButton={
-              <div className="flex gap-2 flex-wrap">
+              <div className="wb-policy-actions flex gap-2 flex-wrap">
                 {scopeContactId && onClearScope && (
                   <Button
                     className=""
@@ -339,6 +337,9 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             }
             mobileActions={
               <>
+                {scopeContactId && onClearScope && (
+                  <IconButton aria-label="全部保单" onClick={onClearScope}><ArrowLeft size={20} /></IconButton>
+                )}
                 {filteredContactsWithPolicies.length > 0 && reminderCount > 0 && (
                   <IconButton
                     aria-label={`续期提醒 ${reminderCount}`}
@@ -444,7 +445,11 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             </p>
           </div>
         ) : (
-          filteredContactsWithPolicies.map((contact) => {
+          <div className={embedded ? "wb-policy-case-list" : "wb-policy-register"}>
+          {!embedded && <div className="wb-policy-legend" aria-hidden="true">
+            <span>客户</span><span>保单及近期提醒</span><span>份数</span><span>单期保费合计</span>
+          </div>}
+          {filteredContactsWithPolicies.map((contact) => {
             const { count, totalPremium } = getTotals(contact.policies || []);
             const policyIds = new Set(
               (contact.policies || []).map((p) => p.id),
@@ -457,23 +462,33 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             const policyAllSelected =
               policyIds.size > 0 && checkedPolicies.size === policyIds.size;
             const isExpanded = embedded || expandedContactIds.has(contact.id);
-            const contactReminders = new Set(
-              dueItems(
-                (contact.policies || []).map((p) => ({
-                  ...p,
-                  payments: (p as ManagedPolicy).payments || [],
-                })),
-              ).map((t) => t.policy.id),
-            ).size;
+            const name = contact.remarkName || contact.nickname || "未命名客户";
+            const policies = contact.policies || [];
+            const reminders = dueItems(policies.map((p) => ({
+              ...p, payments: (p as ManagedPolicy).payments || [],
+            })));
+            // Keep the first true reminder per policy in chronological order. A
+            // search hit must stay visible even if it is not among the first two.
+            const firstDue = new Map([...reminders].reverse().map(item => [item.policy.id, item]));
+            const needle = searchTerm.trim().toLowerCase();
+            const matches = needle ? policies.filter(p =>
+              [p.policyNumber, p.productName].some(value => String(value ?? "").toLowerCase().includes(needle))
+            ) : [];
+            const highlights = Array.from(new Set([
+              ...matches.map(p=>p.id), ...reminders.map(item=>item.policy.id), ...policies.map(p=>p.id),
+            ])).slice(0,2).map(id=>policies.find(p=>p.id===id)!);
+            const contactReminders = firstDue.size;
             const isSelected = selectedIds.has(contact.id);
             return (
               <div
                 key={contact.id}
-                className={`bg-white rounded-lg border transition-colors duration-150 overflow-hidden hover:border-gray-200 ${isSelected ? "border-gray-400" : "border-gray-100"}`}
+                className="wb-policy-record"
+                data-selected={isSelected}
+                data-expanded={isExpanded}
               >
                 {!embedded && (
                   <div
-                    className={`policy-mobile-contact-summary p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white cursor-pointer hover:bg-gray-50 ${selectionMode ? "selection-mode" : ""}`}
+                    className={`policy-mobile-contact-summary ${selectionMode ? "selection-mode" : ""}`}
                     onClick={() => {
                       if (!selectionMode) toggleExpand(contact.id);
                     }}
@@ -502,98 +517,75 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                         <MoreHorizontal size={20} />
                       </IconButton>
                     )}
-                    <div className="policy-mobile-contact-main flex items-start gap-4">
+                    <div className="policy-mobile-contact-main">
                       <Button
-                        onClick={(e) => {
-                          if (!window.matchMedia("(max-width: 767px)").matches) {
-                            e.stopPropagation();
-                            toggleSelect(contact.id, e);
-                          }
-                        }}
-                        className={`policy-mobile-contact-avatar w-12 h-12 rounded-lg border flex items-center justify-center transition-colors ${isSelected ? "bg-gray-900 border-gray-900 text-white" : "bg-gray-100 border-gray-200 text-gray-600 font-medium text-lg hover:border-gray-300"}`}
                         variant="plain"
+                        aria-label={`选择${name}`}
+                        aria-pressed={isSelected}
+                        className="wb-policy-select-avatar"
+                        onClick={(e) => toggleSelect(contact.id, e)}
                       >
-                        {isSelected ? (
-                          <CheckSquare size={20} />
-                        ) : (
-                          contact.remarkName?.[0] || "?"
-                        )}
+                        {isSelected ? <CheckSquare size={18} /> : <WorkbenchAvatar name={name} size={32} />}
                       </Button>
+                      <WorkbenchAvatar name={name} size={32} className="wb-policy-touch-avatar" />
                       <div className="policy-mobile-contact-copy min-w-0">
-                        <div className="policy-mobile-contact-title flex items-center gap-2">
-                          <Button
-                            variant="plain"
-                            className="policy-mobile-contact-name text-sm font-semibold text-gray-900"
+                        <div className="policy-mobile-contact-title">
+                          <Button variant="plain" className="policy-mobile-contact-name"
+                            onClick={(e) => {e.stopPropagation(); onOpenCustomer?.(contact);}}>
+                            {name}
+                          </Button>
+                          <span className="wb-policy-phone">{contact.phoneNumber || "无手机号"}</span>
+                          <IconButton
+                            aria-label="修改标签" title="修改标签"
                             onClick={(e) => {
                               e.stopPropagation();
-                              onOpenCustomer?.(contact);
+                              onEditContact(contacts.find((c) => c.id === contact.id) || contact);
                             }}
-                          >
-                            {contact.remarkName || contact.nickname}
-                          </Button>
-                          <Tag className="tabular-nums">
-                            {contact.phoneNumber || "无手机号"}
-                          </Tag>
+                            className="policy-mobile-edit-tags">
+                            <Edit2 size={13} />
+                          </IconButton>
                         </div>
-                        {contactReminders > 0 && (
-                          <Button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onReminders?.();
-                            }}
-                            className="policy-mobile-reminder text-xs text-amber-700 mt-2"
-                            variant="plain"
-                          >
-                            {contactReminders} 份保单待处理
-                          </Button>
-                        )}
-                        <div className="policy-mobile-tags flex flex-wrap items-center gap-2 mt-2">
-                          <CustomerTags tags={contact.tags} />
-                          <Button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onEditContact(
-                                contacts.find((c) => c.id === contact.id) ||
-                                  contact,
-                              );
-                            }}
-                            className="policy-mobile-edit-tags text-xs text-gray-500 hover:bg-gray-100 px-2 py-0.5 rounded-md transition-colors flex items-center gap-1 font-medium"
-                            variant="plain"
-                          >
-                            <Edit2 size={10} /> 修改标签
-                          </Button>
-                        </div>
+                        {!!contact.tags.length && <div className="wb-policy-tags"><CustomerTags tags={contact.tags} /></div>}
                       </div>
                     </div>
-                    <div className="policy-mobile-summary-stats flex items-center gap-6 md:justify-end border-t md:border-t-0 border-gray-100 pt-3 md:pt-0">
-                      <div className="text-right">
-                        <div className="text-xs text-gray-500 font-medium">
-                          保单数量
+                    <div className="wb-policy-highlights">
+                      {highlights.map(policy=>{
+                        const item = firstDue.get(policy.id);
+                        return <Button key={policy.id} variant="plain" className="wb-policy-product"
+                          title={policy.productName || policy.policyNumber}
+                          onClick={e=>{e.stopPropagation();onPolicyDetail?.(policy)}}>
+                          <span>{policy.productName || policy.policyNumber || "未命名保单"}</span>
+                          {item && <PaymentDate date={item.date} estimated={item.estimated} kind={item.type} showKind/>}
+                        </Button>;
+                      })}
+                      {(policies.length>highlights.length || contactReminders>0) && (
+                        <div className="wb-policy-links">
+                          {policies.length>highlights.length && <Button variant="plain" aria-expanded={isExpanded}
+                            onClick={e=>{e.stopPropagation();toggleExpand(contact.id)}}>
+                            {isExpanded ? "收起明细" : `另有 ${policies.length-highlights.length} 份`}
+                          </Button>}
+                          {contactReminders>0 && <Button variant="plain" className="policy-mobile-reminder"
+                            onClick={e=>{e.stopPropagation();onReminders?.()}}>
+                            <Bell size={12}/>{contactReminders} 份保单待处理
+                          </Button>}
                         </div>
-                        <div className="text-lg font-medium text-gray-700">
-                          {count}{" "}
-                          <span className="text-xs font-normal text-gray-500">
-                            份
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-right pr-4 border-r border-gray-100">
-                        <div className="text-xs text-gray-500 font-medium">
-                          单期保费合计
-                        </div>
-                        <div className="text-lg font-medium text-gray-900 tabular-nums">
-                          {totalPremium}
-                        </div>
-                      </div>
-                      <ChevronDown
-                        size={20}
-                        className={`text-gray-500 transition-transform ${isExpanded ? "rotate-180 text-gray-900" : ""}`}
-                      />
+                      )}
+                    </div>
+                    <div className="policy-mobile-summary-stats">
+                      <div className="wb-policy-qty"><small>保单数量</small><span>{count} 份</span></div>
+                      <div className="wb-policy-total"><small>单期保费合计</small><span>{totalPremium}</span></div>
+                      <IconButton
+                        className="wb-policy-expander"
+                        aria-expanded={isExpanded}
+                        aria-label={`${isExpanded ? "收起" : "展开"}${name}的保单`}
+                        onClick={(e) => {e.stopPropagation();toggleExpand(contact.id);}}>
+                        <ChevronDown size={17} />
+                      </IconButton>
                     </div>
                   </div>
                 )}
                 {isExpanded && (
-                  <div className="policy-mobile-expanded border-t border-gray-100 bg-gray-50 p-4 animate-in slide-in-from-top-2">
+                  <div className="policy-mobile-expanded animate-in slide-in-from-top-2">
                     {onDeletePolicies && checkedPolicies.size > 0 && (
                       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
                         <span className="mr-auto text-gray-600">
@@ -732,7 +724,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                         </article>
                       ))}
                     </div>
-                    <div className="policy-mobile-table-wrap hidden md:block max-w-full bg-white rounded-lg border border-gray-200 overflow-x-auto">
+                    <div className="policy-mobile-table-wrap hidden md:block max-w-full bg-white overflow-x-auto">
                       <table
                         className="policy-mobile-table w-full table-fixed text-left text-sm"
                         style={{
@@ -782,12 +774,12 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                               </th>
                             )}
                             <th className="px-4 py-3">险种名称</th>
+                            <th className="px-4 py-3">下次缴费 / 应缴金额</th>
                             <th className="px-4 py-3">保单号</th>
                             <th className="px-4 py-3 text-right">保费</th>
                             <th className="px-4 py-3 whitespace-nowrap">
                               缴费方式 / 期间
                             </th>
-                            <th className="px-4 py-3">下次缴费 / 应缴金额</th>
                             <th className="px-4 py-3">投保人/被保人</th>
                             <th className="px-4 py-3">生效日期</th>
                             <th className="px-4 py-3">状态</th>
@@ -868,8 +860,6 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                               payments:
                                 (policy as ManagedPolicy).payments || [],
                             };
-                            const next = nextPayment(managed);
-                            const reminders = dueItems([managed]);
                             return (
                               <tr
                                 key={policy.id}
@@ -897,6 +887,9 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                                     {policy.productName}
                                   </Button>
                                 </td>
+                                <td data-label="下次缴费" className="px-4 py-3 text-xs">
+                                  <PolicyPaymentSummary policy={managed} />
+                                </td>
                                 <td
                                   title={policy.policyNumber}
                                   data-label="保单号"
@@ -918,9 +911,6 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                                   <span className="mt-1 block whitespace-nowrap">
                                     {policy.paymentYears || "待补充"}
                                   </span>
-                                </td>
-                                <td data-label="下次缴费" className="px-4 py-3 text-xs">
-                                  <PolicyPaymentSummary policy={managed} />
                                 </td>
                                 <td data-label="投保人 / 被保人" className="px-4 py-3 text-gray-600">
                                   <span className="block break-words">
@@ -970,7 +960,8 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                 )}
               </div>
             );
-          })
+          })}
+          </div>
         )}
       </div>
 

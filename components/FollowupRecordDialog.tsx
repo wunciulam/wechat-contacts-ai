@@ -1,3 +1,4 @@
+import "../v28-intake.css";
 import {notify} from '../services/notifications';
 import React, { useRef, useState } from "react";
 import type { Contact, ProgressRecord } from "../types";
@@ -83,6 +84,7 @@ export default function FollowupRecordDialog({
     <WorkspaceDialog
       title={deletingTask?"删除待办":mode === "edit" ? "编辑跟进记录" : "删除跟进记录"}
       compact
+      className="wb-intake"
       mobileFullscreen={mode === "edit" || Boolean(deletingTask)}
       mobileBack={mode === "edit" || Boolean(deletingTask)}
       onClose={close}
@@ -90,7 +92,7 @@ export default function FollowupRecordDialog({
     >
       {mode === "delete" ? (
         <div className="space-y-3">
-          <blockquote className="rounded-md bg-gray-50 p-3 text-sm">
+          <blockquote className="intake-note intake-context">
             <time className="text-xs text-gray-500">{record.date}</time>
             <p className="mt-1 whitespace-pre-wrap">{record.content}</p>
           </blockquote>
@@ -102,7 +104,8 @@ export default function FollowupRecordDialog({
           </p>
         </div>
       ) : (
-        <fieldset disabled={busy} className="space-y-4 min-w-0">
+        <fieldset disabled={busy} className="intake-form">
+          <div className="intake-fields">
           <Field label="沟通日期">
             <Input
               type="date"
@@ -120,6 +123,7 @@ export default function FollowupRecordDialog({
               <option value="internal">内部工作</option>
             </Select>
           </Field>
+          </div>
           <Field label={record.chat ? "每日梗概" : "跟进内容"}>
             <Textarea
               rows={5}

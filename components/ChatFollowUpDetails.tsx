@@ -1,3 +1,4 @@
+import "../v28-intake.css";
 import React from 'react';
 import type { ProgressRecord } from '../types';
 import { transcriptLines } from '../services/chatTranscript';
@@ -6,7 +7,7 @@ export default function ChatFollowUpDetails({ record }: { record: ProgressRecord
   const chat = record.chat;
   if (!chat) return null;
   const evidence = new Set(chat.analysis?.evidence || []);
-  return <div className="mt-2 space-y-2 text-sm text-gray-700">
+  return <div className="intake-details mt-2 text-sm">
     {chat.analysis && <p className="break-words">
       <span className="font-medium">{chat.analysis.stage}</span>
       {chat.analysis.blocker && <span className="ml-2">{chat.analysis.blocker}</span>}

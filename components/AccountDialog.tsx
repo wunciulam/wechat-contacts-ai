@@ -3,12 +3,26 @@ import React, { useState } from "react";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import Button from "./ui/Button";
 import Field from "./ui/Field";
-import Input from "./ui/Input";
-import { changePassword } from "../services/authService";
+import PasswordInput from "./ui/PasswordInput";
+import { WorkbenchAvatar } from "./WorkbenchAvatar";
+import { changePassword, isWorkbenchAccountPreview as preview } from "../services/authService";
 import InviteFriendsDialog from "./InviteFriendsDialog";
 import { ChevronRight, LogOut, UserPlus, UserRound } from "lucide-react";
 
 export type AccountMode = "menu" | "profile" | "invite";
+
+function AccountIdentity({ userEmail }: { userEmail: string }) {
+  const account = userEmail || "已登录";
+  return (
+    <div className="account-identity">
+      <WorkbenchAvatar name={account} size={36} />
+      <div>
+        <span>{preview ? "当前账号" : "邮箱"}</span>
+        <p>{account}</p>
+      </div>
+    </div>
+  );
+}
 
 export function AccountMenu({
   userEmail,
@@ -20,9 +34,9 @@ export function AccountMenu({
   onSignOut: () => void;
 }) {
   return (
-    <>
-      <p className="truncate text-sm text-gray-500">{userEmail}</p>
-      <div className="mt-5 overflow-hidden rounded-xl border border-gray-200">
+    <div className="account-page">
+      <AccountIdentity userEmail={userEmail} />
+      <div className="account-menu-list">
         {[
           {
             label: "修改个人信息",
@@ -39,20 +53,16 @@ export function AccountMenu({
           <Button
             key={label}
             variant="plain"
-            className="flex min-h-14 w-full items-center gap-3 rounded-none border-b border-gray-100 px-4 text-left text-base text-gray-800 last:border-b-0"
+            className="account-menu-row"
             onClick={action}
           >
-            <Icon size={20} aria-hidden="true" />
-            <span className="flex-1">{label}</span>
-            <ChevronRight
-              size={18}
-              className="text-gray-400"
-              aria-hidden="true"
-            />
+            <Icon size={19} strokeWidth={1.65} aria-hidden="true" />
+            <span>{label}</span>
+            {action !== onSignOut && <ChevronRight size={16} aria-hidden="true" />}
           </Button>
         ))}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -73,6 +83,7 @@ export default function AccountDialog({
     return (
       <WorkspaceDialog
         title="我的"
+        compact
         onClose={onClose}
         mobileFullscreen
         mobileBack
@@ -100,7 +111,7 @@ function ProfileDialog({ onClose, userEmail }: { onClose: () => void; userEmail:
   const [passwordError, setPasswordError] = useState("");
 
   const handleChangePassword = async () => {
-    if (passwordBusy) return;
+    if (passwordBusy || preview) return;
     setPasswordError("");
     if (!currentPassword) {
       setPasswordError("请输入当前密码。");
@@ -151,52 +162,55 @@ function ProfileDialog({ onClose, userEmail }: { onClose: () => void; userEmail:
       mobileFullscreen
       mobileBack
     >
-      <div className="space-y-6">
-        <section aria-label="修改密码">
-          <Field label="邮箱"><Input value={userEmail} readOnly /></Field>
-          <h3 className="text-sm font-medium text-gray-900 mt-4 mb-3">修改密码</h3>
-          <form id="account-password-form"
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void handleChangePassword();
-            }}
-          >
-            <Field label="当前密码">
-              <Input
-                type="password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-              />
-            </Field>
-            <Field label="新密码">
-              <Input
-                type="password"
-                autoComplete="new-password"
-                minLength={6}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-            </Field>
-            <Field label="确认新密码">
-              <Input
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-            </Field>
-            {passwordError && (
-              <p role="alert" className="text-sm text-red-600">{passwordError}</p>
-            )}
-          </form>
-        </section>
-
-      </div>
+      <section className="account-page" aria-label="修改密码">
+        <AccountIdentity userEmail={userEmail} />
+        <div className="account-password-heading">
+          <h3>修改密码</h3>
+          {preview && <p>本地预览，密码栏只读。</p>}
+        </div>
+        <form id="account-password-form"
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleChangePassword();
+          }}
+        >
+          <Field label="当前密码">
+            <PasswordInput
+              readOnly={preview}
+              autoComplete={preview ? "off" : "current-password"}
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+            />
+          </Field>
+          <Field label="新密码">
+            <PasswordInput
+              readOnly={preview}
+              autoComplete="new-password"
+              minLength={6}
+              placeholder="至少 6 位"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+          </Field>
+          <Field label="确认新密码">
+            <PasswordInput
+              readOnly={preview}
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+          </Field>
+          {passwordError && (
+            <p role="alert" className="text-sm text-red-600">{passwordError}</p>
+          )}
+        </form>
+      </section>
       <WorkspaceDialogFooter>
-          <Button variant="secondary" onClick={requestClose} disabled={passwordBusy}>取消</Button>
-          <Button variant="primary" type="submit" form="account-password-form" disabled={passwordBusy}>{passwordBusy ? "保存中…" : "保存新密码"}</Button>
+        <Button variant="secondary" onClick={requestClose} disabled={passwordBusy}>取消</Button>
+        <Button variant="primary" type="submit" form="account-password-form" disabled={passwordBusy || preview}>
+          {passwordBusy ? "保存中…" : "保存新密码"}
+        </Button>
       </WorkspaceDialogFooter>
     </WorkspaceDialog>
   );

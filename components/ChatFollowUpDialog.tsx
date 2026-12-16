@@ -1,5 +1,6 @@
+import { FollowupHeading, IntakeCustomer, IntakeRail, IntakeSource } from "./FollowupIntake";
 import React, { useState, useEffect, useRef } from "react";
-import { ImagePlus, ArrowUp, ArrowDown, X, Pencil } from "lucide-react";
+import { ArrowUp, ArrowDown, X, Pencil } from "lucide-react";
 import type { Contact, ChatMessage } from "../types";
 import {
   groupMessages,
@@ -23,7 +24,6 @@ import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import Button, { IconButton } from "./ui/Button";
 import Input, { Textarea } from "./ui/Input";
 import Select from "./ui/Select";
-import Field from "./ui/Field";
 import ChatScreenshotViewer from "./ChatScreenshotViewer";
 import useChatMarquee from "./useChatMarquee";
 import {summarySelection} from "../services/chatSelection";
@@ -305,11 +305,11 @@ export default function ChatFollowUpDialog({
     <>
     {zoomFile&&<ChatScreenshotViewer file={zoomFile} onClose={()=>setZoomFile(null)}/>}
     <WorkspaceDialog
-      title={contact?.remarkName || contact?.nickname || "选择客户"}
-      subtitle={step === "review" ? "导入聊天" : "每日梗概"}
+      title="导入聊天"
+      headerContent={<FollowupHeading title="导入聊天" contact={initialContactId ? contact : undefined} />}
       accessibleTitle="导入聊天记录"
       size="chat"
-      className="chat-import-dialog"
+      className={"chat-import-dialog wb-intake" + (files.length ? "" : " intake-start")}
       bodyClassName="min-h-0 overflow-y-auto p-0"
       onClose={close}
       closeDisabled={busy === "save"}
@@ -317,25 +317,14 @@ export default function ChatFollowUpDialog({
     >
       <fieldset disabled={!!busy || confirmClose} className="min-w-0">
         {!initialContactId && (
-          <div className="px-5 pt-4">
-            <Field label="客户">
-              <Select
-                searchable
-                placeholder="选择客户"
-                value={contactId}
-                onValueChange={(id) => {
-                  setContactId(id);
-                  setSummaries({});
-                }}
-              >
-                {contacts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.remarkName || c.nickname}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
+          <IntakeCustomer
+            contacts={contacts}
+            value={contactId}
+            onChange={(id) => {
+              setContactId(id);
+              setSummaries({});
+            }}
+          />
         )}
         <div
           className={
@@ -343,21 +332,10 @@ export default function ChatFollowUpDialog({
             (step === "summary" ? "chat-summary-grid" : "")
           }
         >
-          <aside className="chat-sources">
+          <IntakeRail type="chat" summary={step === "summary"}>
             {step === "review" ? (
               <>
-                <div className="import-source-heading text-xs text-gray-500">
-                  <span>原始截图</span>
-                  <span className="import-source-count">{files.length} / {MAX_CHAT_IMAGES} 张</span>
-                  <Button
-                    variant={files.length ? "secondary" : "primary"}
-                    className="import-source-add-mobile"
-                    onClick={() => upload.current?.click()}
-                  >
-                    <ImagePlus size={16} />
-                    添加截图
-                  </Button>
-                </div>
+                <IntakeSource type="chat" count={files.length} onPick={() => upload.current?.click()} />
                 <input
                   ref={upload}
                   type="file"
@@ -425,20 +403,13 @@ export default function ChatFollowUpDialog({
                     {fileErrors.has(file)&&<div className="mt-2 text-xs"><p role="alert" className="text-danger-600">{fileErrors.get(file)}</p><Button variant="text" onClick={()=>void recognize(files,file)}>重试这张</Button></div>}
                   </div>
                 ))}
-                <Button
-                  className="import-source-add-desktop"
-                  onClick={() => upload.current?.click()}
-                >
-                  <ImagePlus size={16} />
-                  添加截图
-                </Button>
                 {files.length > 0 && (
                   <Button className="chat-reimport-action" onClick={() => {if(messages.length&&!window.confirm("重新识别会替换已校对内容，继续？"))return;visionCache.current.clear();void recognize(files);}}>重新识别</Button>
                 )}
               </>
             ) : (
               <>
-                <h3 className="text-sm font-semibold">所选原话</h3>
+                <h3 className="intake-reference-title text-sm font-semibold">所选原话</h3>
                 {groupMessages(allMerged).map(([d, rows]) => (
                   <section key={d} className="space-y-3">
                     <h4 className="text-xs text-gray-500">{d}</h4>
@@ -457,8 +428,8 @@ export default function ChatFollowUpDialog({
                 ))}
               </>
             )}
-          </aside>
-          <section className="chat-review" ref={reviewRef} data-marquee-active={Boolean(marquee.rect)} {...marquee.handlers}>
+          </IntakeRail>
+          <section className="chat-review" hidden={!files.length} ref={reviewRef} data-marquee-active={Boolean(marquee.rect)} {...marquee.handlers}>
           {marquee.rect&&<div className="chat-selection-box" aria-hidden="true" style={{left:marquee.rect.left,top:marquee.rect.top,width:marquee.rect.right-marquee.rect.left,height:marquee.rect.bottom-marquee.rect.top}}/>}
             {step === "review" ? (
               <>
@@ -483,7 +454,7 @@ export default function ChatFollowUpDialog({
                 </div>
                 {!messages.length && (
                   <div className="chat-empty">
-                    添加或粘贴聊天截图
+                    {busy === "ocr" ? "正在识别聊天内容…" : "未识别到消息，请检查截图或重新识别。"}
                   </div>
                 )}
                 {grouped.map(([d, rows]) => {
@@ -598,7 +569,7 @@ export default function ChatFollowUpDialog({
             </p>
           )}
           {confirmClose ? (
-            <div className="flex items-center justify-end gap-2">
+            <div className="intake-confirm">
               <p className="mr-auto text-sm">要放弃这次导入吗？</p>
               <Button onClick={() => setConfirmClose(false)}>继续编辑</Button>
               <Button
@@ -612,8 +583,8 @@ export default function ChatFollowUpDialog({
               </Button>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs text-gray-500">
+            <div className="intake-actions">
+              <div className="text-xs text-gray-500" hidden={!files.length}>
                 已选 {picked.length} 条
                 {days.filter(([d]) => d).length > 0
                   ? "，覆盖 " + days.filter(([d]) => d).length + " 天"

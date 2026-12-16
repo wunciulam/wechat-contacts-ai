@@ -215,6 +215,12 @@ async (page) => {
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await viewer.getByRole("button", { name: "适应宽度", exact: true }).click();
+  const zoomControls = await viewer.getByRole("group", { name: "截图缩放" }).evaluate(el => ({
+    rows: new Set(Array.from(el.querySelectorAll("button"), b => b.offsetTop)).size,
+    overflow: el.scrollWidth - el.clientWidth,
+  }));
+  if (zoomControls.rows !== 1 || zoomControls.overflow > 1)
+    throw Error("mobile zoom controls should fit on one line");
   await page.screenshot({
     timeout: 30000,
     path: "output/ui-regression/chat-image-zoom-mobile.png",

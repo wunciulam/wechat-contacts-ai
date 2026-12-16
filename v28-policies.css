@@ -1,0 +1,280 @@
+/* Inherit the workbench palette. Keep controls in the component layer, and
+   keep the embedded contact view independent from the management page. */
+@layer theme, base, components, utilities;
+@layer components {
+  .wb-policy-page, .wb-renewals, .wb-policy-detail, .wb-policy-fields {
+    color:var(--work-ink); font-variant-numeric:tabular-nums;
+  }
+  .wb-policy-page svg, .wb-renewals svg, .wb-policy-detail svg {stroke-width:1.65; flex:none}
+  .wb-policy-page .policy-dashboard-page-header {border-color:var(--work-line)}
+  .wb-policy-page .page-header-search {order:-1}
+  .wb-policy-page .policy-mobile-contact-name {color:var(--work-ink);font-size:14px;font-weight:550;text-align:left;overflow-wrap:anywhere}
+  .wb-policy-page .policy-mobile-contact-title {display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .wb-policy-phone {font-size:12px;color:var(--work-muted);overflow-wrap:anywhere}
+  .wb-policy-page .policy-mobile-contact-main {display:flex;gap:10px;align-items:flex-start;min-width:0}
+  .wb-policy-page .policy-mobile-contact-summary {display:grid;align-items:center;cursor:pointer;min-width:0}
+  .wb-policy-page .policy-mobile-contact-summary:hover {background:#fafbfd}
+  .wb-policy-page .wb-policy-record[data-selected=true]>.policy-mobile-contact-summary {background:var(--work-tint)}
+  .wb-policy-tags>div {margin:4px 0 0!important;gap:4px}
+  .wb-policy-tags>div>* {max-width:100%;min-width:0}
+  .wb-policy-highlights {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:2px}
+  .wb-policy-page .wb-policy-product {display:flex;justify-content:space-between;align-items:center;min-width:0;gap:8px;line-height:20px;font-size:13px;text-align:left;padding:2px 0}
+  .wb-policy-product>span {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .wb-policy-product .wb-policy-when {color:var(--work-muted);font-size:12px;gap:6px;flex:none}
+  .wb-policy-product:hover>span, .wb-policy-page .policy-mobile-contact-name:hover {text-decoration:underline;text-underline-offset:3px}
+  .wb-policy-page .wb-policy-links {display:flex;align-items:center;gap:12px;color:var(--work-muted);font-size:12px}
+  .wb-policy-links button {display:inline-flex;align-items:center;gap:5px;min-height:24px}
+  .wb-policy-links button:hover {color:var(--work-ink)}
+  .wb-policy-total,.wb-policy-qty {min-width:0;text-align:right;color:var(--work-ink);font-size:13px;line-height:20px;overflow-wrap:anywhere}
+  .wb-policy-total {font-weight:500}
+  .wb-policy-expander[aria-expanded=true] svg {transform:rotate(180deg)}
+  .wb-policy-page .wb-policy-expander {color:var(--work-muted)}
+  .wb-policy-record .policy-mobile-expanded {border-block-start:1px solid var(--work-line)}
+  .wb-policy-record .policy-mobile-expanded>div:first-child:has(>.btn) {padding:12px 16px;margin:0}
+  .wb-policy-record .policy-mobile-table th {font-weight:500;color:var(--work-muted);background:var(--work-tint);border-block-end:1px solid var(--work-line);border-right:0!important}
+  .wb-policy-record .policy-mobile-row td {overflow-wrap:anywhere}
+  .wb-policy-record .policy-mobile-row .wb-policy-when {font-size:12px}
+  .wb-policy-record .policy-mobile-row :is(.wb-policy-next, .wb-policy-next>div) {font-size:13px}
+  .wb-policy-record .policy-mobile-row>.policy-mobile-actions {border-color:var(--work-line)}
+  .wb-policy-record .policy-mobile-table-wrap {scrollbar-width:thin}
+  .wb-policy-case-list {min-width:0;border-radius:var(--work-radius)}
+  .wb-policy-case-list .policy-mobile-expanded {border:1px solid var(--work-line);border-radius:var(--work-radius);overflow:hidden}
+  .wb-policy-page .wb-policy-select-avatar {flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%}
+  .wb-policy-page .wb-policy-select-avatar[aria-pressed=true] {background:var(--work-ink);color:white}
+  .wb-policy-page .wb-policy-select-avatar:hover {outline:1px solid #cbd6e5;outline-offset:2px}
+  .wb-policy-page .policy-mobile-edit-tags {width:24px;height:24px;min-height:24px;min-width:24px;padding:0;color:var(--work-muted)}
+  .wb-policy-page :is(button,input):focus-visible, .wb-renewals :is(button,input):focus-visible {outline:2px solid #90a4ba;outline-offset:1px}
+  @media(min-width:768px) {
+    .wb-policy-page .wb-policies-toolbar, .wb-renewals .renewal-desktop-header {
+      display:flex;align-items:center;min-height:64px;gap:8px 16px;padding:10px var(--work-gutter)!important;
+    }
+    .wb-policy-page .wb-policies-toolbar h2,.wb-renewals .renewal-desktop-header h2 {font-size:16px;font-weight:550}
+    .wb-policy-page .wb-policies-toolbar .page-header-title {gap:10px}
+    .wb-policy-page .wb-policies-toolbar .page-header-title>button {padding:0;display:flex;align-items:center;height:32px;color:var(--work-muted)}
+    .wb-policy-page .wb-policies-toolbar .page-header-title>button svg {width:16px;height:16px}
+    .wb-policy-page .wb-policies-toolbar .page-header-tools {gap:12px}
+    .wb-policies-toolbar .wb-policy-actions .btn,.wb-renewals .renewal-desktop-header .btn,
+    .wb-policies-toolbar .ui-input-shell,.wb-renewals .wb-renewal-tools .ui-input-shell {
+      height:34px;min-height:34px;border-radius:var(--work-control-radius);font-size:13px;gap:6px;
+    }
+    .wb-policies-toolbar .wb-policy-actions .btn-secondary,.wb-renewals .renewal-desktop-header .btn {border-color:var(--work-line);color:var(--work-action)}
+    .wb-policy-page .policy-dashboard-list {padding:24px var(--work-gutter) 88px!important}
+    .wb-policy-register {
+      --policy-tracks:minmax(0,1fr) minmax(0,1.33fr) 52px minmax(100px,.46fr) 28px;
+      background:white; border:1px solid var(--work-line);border-radius:var(--work-radius);box-shadow:var(--work-shadow);overflow:hidden;
+    }
+    .wb-policy-legend,.wb-policy-page .policy-mobile-contact-summary {display:grid;grid-template-columns:var(--policy-tracks);gap:16px;align-items:center;padding:16px var(--work-pad)}
+    .wb-policy-legend {background:var(--work-tint);color:var(--work-muted);font-size:12px;line-height:18px;padding-block:12px}
+    .wb-policy-legend span:nth-child(n+3) {text-align:right}
+    .wb-policy-register .wb-policy-record {border-top:1px solid var(--work-line)}
+    .wb-policy-page .policy-mobile-summary-stats {display:contents}
+    .wb-policy-page .policy-mobile-summary-stats small,.wb-policy-page .wb-policy-touch-avatar {display:none}
+    .wb-policy-page .wb-policy-expander {width:28px;height:28px;min-width:28px;min-height:28px}
+    .wb-policy-page .policy-mobile-contact-main {align-items:flex-start}
+    .wb-policy-page .wb-policy-select-avatar {margin-top:0}
+    .wb-policy-page .policy-mobile-contact-title {min-height:32px}
+    .wb-policy-page .wb-policy-highlights {align-self:center}
+    .wb-policy-page .wb-policy-total {font-size:14px}
+  }
+  @media(min-width:768px) and (max-width:1130px) {
+    .wb-policy-register {--policy-tracks:minmax(0,1fr) minmax(0,1.2fr) 40px minmax(80px,.55fr) 24px}
+    .wb-policy-register .wb-policy-legend,.wb-policy-page .policy-mobile-contact-summary {gap:10px;padding-inline:14px}
+    .wb-policy-page .wb-policy-product {display:grid;gap:3px;grid-template-columns:minmax(0,1fr)}
+    .wb-policy-page .policy-mobile-contact-title {gap:4px 8px}
+  }
+  @media(max-width:767px) {
+    .wb-policy-page .wb-policy-legend,.wb-policy-page .wb-policy-select-avatar {display:none}
+    .wb-policy-page .wb-policy-record {border:1px solid var(--work-line);border-radius:var(--work-radius);background:white;overflow:hidden;box-shadow:var(--work-shadow)}
+    .wb-policy-register .wb-policy-record+.wb-policy-record {margin-top:12px}
+    .wb-policy-page .policy-mobile-contact-summary {grid-template-columns:minmax(0,1fr);padding:12px 16px 4px!important;gap:8px!important}
+    .wb-policy-page .policy-mobile-contact-main {align-items:flex-start;padding-right:32px}
+    .wb-policy-page .policy-mobile-contact-title {gap:0 8px!important;margin:0}
+    .wb-policy-page .wb-policy-touch-avatar {margin-top:6px}
+    .wb-policy-register .wb-policy-tags>div {margin-top:0!important}
+    .wb-policy-page .wb-policy-highlights {border-top:1px solid var(--work-line);padding-top:4px;gap:4px}
+    .wb-policy-page .wb-policy-product {display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-height:44px!important;font-size:14px}
+    .wb-policy-page .wb-policy-product>span {white-space:normal;overflow-wrap:anywhere}
+    .wb-policy-page .wb-policy-product .wb-policy-when {justify-content:start}
+    .wb-policy-page .wb-policy-links {justify-content:space-between}
+    .wb-policy-page .policy-mobile-summary-stats {display:grid;grid-template-columns:1fr minmax(0,2fr) 44px;align-items:center;border-top:1px solid var(--work-line);padding:8px 0!important}
+    .wb-policy-page .policy-mobile-summary-stats small {display:block;font-size:12px;color:var(--work-muted);line-height:18px}
+    .wb-policy-page .policy-mobile-summary-stats .wb-policy-qty {text-align:left}
+    .wb-policy-page .policy-mobile-summary-stats .wb-policy-total {font-size:14px}
+    .wb-policy-register .policy-mobile-expanded {background:var(--work-tint)}
+    .wb-policy-case-list .policy-mobile-expanded {padding:0!important;border:none}
+    .wb-policy-register .policy-mobile-card-fields {padding:14px;gap:12px}
+    .wb-policy-register .policy-mobile-card-actions {padding:8px 12px;border-top:1px solid var(--work-line)}
+    .wb-policy-register .policy-mobile-card {border-color:var(--work-line)}
+  }
+}
+
+/* Payment queue: separate payment amount from period count and label estimates. */
+@layer components {
+  .wb-renewals .wb-renewal-heading {border-bottom:1px solid var(--work-line)}
+  .wb-renewal-tools, .wb-renewal-filters {display:flex;align-items:center;gap:24px}
+  .wb-renewal-tools {justify-content:space-between;flex-wrap:wrap;gap:12px}
+  .wb-renewals .wb-renewal-filter {display:flex;align-items:center;justify-content:center;position:relative;color:var(--work-muted);font-size:14px;min-height:36px;background:none}
+  .wb-renewals .wb-renewal-filter[aria-pressed=true] {color:var(--work-ink);font-weight:550}
+  .wb-renewals .wb-renewal-filter[aria-pressed=true]::after {content:"";position:absolute;inset:auto 0 -1px;height:2px;border-radius:2px;background:var(--work-ink)}
+  .wb-renewals .wb-renewal-filter:hover {color:var(--work-ink)}
+  .wb-renewal-table,.wb-renewal-records,.wb-renewal-entry {
+    border:1px solid var(--work-line);border-radius:var(--work-radius);box-shadow:var(--work-shadow);background:white;
+  }
+  .wb-renewal-records {overflow:hidden}
+  .wb-renewal-entry-title {display:flex;align-items:flex-start;gap:10px;text-align:left;max-width:100%}
+  .wb-renewal-entry-title>span:not(.wb-avatar) {display:block;min-width:0;overflow-wrap:anywhere}
+  .wb-renewal-entry-title>span>span {display:block;margin-top:2px;font-size:13px;color:var(--work-action)}
+  .wb-renewal-entry-title:hover strong {text-decoration:underline;text-underline-offset:3px}
+  .wb-renewals strong,.wb-policy-confirm strong {font-weight:550}
+  .wb-renewals small,.wb-policy-confirm span,.wb-policy-digest-row small {color:var(--work-muted);font-size:12px;line-height:18px}
+  .wb-renewal-entry-title strong+small,.wb-policy-digest-row small {margin-left:8px}
+  .wb-renewals .wb-renewal-table th,.wb-renewals .wb-renewal-table td {padding:14px 12px;font-weight:400}
+  .wb-renewals .wb-renewal-table th {font-size:12px;color:var(--work-muted);font-weight:500;background:var(--work-tint);padding-block:12px;white-space:nowrap}
+  .wb-renewals .wb-renewal-table :is(th,td):first-child {padding-left:var(--work-pad)}
+  .wb-renewals .wb-renewal-table :is(th,td):last-child {padding-right:var(--work-pad)}
+  .wb-renewals .wb-renewal-table :is(th,td):nth-child(n+3) {text-align:right!important;white-space:nowrap}
+  .wb-renewal-table td:nth-child(3)>small {display:block}
+  .wb-renewal-table :is(th,td):nth-child(2) {width:24%}
+  .wb-renewal-table :is(th,td):nth-child(4) {width:10%}
+  .wb-renewal-table :is(th,td):nth-child(5) {width:22%}
+  .wb-renewal-table .wb-policy-when {font-size:13px}
+  .wb-renewal-table tr:last-child {border-bottom:none!important}
+  .wb-renewal-table tr:hover,.wb-renewal-policy:hover {background:#fafbfd}
+  .wb-renewal-policy+.wb-renewal-policy,.wb-renewal-history+.wb-renewal-history {border-top:1px solid var(--work-line)}
+  .wb-renewals .wb-renewal-policy {
+    width:100%;padding:16px var(--work-pad);display:grid;align-items:center;gap:16px;
+    grid-template-columns:minmax(90px,1.2fr) minmax(64px,.9fr) minmax(0,2.1fr) minmax(0,1.9fr) minmax(100px,1fr) 66px;
+    text-align:left;line-height:20px;font-size:13px;overflow-wrap:anywhere;
+  }
+  .wb-renewal-policy>div {min-width:0}
+  .wb-renewal-holder {display:flex;align-items:center;gap:10px}
+  .wb-renewal-policy>div>span:not(.wb-avatar),.wb-renewal-holder>div>span,.wb-renewal-product small {
+    display:block;font-size:12px;line-height:18px;color:var(--work-muted);margin:0 0 3px;
+  }
+  .wb-renewal-policy .wb-renewal-product small {margin:3px 0 0}
+  .wb-renewal-policy .wb-policy-when {font-size:13px}
+  .wb-renewal-price,.wb-renewal-periods {text-align:right;font-size:14px}
+  .wb-renewal-history {padding:16px var(--work-pad);overflow-wrap:anywhere}
+  .wb-renewal-empty {text-align:center;padding:48px 20px;color:var(--work-muted)}
+  .wb-policy-digest-row {display:flex;align-items:center;gap:12px;border-top:1px solid var(--work-line);padding-block:12px;margin-top:8px}
+  .wb-policy-digest-row>p {margin-left:auto;text-align:right;font-size:13px}
+  .wb-policy-confirm {display:grid;gap:6px;overflow-wrap:anywhere}
+  .wb-policy-dialog [data-dialog-body]>label {font-size:13px;color:var(--work-action)}
+  @media(min-width:768px) {
+    .wb-renewals .renewal-page-content {padding:20px var(--work-gutter) 32px!important}
+    .wb-renewals .wb-renewal-tools .ui-input-shell {width:305px;max-width:100%}
+    .wb-renewals .wb-renewal-table table {table-layout:auto}
+    .wb-renewals .wb-renewal-table {scrollbar-width:thin}
+  }
+  @media(min-width:768px) and (max-width:1150px) {
+    .wb-renewals .wb-renewal-policy {grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr);align-items:start}
+    .wb-renewals .wb-renewal-price,.wb-renewals .wb-renewal-periods {text-align:left}
+  }
+  @media(max-width:767px) {
+    .wb-renewals .renewal-page-content {padding:0 16px calc(96px + env(safe-area-inset-bottom))!important}
+    .wb-renewals .wb-renewal-tools {display:grid;grid-template-columns:minmax(0,1fr)}
+    .wb-renewal-entry {padding:16px}
+    .wb-renewal-entry .wb-renewal-entry-title {margin-bottom:12px}
+    .wb-renewal-entry .wb-renewal-entry-title>span>span {font-size:14px}
+    .wb-renewal-entry dl {padding:12px 0;border-block:1px solid var(--work-line)}
+    .wb-renewals .wb-renewal-policy {padding:16px;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-radius:0;align-items:start}
+    .wb-renewal-policy .wb-renewal-product,.wb-renewal-policy .wb-renewal-date {grid-column:1/-1}
+    .wb-renewal-price,.wb-renewal-periods {text-align:left}
+    .wb-policy-digest-row {flex-wrap:wrap}
+  }
+}
+
+/* Stable section rhythm for read-only policy, policy editor and both importers. */
+@layer components {
+  .wb-policy-detail {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;font-size:14px}
+  .wb-policy-heading,.wb-policy-heading-title,.wb-policy-heading-actions,.wb-policy-heading p {
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;overflow-wrap:anywhere;
+  }
+  .wb-policy-heading {justify-content:space-between;gap:12px}
+  .wb-policy-heading>div:first-child {flex:1 1 240px}
+  .wb-policy-heading-actions:empty {display:none}
+  .wb-policy-heading-title h3 {font-size:16px;line-height:24px;font-weight:550}
+  .wb-policy-heading p {color:var(--work-muted);font-size:12px;line-height:18px;margin-top:4px;gap:4px 12px}
+  .wb-policy-payment-strip {display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;background:var(--work-tint);border-radius:var(--work-radius);padding:14px var(--work-pad)}
+  .wb-policy-payment-strip h4,.wb-policy-facts dt {font-size:12px;color:var(--work-muted);line-height:18px}
+  .wb-policy-payment-strip .wb-policy-next {display:flex;align-items:center;flex:1;gap:8px 16px;min-width:0;flex-wrap:wrap}
+  .wb-policy-payment-strip .wb-policy-next>div {margin:0!important}
+  .wb-policy-payment-strip .wb-policy-next>div:last-child {margin-left:auto!important;font-weight:500}
+  .wb-policy-payment-strip .wb-policy-next>div:last-child>span:last-child {white-space:normal;overflow-wrap:anywhere}
+  .wb-policy-facts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 20px;margin:0}
+  .wb-policy-facts+.wb-policy-facts,.wb-policy-history {border-top:1px solid var(--work-line);padding-top:16px}
+  .wb-policy-facts>div {min-width:0}
+  .wb-policy-facts dd {display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;overflow-wrap:anywhere;min-height:24px;margin-top:4px}
+  .wb-policy-facts dd[data-empty=true] {font-size:13px;color:var(--work-muted)}
+  .wb-policy-history>summary {font-size:14px;font-weight:550;line-height:24px}
+  .wb-policy-history .policy-payment-table-wrap {border:1px solid var(--work-line);border-radius:var(--work-radius)}
+  .wb-policy-history .policy-payment-table th {background:var(--work-tint);font-weight:500}
+  .wb-policy-history .policy-payment-table tbody tr:last-child {border-bottom:none}
+  .wb-policy-fields fieldset {min-width:0}
+  .wb-policy-fields legend {display:block;width:100%;font-size:14px;font-weight:550;line-height:22px;color:var(--work-ink)}
+  .wb-policy-fields fieldset+fieldset legend {border-top:1px solid var(--work-line);padding-top:18px}
+  .wb-policy-fields label {color:var(--work-muted)}
+  .wb-policy-fields input[readonly]:not(.ui-input-content) {background:var(--work-tint)}
+  .wb-policy-import-totals {gap:12px}
+  .wb-policy-import-totals>div {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:14px 12px;border:1px solid var(--work-line);border-radius:var(--work-radius)}
+  .wb-policy-import-totals>div>dd {margin:0!important;line-height:22px;font-size:17px}
+  .wb-policy-import-name {display:flex;gap:8px;align-items:center;font-weight:550;overflow-wrap:anywhere}
+  .wb-capture-intro {display:flex;align-items:flex-start;gap:12px;background:var(--work-tint);padding:16px;border-radius:var(--work-radius)}
+  :is(.fwd-capture-dialog,.mingya-capture-dialog) .wb-capture-steps>li {padding:14px;border-color:var(--work-line);border-radius:var(--work-radius)}
+  .wb-capture-steps>li>:first-child {background:var(--work-tint)}
+  :is(.fwd-dialog,.mingya-dialog) table th {background:var(--work-tint);color:var(--work-muted)}
+  :is(.fwd-dialog,.mingya-dialog) table td {overflow-wrap:anywhere}
+  :is(.fwd-dialog,.mingya-dialog) table thead {z-index:1}
+  :is(.fwd-dialog,.mingya-dialog) details>summary {font-weight:500;line-height:22px}
+  :is(.fwd-dialog,.mingya-dialog) details>div {border-color:var(--work-line)}
+  :is(.fwd-dialog,.mingya-dialog) details>div.rounded-lg {border-radius:var(--work-radius)}
+  @media(min-width:768px){
+    .wb-renewals .wb-renewal-table :is(th,td):first-child {padding-left:var(--work-pad)!important}
+    .wb-renewals .wb-renewal-table :is(th,td):last-child {padding-right:var(--work-pad)!important}
+    .wb-policy-page .wb-policy-highlights .wb-policy-when {display:grid;grid-template-columns:76px 48px 80px;justify-items:start;gap:6px;font-size:12px!important}
+    .wb-policy-page .wb-policy-highlights .wb-policy-when> :last-child {justify-self:end}
+  }
+  @media(max-width:767px) {
+    .wb-policy-detail {gap:16px}
+    .wb-policy-facts {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+    .wb-policy-payment-strip {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:12px 14px}
+    .wb-policy-payment-strip .wb-policy-next {display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+    .wb-policy-payment-strip .wb-policy-next>div:last-child {margin-left:0!important}
+    .wb-policy-history>summary {min-height:44px}
+    .wb-policy-history .policy-payment-mobile-card {border-color:var(--work-line);border-radius:var(--work-radius)}
+    .wb-capture-steps>li {min-width:0}
+    .wb-mingya-preview {max-height:none!important}
+    .wb-mingya-preview table,.wb-mingya-preview tbody {display:block}
+    .wb-mingya-preview thead {display:none}
+    .wb-mingya-preview .table-row {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:14px;border-bottom:1px solid var(--work-line)}
+    .wb-mingya-preview .table-row td {display:block!important;min-width:0!important;padding:0!important;white-space:normal!important;overflow-wrap:anywhere}
+    .wb-mingya-preview .table-row td small {white-space:normal!important}
+    .wb-mingya-preview .table-row td::before {content:attr(data-label);display:block;font-size:12px;color:var(--work-muted);margin-bottom:2px}
+  }
+}
+
+/* Place the selector after the heading so the title shares the register edge.
+   On small tablets the identity and amounts share the first track; products
+   get a separate continuous track rather than squeezing prices into fragments. */
+@layer components {
+  @media (min-width:768px) {
+    .wb-policy-page .wb-policies-toolbar .page-header-title>button {order:1}
+    .wb-policy-page .wb-policies-toolbar .page-header-search>div {width:clamp(195px,20vw,268px)!important}
+    .wb-policy-page .wb-policy-highlights .wb-policy-when> :nth-child(2) {justify-self:center}
+  }
+  @media (min-width:768px) and (max-width:979px) {
+    .wb-policy-page .wb-policies-toolbar .page-header-tools {width:100%;justify-content:space-between}
+    .wb-policy-page .wb-policies-toolbar .page-header-search {min-width:180px;flex:1}
+    .wb-policy-page .wb-policies-toolbar .page-header-search>div {width:100%!important}
+    .wb-policy-register {--policy-tracks:minmax(0,1fr) 48px minmax(108px,.5fr) 28px}
+    .wb-policy-register .wb-policy-legend>span:nth-child(2) {display:none}
+    .wb-policy-page .wb-policy-highlights {grid-column:1/-1;grid-row:2;padding-inline-start:42px}
+    .wb-policy-page .wb-policy-product {display:flex;gap:8px}
+    .wb-policy-page .wb-policy-product .wb-policy-when {display:flex;gap:6px}
+    .wb-renewals .wb-renewal-mobile {display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px}
+    .wb-renewals .wb-renewal-table {display:none!important}
+    .wb-renewals .wb-renewal-entry {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px;align-items:center;margin:0!important;padding:16px}
+    .wb-renewals .wb-renewal-entry>.wb-policy-when {justify-content:flex-end}
+    .wb-renewal-entry dl {margin:0!important}
+  }
+}

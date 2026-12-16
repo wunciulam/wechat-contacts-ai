@@ -1869,7 +1869,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   };
 
   return (
-    <div className="flex flex-col md:flex-row h-screen w-full bg-white overflow-hidden font-sans">
+    <div className="buddy-app flex flex-col md:flex-row h-screen w-full bg-white overflow-hidden font-sans">
       <GlobalNotifications/>
       {categoryDeleteIds&&<CategoryDeleteDialog categories={categories.filter(c=>categoryDeleteIds.includes(c.id))} count={contacts.filter(c=>categoryIds(c).some(id=>categoryDeleteIds.includes(id))).length} onClose={()=>setCategoryDeleteIds(null)} onDelete={()=>deleteCategories(categoryDeleteIds)}/>}
       <Sidebar
@@ -1912,9 +1912,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       />
 
       <MobileHeaderActionsContext.Provider value={mobileHeaderActionsTarget}>
-      <div className="flex-1 h-full overflow-hidden relative flex flex-col">
+      <div className="buddy-content flex-1 min-w-0 h-full overflow-hidden relative flex flex-col">
         {/* Mobile Header */}
-        {currentView !== "followups" && <div className="mobile-app-header md:hidden h-14 bg-white border-b border-gray-100 flex items-center px-4 shrink-0 z-20">
+        {(mobileAccountOpen || currentView !== "followups") && <div className="mobile-app-header md:hidden h-14 bg-white border-b border-gray-100 flex items-center px-4 shrink-0 z-20">
           {!mobileAccountOpen && (
             <IconButton
               onClick={() => setIsMobileSidebarOpen(true)}
@@ -1928,10 +1928,15 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             {mobileAccountOpen
               ? "我的"
               : currentView === "contacts"
-              ? `客户管理 (${contacts.length})`
-              : currentView === "followups"
-                ? `跟进记录 (${contacts.filter((c) => (c.progressHistory && c.progressHistory.length > 0) || c.progress).length})`
-                : `保单管理 (${contacts.filter((c) => c.policies && c.policies.length > 0).length})`}
+              ? "全部联系人"
+              : "保单管理"}
+            {!mobileAccountOpen && (
+              <span className="buddy-mobile-page-count" aria-label="客户数">
+                {currentView === "contacts"
+                  ? contacts.length
+                  : contacts.filter((c) => c.policies?.some((p) => !excludedPolicyImport(p.status))).length}
+              </span>
+            )}
           </span>
           <div
             ref={setMobileHeaderActionsTarget}

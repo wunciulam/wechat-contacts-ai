@@ -1,10 +1,12 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App';
 import './index.css';
 import './v27-workbench.css';
 import './v27-detail.css';
 import './v27-board.css';
+import './v28-shell.css';
+import './v28-accounts.css';
+import App from './App';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

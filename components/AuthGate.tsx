@@ -8,6 +8,7 @@ import { authErrorText } from "../services/authErrorText";
 import {
   claimWithInviteCode,
   finishPasswordReset,
+  isWorkbenchAccountPreview as preview,
   sendPasswordReset,
   signIn,
   signOut,
@@ -70,7 +71,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
   const [resetSent, setResetSent] = useState(false);
 
   useEffect(() => {
-    if (!pendingCode || pendingCode === "invalid" || mode === "recovery") return;
+    if (preview || !pendingCode || pendingCode === "invalid" || mode === "recovery") return;
     let active = true;
     setCodeStatus("checking");
     validateInviteCode(pendingCode)
@@ -80,6 +81,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
   }, [pendingCode, inviteAttempt, mode]);
 
   const inspectCode = async (value: string) => {
+    if (preview) return "invalid" as const;
     const normalized = normalizeInviteCode(value);
     setCodeTouched(true);
     if (!normalized) {
@@ -109,7 +111,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
           : "";
 
   const run = async (action: () => Promise<void>) => {
-    if (busy) return;
+    if (busy || preview) return;
     setError("");
     setNotice("");
     setBusy(true);
@@ -174,16 +176,17 @@ const AuthGate: React.FC<AuthGateProps> = ({
 
   const panelIntro = (
     <div className="buddy-auth-intro" aria-hidden="true">
-      <p className="buddy-auth-eyebrow">你的保险跟进助手</p>
+      <p className="account-wordmark">
+        <img src="/images/buddy-mark.svg" alt="" width={30} height={30} />
+        保宝
+      </p>
       <h2 className="buddy-auth-headline">
         把每次沟通，
         <br />
         变成下一步行动。
       </h2>
       <p className="buddy-auth-lede">
-        整理聊天记录、掌握客户进展，
-        <br />
-        让跟进更清晰，也更从容。
+        整理聊天记录，掌握客户进展和续费日期。
       </p>
       <div className="buddy-auth-illustration-slot">
         <img
@@ -198,20 +201,34 @@ const AuthGate: React.FC<AuthGateProps> = ({
   const heading = mode === "auth" ? (
     <div className="buddy-auth-heading">
       <h2 className="buddy-auth-greeting">{tab === "login" ? "欢迎回来" : "创建账号"}</h2>
-      <p className="buddy-auth-lead">
-        {tab === "login" ? "登录保宝，继续今天的跟进。" : "填写邮箱、密码和邀请码。"}
-      </p>
+      {preview && <p className="buddy-auth-lead">本地预览，不接收账号和密码。</p>}
     </div>
   ) : mode === "recovery" ? (
     <div className="buddy-auth-heading">
       <h2 className="buddy-auth-greeting">设置新密码</h2>
     </div>
-  ) : null;
+  ) : (
+    <div className="buddy-auth-heading">
+      <h2 className="buddy-auth-greeting">激活账号</h2>
+    </div>
+  );
+
+  const selectTab = (next: "login" | "register") => {
+    setTab(next);
+    setError("");
+    setNotice("");
+  };
+  const returnToPreview = (
+    <Button variant="primary" className="w-full" onClick={() => window.location.reload()}>
+      返回本地预览
+    </Button>
+  );
 
   const inviteCodeField = (
     <>
       <Field label="邀请码">
         <Input
+          readOnly={preview}
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
@@ -253,8 +270,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
   );
 
   return (
-    <main className="buddy-auth">
-      <section className="buddy-auth-panel" aria-label="账号登录与注册">
+    <main className="buddy-auth account-access">
+      <section className="buddy-auth-panel" aria-label={mode === "recovery" ? "设置新密码" : mode === "invite" ? "激活账号" : "账号登录与注册"}>
         {panelIntro}
         <div className="buddy-auth-form">
           {narrow && (
@@ -280,6 +297,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
             <Field label="新密码">
               <PasswordInput
                 autoComplete="new-password"
+                placeholder="至少 6 位"
                 minLength={6}
                 value={recoveryPassword}
                 onChange={(e) => setRecoveryPassword(e.target.value)}
@@ -304,28 +322,38 @@ const AuthGate: React.FC<AuthGateProps> = ({
           </form>
         ) : mode === "auth" ? (
           <div className="buddy-auth-account">
-            <div className="buddy-auth-tabs" role="tablist" aria-label="登录或注册">
+            <div
+              className="buddy-auth-tabs"
+              role="tablist"
+              aria-label="登录或注册"
+              onKeyDown={(event) => {
+                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                event.preventDefault();
+                const next = event.key === "Home" ? "login" : event.key === "End" ? "register"
+                  : tab === "login" ? "register" : "login";
+                selectTab(next);
+                document.getElementById("auth-" + next)?.focus();
+              }}
+            >
               <Button
                 variant="plain"
                 role="tab"
+                id="auth-login"
+                aria-controls="auth-form"
+                tabIndex={tab === "login" ? 0 : -1}
                 aria-selected={tab === "login"}
-                onClick={() => {
-                  setTab("login");
-                  setError("");
-                  setNotice("");
-                }}
+                onClick={() => selectTab("login")}
               >
                 登录
               </Button>
               <Button
                 variant="plain"
                 role="tab"
+                id="auth-register"
+                aria-controls="auth-form"
+                tabIndex={tab === "register" ? 0 : -1}
                 aria-selected={tab === "register"}
-                onClick={() => {
-                  setTab("register");
-                  setError("");
-                  setNotice("");
-                }}
+                onClick={() => selectTab("register")}
               >
                 注册
               </Button>
@@ -335,6 +363,10 @@ const AuthGate: React.FC<AuthGateProps> = ({
 
             {tab === "login" ? (
               <form
+                key={tab}
+                role="tabpanel"
+                id="auth-form"
+                aria-labelledby="auth-login"
                 className="buddy-auth-fields"
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -343,8 +375,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
               >
                 <Field label="邮箱">
                   <Input
+                    readOnly={preview}
                     type="email"
-                    autoComplete="email"
+                    autoComplete={preview ? "off" : "email"}
                     required
                     value={loginEmail}
                     onChange={(e) => {
@@ -356,7 +389,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 </Field>
                 <Field label="密码">
                   <PasswordInput
-                    autoComplete="current-password"
+                    readOnly={preview}
+                    autoComplete={preview ? "off" : "current-password"}
                     required
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
@@ -368,25 +402,29 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     重置邮件已发送，请到邮箱查收。
                   </p>
                 )}
-                <Button
+                {preview ? returnToPreview : <Button
                   variant="primary"
                   type="submit"
                   className="w-full"
                   disabled={busy}
                 >
                   {busy ? "登录中…" : "登录"}
-                </Button>
+                </Button>}
                 <Button
                   variant="text"
                   className="buddy-auth-text-action"
                   onClick={() => void handleReset()}
-                  disabled={busy || !loginEmail}
+                  disabled={preview || busy || !loginEmail}
                 >
                   忘记密码？发送重置邮件
                 </Button>
               </form>
             ) : (
               <form
+                key={tab}
+                role="tabpanel"
+                id="auth-form"
+                aria-labelledby="auth-register"
                 className="buddy-auth-fields"
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -395,8 +433,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
               >
                 <Field label="邮箱">
                   <Input
+                    readOnly={preview}
                     type="email"
-                    autoComplete="email"
+                    autoComplete={preview ? "off" : "email"}
                     required
                     value={registerEmail}
                     onChange={(e) => setRegisterEmail(e.target.value)}
@@ -405,6 +444,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 </Field>
                 <Field label="密码">
                   <PasswordInput
+                    readOnly={preview}
+                    placeholder="至少 6 位"
                     autoComplete="new-password"
                     required
                     minLength={6}
@@ -414,14 +455,14 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 </Field>
                 {inviteCodeField}
                 {error && <p role="alert" className="buddy-auth-error">{error}</p>}
-                <Button
+                {preview ? returnToPreview : <Button
                   variant="primary"
                   type="submit"
                   className="w-full"
                   disabled={busy}
                 >
                   {busy ? "注册中…" : "注册"}
-                </Button>
+                </Button>}
               </form>
             )}
           </div>

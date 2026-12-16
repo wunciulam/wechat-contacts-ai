@@ -1,4 +1,5 @@
 import {notify} from '../services/notifications';
+import { WorkbenchAvatar } from './WorkbenchAvatar';
 import TokenInput from './ui/TokenInput';
 import useProfileAutosave from './useProfileAutosave';
 import ChatFollowUpDetails from "./ChatFollowUpDetails";
@@ -751,6 +752,52 @@ const ImportModal: React.FC<ImportModalProps> = ({
   };
 
   if (!isOpen) return null;
+  const descriptionField = (
+    <Field className="" label={<>详细描述</>}>
+                  <Textarea
+                    id="contact-description"
+                    rows={profileOnly?5:3}
+                    className={profileOnly?"min-h-[120px] resize-y":"resize-y"}
+                    placeholder="输入相关业务描述…"
+                    value={formData.remarkInfo}
+                    onChange={(e) =>
+                      setFormData({ ...formData, remarkInfo: e.target.value })
+                    }
+                  />
+                </Field>
+  );
+  const intentField = (
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-gray-700">
+                    意向产品
+                  </label>
+                  <div className="ui-token-field flex flex-wrap gap-2 p-3 min-h-[50px] border border-gray-200 rounded-lg">
+                    {(formData.intentProducts || []).map((product, idx) => (
+                      <SystemTag key={idx} tone={customerTagTone(product)} onRemove={()=>setFormData({...formData,intentProducts:formData.intentProducts.filter((_,i)=>i!==idx)})}>{product}</SystemTag>
+                    ))}
+                    <Input
+                      type="text"
+                      appearance="embedded"
+                      aria-label="意向产品"
+                      placeholder="添加意向产品…"
+                      className="flex-1 min-w-[120px]"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && e.currentTarget.value.trim()) {
+                          const newProducts = [
+                            ...(formData.intentProducts || []),
+                            e.currentTarget.value.trim(),
+                          ];
+                          setFormData({
+                            ...formData,
+                            intentProducts: newProducts,
+                          });
+                          e.currentTarget.value = "";
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+  );
   const Shell=embedded?InlineProfileShell:WorkspaceDialog;
   return (
     <Shell
@@ -758,27 +805,28 @@ const ImportModal: React.FC<ImportModalProps> = ({
       size={!initialData && (activeTab === "policies" || activeTab === "fwd") ? "import" : "contact"}
       onClose={requestClose}
       closeDisabled={profileBusy || historyBusy}
-      bodyClassName="min-h-0 flex flex-1 flex-col overflow-hidden"
+      className="wb-contact-editor"
+      bodyClassName="min-h-0 flex flex-1 flex-col overflow-hidden p-0"
     >
       {!initialData && (
-        <div className="mobile-import-tabs px-5 pt-4 pb-0 flex shrink-0 gap-2 overflow-x-auto">
+        <div className="wb-import-nav" role="group" aria-label="添加方式">
           <Button
             onClick={() => setActiveTab("policies")}
-            className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors whitespace-nowrap ${activeTab === "policies" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"}`}
+            aria-pressed={activeTab === "policies"}
             variant="plain"
           >
             明亚采集
           </Button>
           <Button
             onClick={() => setActiveTab("fwd")}
-            className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors whitespace-nowrap ${activeTab === "fwd" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"}`}
+            aria-pressed={activeTab === "fwd"}
             variant="plain"
           >
             FWD 采集
           </Button>
           <Button
             onClick={() => setActiveTab("manual")}
-            className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors ${activeTab === "manual" ? "border-gray-200 bg-gray-100 text-gray-900" : "border-transparent text-gray-500 hover:bg-gray-50"} cursor-pointer`}
+            aria-pressed={activeTab === "manual"}
             variant="plain"
           >
             手动录入
@@ -802,8 +850,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
           )}
 
           {activeTab === "policies" && onMingyaImport && (
-            <section className="space-y-4">
-              <p className="max-w-xl text-sm leading-relaxed text-gray-600">打开明亚并登录，进入保单页后自动读取当前账号的保单资料，完成后回到保宝预览。</p>
+            <section className="wb-capture-step">
+              <p>登录明亚并进入保单页，助手会读取当前账号的保单。采集完成后，回到保宝预览。</p>
               <Button
                 type="button"
                 className=""
@@ -816,13 +864,13 @@ const ImportModal: React.FC<ImportModalProps> = ({
             </section>
           )}
           {activeTab === "fwd" && onFwdImport && (
-            <section className="space-y-4">
-              <p className="max-w-xl text-sm leading-relaxed text-gray-600">打开 FWD 并登录，进入正式保单查询页后自动读取当前账号的投保人保单，完成后回到这里预览。</p>
+            <section className="wb-capture-step">
+              <p>登录 FWD 并进入正式保单查询页，助手会读取当前账号的投保人保单。采集完成后，回到保宝预览。</p>
               <Button type="button" className="" onClick={onFwdImport} variant="primary"><Upload size={16} />打开 FWD 并采集</Button>
             </section>
           )}
           {activeTab === "manual" && (
-            <div className={profileOnly?"grid grid-cols-1 gap-6":"grid grid-cols-1 lg:grid-cols-2 gap-6"}>
+            <div className={profileOnly?"grid grid-cols-1 gap-6":"wb-contact-columns"}>
               {/* 左侧：基础信息 */}
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
@@ -967,21 +1015,41 @@ const ImportModal: React.FC<ImportModalProps> = ({
                 </div>
 
                 <Field label="客户分类"><TokenInput label="客户分类" items={categoryIds(formData).map(id=>{const c=categories.find(c=>c.id===id);return {id,label:c?.name||id,tone:categoryTagTone(c?.color)};})} options={categories.map(c=>({id:c.id,label:c.name,tone:categoryTagTone(c.color)}))} onRemove={id=>setFormData(v=>{const ids=categoryIds(v).filter(x=>x!==id);return {...v,categoryIds:ids,categoryId:ids[0]||''};})} onAdd={name=>{const pending=(async()=>{const existing=categories.find(c=>c.name.trim()===name);const c=existing||await onCreateCategory?.(name);if(!c)throw Error('请先在管理分类中创建分类。');setFormData(v=>{const ids=[...new Set([...categoryIds(v),c.id])];return {...v,categoryIds:ids,categoryId:ids[0]||''};});})();categoryPending.current=pending;return pending.finally(()=>{categoryPending.current=null;});}}/></Field>
-                <Field className="" label={<>详细描述</>}>
-                  <Textarea
-                    id="contact-description"
-                    rows={5}
-                    className="min-h-[120px] resize-y"
-                    placeholder="输入相关业务描述…"
-                    value={formData.remarkInfo}
-                    onChange={(e) =>
-                      setFormData({ ...formData, remarkInfo: e.target.value })
-                    }
-                  />
-                </Field>
-
-                {!profileOnly && (
-                  <>
+                {profileOnly && descriptionField}
+                {profileOnly && intentField}
+              </div>
+              {!profileOnly && <div className="wb-contact-business">
+                {/* 跟进状态 */}
+                <div className="wb-contact-status">
+                  <span>跟进状态</span>
+                  <div role="group" aria-label="跟进状态">
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        setFormData({
+                          ...formData,
+                          followUpStatus: "following",
+                        })
+                      }
+                      aria-pressed={formData.followUpStatus === "following"}
+                      variant="plain"
+                    >
+                      跟进中
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        setFormData({ ...formData, followUpStatus: "idle" })
+                      }
+                      aria-pressed={!formData.followUpStatus || formData.followUpStatus === "idle"}
+                      variant="plain"
+                    >
+                      暂未跟进
+                    </Button>
+                  </div>
+                </div>
+                {descriptionField}
+                {intentField}
                     {/* 成交产品 - 保单表格 */}
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1011,7 +1079,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                       </div>
 
                       {showPolicyAdd && (
-                        <div className="p-4 bg-gray-50 rounded-lg space-y-3 border border-gray-200">
+                        <div className="wb-contact-subform">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                             <Field className="" label={<>产品名称*</>}>
                               <Input
@@ -1166,7 +1234,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
 
                       {/* 保单列表 */}
                       {displayedPolicies().length > 0 ? (
-                        <div className="max-w-full border border-gray-200 rounded-lg overflow-x-auto">
+                        <div className="wb-contact-policy-rows">
                           <table
                             data-contact-policy-table
                             className="w-full table-fixed text-sm"
@@ -1217,7 +1285,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                                 >
                                   {editingPolicyId === policy.id ? (
                                     <>
-                                      <td className="px-3 py-2">
+                                      <td data-label="产品名称" className="px-3 py-2">
                                         <Input
                                           className="input-sm w-full"
                                           value={policyForm.productName}
@@ -1229,7 +1297,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                                           }
                                         />
                                       </td>
-                                      <td className="px-3 py-2">
+                                      <td data-label="公司" className="px-3 py-2">
                                         <Input
                                           className="input-sm w-full"
                                           value={policyForm.company}
@@ -1241,7 +1309,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                                           }
                                         />
                                       </td>
-                                      <td className="px-3 py-2">
+                                      <td data-label="保费" className="px-3 py-2">
                                         <Input
                                           className="input-sm w-20"
                                           value={policyForm.premium}
@@ -1253,7 +1321,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                                           }
                                         />
                                       </td>
-                                      <td className="px-3 py-2">
+                                      <td data-label="状态" className="px-3 py-2">
                                         <Select
                                           className="w-24 input-sm"
                                           value={policyForm.status}
@@ -1272,7 +1340,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                                           <option value="已退保">已退保</option>
                                         </Select>
                                       </td>
-                                      <td className="px-3 py-2">
+                                      <td data-label="生效日期" className="px-3 py-2">
                                         <Input
                                           type="date"
                                           className="input-sm w-28"
@@ -1285,7 +1353,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                                           }
                                         />
                                       </td>
-                                      <td className="sticky right-0 z-10 border-l border-gray-200 bg-white px-3 py-2 text-right whitespace-nowrap">
+                                      <td data-label="操作" className="sticky right-0 z-10 border-l border-gray-200 bg-white px-3 py-2 text-right whitespace-nowrap">
                                         <Button
                                           onClick={handleSaveEditPolicy}
                                           className="text-primary-600 hover:bg-primary-50 px-2 py-1 rounded text-xs"
@@ -1306,34 +1374,36 @@ const ImportModal: React.FC<ImportModalProps> = ({
                                     </>
                                   ) : (
                                     <>
-                                      <td className="px-3 py-2 font-medium text-gray-800">
+                                      <td data-label="产品名称" className="px-3 py-2 font-medium text-gray-800">
                                         <Button
                                           type="button"
                                           className="text-left hover:underline"
                                           onClick={() =>
-                                            onPolicyDetail?.(policy)
+                                            onPolicyDetail && initialData
+                                              ? onPolicyDetail(policy)
+                                              : handleEditPolicy(policy.id)
                                           }
                                           variant="plain"
                                         >
                                           {policy.productName}
                                         </Button>
                                       </td>
-                                      <td className="px-3 py-2 text-gray-600">
+                                      <td data-label="公司" className="px-3 py-2 text-gray-600">
                                         {policy.company || "-"}
                                       </td>
-                                      <td className="px-3 py-2 text-gray-600">
+                                      <td data-label="保费" className="px-3 py-2 text-gray-600">
                                         {formatMoney(
                                           policy.premium,
                                           policy.mingya?.currency,
                                         )}
                                       </td>
-                                      <td className="px-3 py-2">
+                                      <td data-label="状态" className="px-3 py-2">
                                         <PolicyStatus status={policy.status} />
                                       </td>
-                                      <td className="px-3 py-2 text-gray-500">
+                                      <td data-label="生效日期" className="px-3 py-2 text-gray-500">
                                         {policy.effectiveDate || "-"}
                                       </td>
-                                      <td className="sticky right-0 z-10 border-l border-gray-200 bg-white px-3 py-2 text-right whitespace-nowrap">
+                                      <td data-label="操作" className="sticky right-0 z-10 border-l border-gray-200 bg-white px-3 py-2 text-right whitespace-nowrap">
                                         <Button
                                           type="button"
                                           aria-label={
@@ -1375,94 +1445,15 @@ const ImportModal: React.FC<ImportModalProps> = ({
                           </table>
                         </div>
                       ) : (
-                        <div className="text-center py-6 text-gray-400 text-xs border border-dashed border-gray-200 rounded-lg">
+                        <div className="wb-contact-empty">
                           暂无成交保单
                         </div>
                       )}
                     </div>
-                  </>
-                )}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-gray-700">
-                    意向产品
-                  </label>
-                  <div className="ui-token-field flex flex-wrap gap-2 p-3 min-h-[50px] border border-gray-200 rounded-lg">
-                    {(formData.intentProducts || []).map((product, idx) => (
-                      <SystemTag key={idx} tone={customerTagTone(product)} onRemove={()=>setFormData({...formData,intentProducts:formData.intentProducts.filter((_,i)=>i!==idx)})}>{product}</SystemTag>
-                    ))}
-                    <Input
-                      type="text"
-                      appearance="embedded"
-                      aria-label="意向产品"
-                      placeholder="添加意向产品…"
-                      className="flex-1 min-w-[120px]"
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && e.currentTarget.value.trim()) {
-                          const newProducts = [
-                            ...(formData.intentProducts || []),
-                            e.currentTarget.value.trim(),
-                          ];
-                          setFormData({
-                            ...formData,
-                            intentProducts: newProducts,
-                          });
-                          e.currentTarget.value = "";
-                        }
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 右侧：跟进状态和历史 */}
-              {!profileOnly&&<div className="space-y-3 border-t lg:border-t-0 lg:border-l border-gray-100 lg:pl-6 pt-4 lg:pt-0">
-                {/* 跟进状态 */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                    <Clock size={16} strokeWidth={2} /> 跟进状态
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      type="button"
-                      onClick={() =>
-                        setFormData({
-                          ...formData,
-                          followUpStatus: "following",
-                        })
-                      }
-                      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                        formData.followUpStatus === "following"
-                          ? "bg-gray-900 text-white"
-                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                      }`}
-                      variant="plain"
-                    >
-                      跟进中
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() =>
-                        setFormData({ ...formData, followUpStatus: "idle" })
-                      }
-                      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                        !formData.followUpStatus ||
-                        formData.followUpStatus === "idle"
-                          ? "bg-gray-900 text-white"
-                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                      }`}
-                      variant="plain"
-                    >
-                      暂未跟进
-                    </Button>
-                  </div>
-                </div>
-
-                {!profileOnly && (
-                  <>
                     {/* 跟进历史 */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                        <Clock size={16} strokeWidth={2} /> 跟进历史
+                    <div className="wb-contact-history">
+                      <div className="text-xs font-medium text-gray-700">
+                        跟进历史
                       </div>
                       <div className="flex flex-wrap justify-end gap-2">
                         {initialData && onImportAudio && (
@@ -1492,8 +1483,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
                         <Button
                           disabled={historyBusy || profileBusy}
                           onClick={() => setShowHistoryAdd(!showHistoryAdd)}
-                          className="text-xs font-medium text-primary-600 hover:bg-primary-50 px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
-                          variant="plain"
+                          size="sm"
+                          variant="ghost"
                         >
                           <Plus size={14} /> 新增记录
                         </Button>
@@ -1506,7 +1497,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                       </p>
                     )}
                     {showHistoryAdd && (
-                      <div className="p-4 bg-gray-50 rounded-lg space-y-3 animate-fade-in">
+                      <div className="wb-contact-subform">
                         <Input
                           type="date"
                           className=""
@@ -1544,8 +1535,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                                 content: "",
                               });
                             }}
-                            className="px-4 py-2 text-sm text-gray-500 hover:text-gray-700 transition-colors"
-                            variant="plain"
+                            variant="secondary"
                           >
                             取消
                           </Button>
@@ -1669,8 +1659,6 @@ const ImportModal: React.FC<ImportModalProps> = ({
                           </div>
                         ))}
                     </div>
-                  </>
-                )}
               </div>}
             </div>
           )}
@@ -1706,9 +1694,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     key={i}
                     className="p-4 bg-gray-50 rounded-lg flex gap-3 items-center border border-gray-100"
                   >
-                    <div className="w-10 h-10 bg-primary-50 rounded-lg flex items-center justify-center font-medium text-primary-700 text-lg">
-                      {c.remarkName?.[0]}
-                    </div>
+                    <WorkbenchAvatar name={c.remarkName || c.nickname || '未命名客户'} />
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-gray-900 truncate">
                         {c.remarkName}

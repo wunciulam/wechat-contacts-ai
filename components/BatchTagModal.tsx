@@ -4,7 +4,7 @@ import Field from './ui/Field';
 import Input from './ui/Input';
 
 import React, { useState } from 'react';
-import { X, Tag, Plus, Check, Trash2, CheckCircle2, Circle } from 'lucide-react';
+import { Check, Trash2, CheckCircle2, Circle } from 'lucide-react';
 
 interface BatchTagModalProps {
   isOpen: boolean;
@@ -26,16 +26,23 @@ const BatchTagModal: React.FC<BatchTagModalProps> = ({
   const [tagInput, setTagInput] = useState('');
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
 
+  // Canceled additions must not carry into a subsequent remove operation.
+  React.useEffect(() => {
+    if (isOpen) {
+      setTagInput('');
+      setSelectedTags(new Set());
+    }
+  }, [isOpen,mode]);
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const tagsToProcess = Array.from(selectedTags);
-    if (tagInput.trim()) {
+    if (mode==='add' && tagInput.trim() && !selectedTags.has(tagInput.trim())) {
       tagsToProcess.push(tagInput.trim());
     }
 
-    if (tagsToProcess.length > 0) {
+    if (tagsToProcess.length > 0 && selectedCount > 0) {
       onConfirm(tagsToProcess);
       setTagInput('');
       setSelectedTags(new Set());
@@ -53,14 +60,11 @@ const BatchTagModal: React.FC<BatchTagModalProps> = ({
     setSelectedTags(newSet);
   };
 
-  return <WorkspaceDialog title={mode==='add'?'批量添加标签':'批量移除标签'} compact onClose={onClose}>
+  return <WorkspaceDialog title={mode==='add'?'批量添加标签':'批量移除标签'} compact onClose={onClose} className="wb-contact-tags" subtitle={`已选 ${selectedCount} 位联系人`}>
         <form id="batch-tag-form" onSubmit={handleSubmit} className="space-y-4">
-          <p className="text-xs text-gray-500 mb-4 bg-gray-50 p-3 rounded-xl border border-gray-100">
-            已选中 <span className="font-bold text-gray-700">{selectedCount}</span> 位联系人
-          </p>
 
           {mode === 'add' && (
-            <Field className="mb-4" label={<>输入新标签 (可选)</>}>
+            <Field className="mb-4" label="新标签（可选）">
 
               <Input
                 type="text"
@@ -73,13 +77,13 @@ const BatchTagModal: React.FC<BatchTagModalProps> = ({
           )}
 
           <div>
-             <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-3">选择现有标签</label>
+             <p className="text-xs font-medium text-gray-500 mb-2">选择现有标签</p>
              {existingTags.length === 0 ? (
-                 <div className="text-center py-4 bg-gray-50 rounded-xl border border-dashed border-gray-200">
-                   <p className="text-xs text-gray-400 italic">暂无其他可用标签</p>
+                 <div className="wb-contact-empty">
+                   <p className="text-xs text-gray-500">暂无可选标签</p>
                  </div>
              ) : (
-                 <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-1">
+                 <div className="wb-tag-picker">
                      {existingTags.map(tag => {
                        const isSelected = selectedTags.has(tag);
                        return (
@@ -87,16 +91,11 @@ const BatchTagModal: React.FC<BatchTagModalProps> = ({
                              key={tag}
                              type="button"
                              onClick={() => toggleTag(tag)}
-                             className={`px-3 py-1.5 text-xs font-medium rounded-lg border flex items-center gap-1.5 transition-colors duration-150 ${
-                                 isSelected
-                                  ? mode === 'add'
-                                    ? 'bg-primary-50 border-primary-400 text-primary-700'
-                                    : 'bg-rose-50 border-rose-400 text-rose-700'
-                                  : 'bg-white border-gray-200 text-gray-600 hover:border-primary-300 hover:text-primary-600'
-                             }`} variant="plain"
+                             aria-pressed={isSelected}
+                             variant="plain"
                          >
-                             {isSelected ? <CheckCircle2 size={12} /> : <Circle size={12} className="text-gray-300" />}
-                             {tag}
+                             {isSelected ? <CheckCircle2 size={15} /> : <Circle size={15} />}
+                             <span>{tag}</span>
                          </Button>
                        );
                      })}
@@ -115,12 +114,8 @@ const BatchTagModal: React.FC<BatchTagModalProps> = ({
            </Button>
            <Button
              type="submit" form="batch-tag-form"
-             disabled={mode === 'add' ? (!tagInput && selectedTags.size === 0) : selectedTags.size === 0}
-             className={`   font-medium rounded-md transition-colors flex items-center gap-1.5 ${
-                 mode === 'add'
-                  ? ''
-                  : 'bg-gray-900 hover:bg-gray-800 text-white'
-             } disabled:opacity-50 disabled:cursor-not-allowed`} variant="primary"
+             disabled={!selectedCount || (!selectedTags.size && (mode === 'remove' || !tagInput.trim()))}
+             variant="primary"
            >
              {mode === 'add' ? <Check size={12} /> : <Trash2 size={12} />}
              {mode === 'add' ? '确认添加' : '确认移除'}

@@ -1,3 +1,5 @@
+import { LockKeyhole } from "lucide-react";
+import "../v28-intake.css";
 import { resolveSpaceId } from "../services/appSpace";
 import { notify } from "../services/notifications";
 import React, { useEffect, useRef, useState } from "react";
@@ -200,14 +202,16 @@ export default function AiSettingsDialog({
   return (
     <WorkspaceDialog
       title="AI 设置"
+      className="wb-intake intake-settings"
       compact
       mobileFullscreen
       mobileBack
       onClose={close}
       closeDisabled={Boolean(busy)}
     >
-      <div className="space-y-5">
-        <Field label="AI 提供商">
+      <div className="intake-form">
+        <Field label="AI 提供商" className="intake-provider">
+          <span className="intake-provider-status" data-ready={Boolean(local.key || remote?.configured)} role="status">{status}</span>
           <Select
             value={provider}
             disabled={Boolean(busy)}
@@ -222,9 +226,6 @@ export default function AiSettingsDialog({
             ))}
           </Select>
         </Field>
-        <div className="-mt-2 flex justify-end">
-          <span className="text-xs text-gray-500">{status}</span>
-        </div>
         <Field label="API Key">
           <Input
             type="password"
@@ -245,6 +246,7 @@ export default function AiSettingsDialog({
             }}
           />
         </Field>
+        <div className="intake-fields">
         {provider === "minimax" && (
           <Field label="接口地区">
             <Select
@@ -278,7 +280,9 @@ export default function AiSettingsDialog({
             ))}
           </Select>
         </Field>
-        <p className="text-xs text-gray-500">
+        </div>
+        <p className="intake-note">
+          <LockKeyhole size={16} aria-hidden="true" />
           密钥保存在当前浏览器，仅在该设备发起 AI 请求时临时交给服务端；服务端不保存。
         </p>
         {error && (

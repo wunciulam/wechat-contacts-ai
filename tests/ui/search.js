@@ -1,5 +1,10 @@
 async (page) => {
   await page.setViewportSize({ width: 1304, height: 880 });
+  const initial = page.locator("dialog:modal").first();
+  if (await initial.isVisible()) {
+    await page.keyboard.press("Escape");
+    await initial.waitFor({state:"hidden"});
+  }
   const inputs = page.locator(".ui-input-shell:visible");
   if (!(await inputs.count())) throw Error("missing shared search");
   const metrics = await inputs.evaluateAll((nodes) =>

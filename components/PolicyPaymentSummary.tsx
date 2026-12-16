@@ -27,16 +27,16 @@ export function paymentStatus(policy: ManagedPolicy) {
   return '下次缴费待确认';
 }
 
-export function PaymentDate({ date, estimated, kind = 'payment' }: { date: string; estimated?: boolean; kind?: 'payment' | 'renewal' }) {
+export function PaymentDate({ date, estimated, kind = 'payment', showKind = false }: { date: string; estimated?: boolean; kind?: 'payment' | 'renewal'; showKind?: boolean }) {
   const days = Math.round((Date.parse(date + 'T00:00:00+08:00') - Date.parse(today() + 'T00:00:00+08:00')) / 86400000);
   const label = days < 0
     ? (kind === 'renewal' ? `已到期 ${-days} 天` : `逾期 ${-days} 天`)
     : days === 0
       ? (kind === 'renewal' ? '今天到期' : '今天缴费')
       : `剩余 ${days} 天`;
-  return <div className="flex flex-wrap items-center gap-2 text-sm">
+  return <div className="wb-policy-when flex flex-wrap items-center gap-2 text-sm">
     <span className="whitespace-nowrap tabular-nums">{date}</span>
-    {estimated && <span className="text-xs text-gray-500">预计</span>}
+    {(estimated || showKind) && <span className="text-xs text-gray-500">{estimated?"预计":""}{showKind?(kind==="renewal"?"到期":"缴费"):""}</span>}
     {Number.isFinite(days) && <StatusBadge tone={days <= 7 ? 'danger' : 'neutral'}>{label}</StatusBadge>}
   </div>;
 }
@@ -44,7 +44,7 @@ export function PaymentDate({ date, estimated, kind = 'payment' }: { date: strin
 export default function PolicyPaymentSummary({ policy, amount = true }: { policy: ManagedPolicy; amount?: boolean }) {
   const next = nextPayment(policy);
   if (!next) return <span className="text-sm text-gray-500">{paymentStatus(policy)}</span>;
-  return <div className="space-y-2">
+  return <div className="wb-policy-next space-y-2">
     <PaymentDate date={next.date} estimated={next.estimated} />
     {next.amountReference&&<span className="text-xs text-gray-500">应缴金额尚未生成</span>}
     {amount && <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums"><span className="shrink-0 whitespace-nowrap text-xs text-gray-500">{next.amountReference?'下期参考金额':'本期应缴'}</span><span className="whitespace-nowrap">{formatMoney(next.amount, policyCurrency(policy))}</span></div>}

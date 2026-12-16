@@ -207,6 +207,10 @@ function command(args) {
   await run("contact card record fold", "card-text-fold.js");
   await run("fixture reset", "setup.js");
   await run("profile wheel scrolling and long-text collapse", "profile-scroll.js");
+  await run("fixture reset", "setup.js");
+  await run("site style: shell, mobile account and downloads", "site-style-coverage.js");
+  await run("fixture reset", "setup.js");
+  await run("policy style, payment semantics and mobile layout", "policy-v28.js");
   await run("component acceptance", "acceptance.js");
   fs.writeFileSync(
     path.join(out, "results.json"),

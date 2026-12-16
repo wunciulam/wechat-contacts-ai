@@ -2,8 +2,9 @@ import {notify} from '../services/notifications';
 import Button from './ui/Button';
 import PolicyFieldsForm, {policyFields} from './PolicyFieldsForm';
 import MingyaPolicyDetailModal from './MingyaPolicyDetailModal';
-import { createPortal } from 'react-dom';
-import { DialogFooterContext } from './WorkspaceDialog';
+import { WorkspaceDialogFooter } from './WorkspaceDialog';
+import { WorkbenchAvatar } from './WorkbenchAvatar';
+import PolicyStatus from './PolicyStatus';
 import PolicyPaymentSummary, { formatMoney, policyCurrency } from './PolicyPaymentSummary';
 import { Edit2, Save } from 'lucide-react';
 import type { Contact } from "../types";
@@ -24,14 +25,18 @@ export default function PolicyDetail({
   onMark: (date: string) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
-  const footer = React.useContext(DialogFooterContext);
   const [sourceOpen,setSourceOpen]=useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(policy),
     [saved, setSaved] = useState(false);
   React.useEffect(() => setDraft(policy), [policy]);
   React.useEffect(() => { onDirtyChange?.(editing && JSON.stringify(draft) !== JSON.stringify(policy)); }, [draft, policy, editing, onDirtyChange]);
-  const fields = policyFields;
+  const labels = new Map(policyFields.map(([key, label])=>[key, label]));
+  const groups = [
+    ["applicant","insured","applicationNumber","effectiveDate"],
+    ["premium","paymentFrequency","paymentYears","paymentEndDate","insuranceLevy","paymentBank","paymentAccount"],
+    ["insuranceType","coverage","coveragePeriod","expiryDate"],
+  ] as const;
   const sortedPayments = [...policy.payments].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
@@ -42,28 +47,47 @@ export default function PolicyDetail({
   const nextStatus = nextDays < 0 ? `已逾期 ${-nextDays} 天` : next?.estimated ? '预计待缴' : '待缴费';
   const paymentEnd = policy.paymentEndDate || paymentTermEnd(policy);
   return (
-    <>
-
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="text-sm font-semibold">{policy.productName || '保单信息'}</h3><p className="mt-1 text-xs text-gray-500">{policy.policyNumber}</p></div>
-        {!editing && <Button className="" onClick={() => setEditing(true)} variant="secondary"><Edit2 size={16}/>编辑资料</Button>}
+    <div className="wb-policy-detail">
+      <div className="wb-policy-heading">
+        <div className="min-w-0">
+          <div className="wb-policy-heading-title">
+            <h3>{policy.productName || '保单信息'}</h3>
+            {!editing && <PolicyStatus status={policy.status}/>}
+          </div>
+          <p>
+            <span>{policy.company || '保险公司待补充'}</span>
+            <span>{policy.policyNumber || '保单号待补充'}</span>
+          </p>
+        </div>
+        <div className="wb-policy-heading-actions">
+          {policy.mingya && <Button onClick={() => setSourceOpen(true)} variant="secondary">明亚采集详情</Button>}
+          {!editing && <Button onClick={() => setEditing(true)} variant="secondary"><Edit2 size={15}/>编辑资料</Button>}
+        </div>
       </div>
-      {policy.mingya && <Button className="mb-4" onClick={() => setSourceOpen(true)} variant="secondary">明亚采集详情</Button>}
       <MingyaPolicyDetailModal policy={sourceOpen ? policy : null} onClose={() => setSourceOpen(false)} />
-      <section className="mb-5 rounded-lg border border-gray-200 bg-gray-50 p-4">
-        <h4 className="mb-2 text-xs font-medium text-gray-500">下一次缴费</h4>
+      <section className="wb-policy-payment-strip">
+        <h4>下一次缴费</h4>
         <PolicyPaymentSummary policy={policy}/>
       </section>
-      {!editing && <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-        {fields.filter(([key]) => !['productName','policyNumber'].includes(key)).map(([key,label]) => <div key={key}>
-          <dt className="text-xs text-gray-500">{label}</dt>
-          <dd className="mt-1 break-words text-sm">{['premium','insuranceLevy','coverage'].includes(key) ? formatMoney(policy[key], policyCurrency(policy)) : key==='paymentEndDate' ? (paymentEnd || '待补充') : String(policy[key] ?? '') || '待补充'}</dd>
-        </div>)}
-      </dl>}
+      {!editing && groups.map(group=><dl className="wb-policy-facts" key={group[0]}>
+        {group.map(key=>{
+          const raw=key==='paymentEndDate'?paymentEnd:policy[key];
+          const value=['premium','insuranceLevy','coverage'].includes(key)
+            ? formatMoney(raw, policyCurrency(policy))
+            : String(raw ?? '') || '待补充';
+          return <div key={key}>
+            <dt>{labels.get(key)}</dt>
+            <dd data-empty={value==='待补充'}>
+              {(key==='applicant'||key==='insured') && raw && <WorkbenchAvatar name={value} size={24}/>}
+              {value}
+            </dd>
+          </div>
+        })}
+      </dl>)}
       {editing && <>
       <PolicyFieldsForm value={{...draft, paymentEndDate: draft.paymentEndDate || paymentTermEnd(draft)}} onChange={p=>{setSaved(false);setDraft(p);}} contacts={contacts} identityReadonly disabled={busy}/>
-      {footer && createPortal(<div className="flex justify-end gap-3 border-t border-gray-100 bg-white px-5 py-4 items-center">
-        <span className="text-xs text-gray-500">{saved ? "已保存" : ""}</span>
+      <WorkspaceDialogFooter className="wb-policy-save">
+        {saved && <span className="text-xs text-gray-500">已保存</span>}
         <Button className="" disabled={busy} onClick={() => { setDraft(policy); setEditing(false); onDirtyChange?.(false); }} variant="secondary">取消</Button>
         <Button
           disabled={busy}
@@ -74,10 +98,10 @@ export default function PolicyDetail({
         >
           <Save size={16}/> {busy ? "正在保存…" : "保存保单信息"}
         </Button>
-      </div>, footer)}
+      </WorkspaceDialogFooter>
       </>}
 
-      <details className="mt-6 border-t border-gray-100 pt-4" open>
+      <details className="wb-policy-history" open>
         <summary className="font-medium cursor-pointer">
           缴费历史（{policy.payments.length}期{showNext?`，另有 1 期待缴`:''}）
         </summary>
@@ -194,6 +218,6 @@ export default function PolicyDetail({
           )}
         </div>
       </details>
-    </>
+    </div>
   );
 }

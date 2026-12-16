@@ -61,8 +61,11 @@ const Sidebar: React.FC<SidebarProps> = ({
   const [isDesktop,setIsDesktop]=useState(()=>window.matchMedia('(min-width: 768px)').matches);
   useEffect(()=>{const media=window.matchMedia('(min-width: 768px)');const update=()=>setIsDesktop(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
   const compact=isCollapsed&&isDesktop;
-  const workbench = currentView === 'followups' && isDesktop;
-  const [tagsOpen, setTagsOpen] = useState(false);
+  const workbench = isDesktop;
+  const [workbenchTagsOpen, setWorkbenchTagsOpen] = useState(false);
+  const [directoryTagsOpen, setDirectoryTagsOpen] = useState(true);
+  const tagsOpen = currentView === 'followups' ? workbenchTagsOpen : directoryTagsOpen;
+  const setTagsOpen = currentView === 'followups' ? setWorkbenchTagsOpen : setDirectoryTagsOpen;
   const isViewActive = (view: typeof currentView) => currentView === view;
 
   const content=<div className="group/sidebar side-surface relative flex h-full flex-col bg-white">
@@ -142,7 +145,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               <div className="flex items-center justify-between px-3 mb-2">
                 <div className="flex items-center gap-2">
                   <Checkbox aria-label="全选标签" checked={tags.length>0&&selectedTags.size===tags.length} indeterminate={selectedTags.size>0&&selectedTags.size<tags.length} onChange={e=>onToggleAllTags(e.target.checked)}/>
-                  <p className="text-xs font-semibold text-gray-500 ">标签筛选</p>
+                  <p className="text-xs font-semibold text-gray-500 ">{workbench ? "全选标签" : "标签筛选"}</p>
                 </div>
                 {selectedTags.size > 0 && (
                   <div className="flex items-center gap-1.5 animate-fade-in">
@@ -203,7 +206,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
       </div>;
-  return isDesktop?<aside data-compact={compact} className={`${workbench?"wb-sidebar":""} shrink-0 border-r border-gray-100 h-full ${compact?'w-16':'w-64'}`}>{content}</aside>:isMobileOpen?<WorkspaceDialog title="工作区导航" presentation="drawer" hideHeader closeOnBackdrop onClose={()=>onCloseMobile?.()} bodyClassName="min-h-0 h-full overflow-hidden">{content}</WorkspaceDialog>:null;
+  return isDesktop?<aside data-compact={compact} data-view={currentView} className={`${workbench?"wb-sidebar":""} shrink-0 border-r border-gray-100 h-full ${compact?'w-16':'w-64'}`}>{content}</aside>:isMobileOpen?<WorkspaceDialog title="工作区导航" presentation="drawer" className="buddy-mobile-drawer" hideHeader closeOnBackdrop onClose={()=>onCloseMobile?.()} bodyClassName="min-h-0 h-full overflow-hidden">{content}</WorkspaceDialog>:null;
 
 };
 

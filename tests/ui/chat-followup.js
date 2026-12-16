@@ -65,6 +65,12 @@ async (page) => {
  await page.waitForTimeout(200);await page.screenshot({timeout:30000,path:'output/ui-regression/chat-summary-desktop.png'});
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({timeout:30000,path:'output/ui-regression/chat-summary-mobile.png'});
+ const firstDraft = await dialog.getByLabel('2026-11-20每日梗概').boundingBox();
+ if (!firstDraft || firstDraft.y + firstDraft.height > 844) throw Error('source messages pushed the draft off the first phone screen');
+ await dialog.getByRole('button',{ name:'查看所选原话',exact:true }).click();
+ await dialog.locator('.chat-source-quote').first().waitFor();
+ await dialog.getByRole('button',{ name:'收起所选原话',exact:true }).click();
+ if(await dialog.locator('.chat-source-quote').first().isVisible()) throw Error('source messages did not collapse on phone');
  const body=dialog.locator('[data-dialog-body]');await body.evaluate(el=>el.scrollTop=el.scrollHeight);
  const lastSummary=await dialog.getByLabel('2026-11-24每日梗概').boundingBox(),bodyBox=await body.boundingBox();
  if(lastSummary.y<bodyBox.y||lastSummary.y+lastSummary.height>bodyBox.y+bodyBox.height)throw Error('summary scroll cannot reach the latest date');

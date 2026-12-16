@@ -200,6 +200,10 @@ async (page) => {
     (await dialog.getByLabel("录音中的手机号").inputValue()) !== "13800000000"
   )
     throw Error("extracted phone was not editable");
+  const phoneBox = await dialog.getByLabel("录音中的手机号").boundingBox();
+  const birthdayBox = await dialog.locator(".audio-profile-row .ui-date-control").boundingBox();
+  if (!phoneBox || !birthdayBox || Math.abs(phoneBox.y - birthdayBox.y) > 1)
+    throw Error("a profile conflict broke the first row alignment");
   await page.screenshot({
     timeout: 30000,
     path: "output/ui-regression/audio-summary-desktop.png",
@@ -209,6 +213,12 @@ async (page) => {
     timeout: 30000,
     path: "output/ui-regression/audio-summary-mobile.png",
   });
+  const reference = dialog.getByRole("button", { name: "查看录音原文", exact: true });
+  await reference.click();
+  await dialog.locator(".audio-sources .chat-source-quote").waitFor();
+  await dialog.getByRole("button", { name: "收起录音原文", exact: true }).click();
+  if (await dialog.locator(".audio-sources .chat-source-quote").isVisible())
+    throw Error("audio reference did not collapse on phone");
   const saveBox = await dialog
     .getByRole("button", { name: "保存资料和梗概" })
     .boundingBox();

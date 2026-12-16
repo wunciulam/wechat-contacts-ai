@@ -1,0 +1,188 @@
+/* Workbench follow-up dialogs. WorkspaceDialog still owns focus, safe areas,
+   title/close bars, footer and the modal backdrop. */
+@layer components {
+  .wb-intake {
+    font-family:var(--work-font);
+    font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wb-intake [data-dialog-body] { overflow-wrap:anywhere; }
+  .wb-intake > div > header > .workspace-dialog-close { align-self:center!important; }
+  .intake-title { display:flex; align-items:center; gap:8px; min-width:0; }
+  .intake-title h2 {
+    font:600 16px/24px var(--work-font); min-width:0;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .intake-title > span:not(.wb-avatar) { font-size:13px; color:var(--work-muted); flex:none; }
+  .intake-form, .intake-details {
+    min-width:0; display:flex; flex-direction:column; gap:var(--work-gap);
+  }
+  .intake-fields {
+    display:grid; gap:16px 24px; grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .intake-fields > :only-child { grid-column:1/-1; }
+  .wb-intake .ui-field > label { color:var(--work-action); }
+  .wb-intake textarea.input { line-height:1.65; padding:10px 12px; resize:vertical; }
+  .intake-note, .intake-help {
+    color:var(--work-action); font-size:12px; line-height:20px; text-wrap:pretty;
+  }
+  .intake-note {
+    background:var(--work-tint); padding:12px; display:flex; align-items:flex-start; gap:8px;
+    border-radius:var(--work-control-radius);
+  }
+  .intake-note > svg { flex:none; margin-top:2px; color:#5482b8; stroke-width:1.7; }
+  .intake-note h3 { font-weight:600; font-size:14px; color:var(--work-ink); margin-bottom:4px; }
+  .intake-note.intake-context { display:block; font-size:14px; color:var(--work-ink); overflow-wrap:anywhere; }
+  .intake-help p + p { margin-top:4px; }
+  .intake-check, .wb-intake .chat-select-all { cursor:pointer; }
+  .intake-rule { display:grid; grid-template-columns:minmax(0,1fr) 96px auto; gap:12px; align-items:center; padding-block:12px; }
+  .intake-rule:first-child { padding-top:0; }
+  .intake-rule:last-child { padding-bottom:0; }
+  .intake-rule + .intake-rule { border-top:1px solid var(--work-line); }
+  .intake-rule input { font-variant-numeric:tabular-nums; }
+  .wb-intake .ui-field.intake-provider { display:grid; grid-template-columns:1fr auto; align-items:center; }
+  .wb-intake .intake-provider > :last-child { grid-column:1/-1; }
+  .intake-provider-status { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--work-muted); }
+  .intake-provider-status::before { content:""; width:6px; height:6px; border-radius:50%; background:#a9b1bc; }
+  .intake-provider-status[data-ready=true]::before { background:#38957f; }
+
+  /* Start narrow. Only open the two-pane viewer once a file exists. */
+  .wb-intake .intake-customer { padding:16px 20px; border-bottom:1px solid var(--work-line); }
+  .wb-intake .intake-customer .ui-field { flex-direction:row; align-items:center; gap:12px; min-width:0; }
+  .wb-intake .intake-customer .ui-field > label { flex:none; font-size:14px; }
+  .wb-intake .intake-customer .ui-field > :last-child { min-width:0; flex:1; }
+  .wb-intake.intake-start .intake-customer { padding-bottom:0; border-bottom:none; }
+  .wb-intake.intake-start .chat-import-grid { grid-template-columns:minmax(0,1fr); min-height:0; }
+  .wb-intake.intake-start .chat-sources {
+    background:white; padding:20px; max-height:none; border:none; overflow:visible;
+  }
+  .wb-intake.intake-start .chat-review[hidden] { display:none; }
+  .wb-intake.intake-start .audio-review { padding-top:0; max-height:none; }
+  .wb-intake.intake-start .audio-review textarea[aria-label="录音原文"] { min-height:112px; }
+  .intake-source-start {
+    display:flex; gap:12px; padding:16px; align-items:center;
+    background:var(--work-tint); border-radius:var(--work-radius); border:1px solid var(--work-line);
+  }
+  .intake-source-icon {
+    display:grid; place-items:center; flex:none; height:36px; width:36px;
+    border-radius:10px; background:#e8f0ff; color:#476dbc;
+  }
+  .intake-source-icon[data-kind="audio"] { background:#f0eafa; color:#7957b1; }
+  .intake-source-start strong, .intake-source-heading strong { display:block; font-weight:600; font-size:14px; line-height:20px; }
+  .intake-source-start p, .intake-source-heading span { margin-top:4px; font-size:12px; line-height:18px; color:var(--work-muted); }
+  .intake-source-start > button { margin-left:auto; flex:none; }
+  .intake-source-heading { display:grid; gap:12px; }
+  .intake-source-heading > div { display:flex; align-items:baseline; gap:8px; justify-content:space-between; }
+  .intake-source-heading span { margin-top:0; }
+  .wb-intake .intake-reference-toggle { display:none; }
+  .wb-intake .chat-sources { background:var(--work-tint); border-color:var(--work-line); }
+  .wb-intake .chat-source-file, .wb-intake .audio-source-file, .wb-intake .chat-source-quote {
+    min-width:0; flex:none; background:white; border-color:var(--work-line);
+    border-radius:var(--work-control-radius); box-shadow:var(--work-shadow);
+  }
+  .wb-intake .chat-source-file { display:flex; flex-direction:column; padding:8px; gap:8px; }
+  .wb-intake .chat-source-file > .flex { justify-content:flex-end; }
+  .wb-intake .chat-source-file > .ui-action > span { padding:4px; }
+  .wb-intake .chat-source-active { outline:1px solid #90acd7; }
+  .wb-intake .chat-source-quote { font-size:13px; line-height:20px; }
+  .wb-intake .chat-review { gap:16px; }
+  .wb-intake .chat-day { gap:12px; }
+  .wb-intake .chat-day-heading { border-bottom:1px solid var(--work-line); padding-bottom:4px; }
+  .wb-intake .chat-day-date time { color:var(--work-ink); font-size:13px; }
+  .wb-intake .chat-day-date .ui-date-field { opacity:1; }
+  .wb-intake .chat-message { gap:8px; }
+  .wb-intake .chat-message-meta { flex-wrap:wrap; gap:4px 8px; color:var(--work-muted); }
+  .wb-intake .chat-bubble { color:var(--work-ink); border-color:var(--work-line); background:var(--work-tint); }
+  .wb-intake .chat-message-self .chat-bubble:not(:has([data-chat-editor])) {
+    color:#273d5e; background:#edf4ff; border-color:#e3edfa;
+  }
+  .wb-intake .audio-profile-section { padding:12px; border-radius:var(--work-radius); border-color:var(--work-line); }
+  .wb-intake .audio-profile-fields { gap:12px 16px; align-items:start; }
+  .wb-intake .audio-profile-row { grid-template-columns:72px minmax(0,1fr); gap:4px 8px; }
+  .wb-intake .audio-profile-check { cursor:pointer; }
+  .wb-intake .chat-screenshot-viewport { background:var(--work-tint); }
+  .wb-intake .intake-zoom-tools { display:flex; align-items:center; gap:8px; }
+  .wb-intake .intake-zoom-tools span { text-align:center; }
+  .wb-intake .chat-screenshot-viewport img { margin-inline:auto; }
+  .intake-actions, .intake-confirm, .intake-actions > div:last-child {
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end;
+  }
+  .intake-actions > div:last-child { margin-left:auto; }
+  .wb-intake .workspace-dialog-footer { overflow-wrap:anywhere; }
+
+  /* Read-only originals, customer-linked records and quick entry. */
+  .intake-original .followup-original-messages {
+    background:white; margin:0; padding:0; line-height:22px; font-size:14px; gap:16px; overflow-wrap:anywhere;
+  }
+  .intake-original .followup-original-messages > div + div { padding-top:16px; border-top:1px solid var(--work-line); }
+  .intake-original .followup-original-messages header { color:var(--work-muted); }
+  .intake-original .followup-original-messages header strong { font-weight:500; color:var(--work-ink); }
+  .intake-original .followup-original-messages [data-speaker=self] header strong { color:#476dbc; }
+  .intake-original .followup-original-messages time { font-variant-numeric:tabular-nums; }
+  .intake-details { color:var(--work-action); gap:8px; overflow-wrap:anywhere; }
+  .intake-details details[open] > :last-child { border-radius:8px; padding:12px; background:var(--work-tint); }
+  .intake-tasks ul li { padding-block:8px; }
+  .intake-tasks ul li + li { border-top:1px solid var(--work-line); }
+  .intake-tasks .intake-task-customer { display:inline-flex; align-items:center; vertical-align:middle; gap:8px; margin-right:8px; font-weight:500; overflow-wrap:anywhere; }
+  .intake-client, .intake-todo-group { padding:12px; border-radius:var(--work-control-radius); background:var(--work-tint); border:1px solid var(--work-line); }
+  .intake-client { display:flex; gap:8px; align-items:center; }
+  .intake-client strong { flex:1; font-size:14px; font-weight:500; }
+  .intake-todos { max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+  .intake-todo { display:flex; align-items:center; gap:8px; }
+  .intake-todo > .input { min-width:0; }
+  .intake-todos .intake-add-item { display:inline-flex; align-items:center; gap:4px; align-self:flex-start; }
+  @media (min-width:768px) {
+    .wb-intake.intake-start { max-width:568px!important; }
+    .wb-intake.intake-original { max-width:688px!important; }
+    .wb-intake:not(.intake-start) .intake-customer .ui-field { max-width:416px; }
+    .wb-intake:not(.intake-start) .chat-import-grid { min-height:min(428px,50dvh); }
+    .wb-intake:not(.intake-start) .chat-import-grid > :is(.chat-sources,.chat-review) { max-height:min(580px,60dvh); }
+  }
+  @media (min-width:768px) and (max-width:930px) {
+    .wb-intake .audio-profile-fields { grid-template-columns:minmax(0,1fr); }
+  }
+  @media (max-width:767px) {
+    .wb-intake .chat-summary-grid .intake-rail { display:flex; padding-block:4px; }
+    .wb-intake .intake-rail .intake-reference-toggle {
+      display:flex; justify-content:space-between; align-items:center; min-height:44px;
+      width:100%; text-align:left; color:var(--work-action); font:500 14px/20px var(--work-font);
+    }
+    .wb-intake .intake-rail[data-folded=true] > :not(.intake-reference-toggle),
+    .wb-intake .intake-rail .intake-reference-title { display:none; }
+    .wb-intake .chat-summary-grid .intake-rail[data-folded=false] { padding-bottom:16px; }
+    .intake-fields { grid-template-columns:minmax(0,1fr); }
+    .intake-check, .wb-intake .audio-profile-check { min-height:44px; }
+    .wb-intake .intake-customer { padding:16px; }
+    .wb-intake.intake-start .chat-sources { padding:16px; }
+    .intake-source-start { display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; }
+    .intake-source-start > button { grid-column:1/-1; width:100%; }
+    .intake-source-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .intake-source-heading > div { flex-direction:column; gap:0; }
+    .wb-intake .chat-sources { overflow:visible; }
+    .wb-intake .chat-message-content { max-width:calc(100% - 52px); }
+    .wb-intake .chat-message > input {
+      appearance:none; width:44px; height:44px; margin:0; display:grid; place-content:center;
+    }
+    .wb-intake .chat-message > input::before {
+      content:""; width:16px; height:16px; border:1px solid #a2a9b3; border-radius:4px;
+    }
+    .wb-intake .chat-message > input:checked::before {
+      background:var(--work-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E") center/14px no-repeat;
+      border-color:var(--work-ink);
+    }
+    .wb-intake .chat-message > input:focus-visible { outline:2px solid var(--work-action); outline-offset:-6px; }
+    .wb-intake .chat-bubble:not(:has([data-chat-editor])) { padding:0; }
+    .wb-intake .chat-bubble > .ui-action { min-height:44px; min-width:44px; padding:10px 12px; }
+    .wb-intake .audio-profile-fields { grid-template-columns:minmax(0,1fr); }
+    .wb-intake .intake-zoom-tools {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) 44px 40px 44px; gap:4px;
+    }
+    .wb-intake .intake-zoom-tools .btn-sm { min-width:0; padding-inline:4px; white-space:nowrap; }
+    .wb-intake .chat-screenshot-viewport { height:100%; }
+    .chat-screenshot-dialog.wb-intake [data-dialog-body] { flex:1; }
+    .intake-actions > div:last-child { width:100%; }
+    .intake-actions > div:last-child > button { flex:1 0 auto; }
+    .intake-confirm > p { flex:1 0 100%; }
+    .intake-confirm > button { flex:1; }
+  }
+}

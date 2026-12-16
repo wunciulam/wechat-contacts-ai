@@ -10,10 +10,12 @@ import {
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import Button from "./ui/Button";
 import Field from "./ui/Field";
-import Input from "./ui/Input";
+import Input, { Textarea } from "./ui/Input";
+import StatusBadge from "./ui/StatusBadge";
 import {
   canInviteFriends,
   createInvite,
+  isWorkbenchAccountPreview as preview,
   listInviteCodes,
   type CreatedInvite,
   type InviteCodeRecord,
@@ -129,16 +131,18 @@ export default function InviteFriendsDialog({ onClose }: { onClose: () => void }
       closeDisabled={generating}
     >
       {allowed === true && view === "invite" && (
-        <div className="space-y-5">
+        <div className="account-invite">
           <ol aria-label="邀请流程" className="invite-flow">
             {[
-              { icon: KeyRound, label: "生成邀请码" },
+              { icon: KeyRound, label: "分享邀请" },
               { icon: UserPlus, label: "好友注册" },
               { icon: CheckCircle2, label: "开始使用" },
             ].map(({ icon: Icon, label }, index) => (
               <li key={label} className="invite-flow-step">
                 <div>
-                  <Icon size={22} strokeWidth={1.5} aria-hidden="true" />
+                  <span className="account-invite-icon">
+                    <Icon size={19} strokeWidth={1.65} aria-hidden="true" />
+                  </span>
                   <span>{label}</span>
                 </div>
                 {index < 2 && (
@@ -151,62 +155,48 @@ export default function InviteFriendsDialog({ onClose }: { onClose: () => void }
               </li>
             ))}
           </ol>
-          <p className="text-sm text-gray-600">
-            邀请码仅可使用一次。好友可从链接进入注册，也可手动填写邀请码。
+          <p className="account-invite-note">
+            {preview
+              ? "本地预览，示例邀请码和链接不能用于注册。"
+              : "每个邀请码仅能使用一次。好友可打开链接注册，或手动填写邀请码。"}
           </p>
-
           {generated && (
-            <div className="space-y-4 border-t border-gray-100 pt-5">
-              <div>
-                <Field label="邀请码">
-                  <Input
-                    value={generated.code}
-                    readOnly
-                    onFocus={(event) => event.currentTarget.select()}
-                  />
-                </Field>
-                <div className="mt-2 flex items-center justify-end gap-3">
-                  {copied === "code" && (
-                    <span role="status" className="text-xs text-gray-500">
-                      邀请码已复制
-                    </span>
-                  )}
-                  <Button
-                    variant="text"
-                    size="sm"
-                    disabled={Boolean(copying)}
-                    onClick={() => void handleCopy("code")}
-                  >
-                    <Copy size={14} aria-hidden="true" />
-                    {copying === "code" ? "复制中…" : "复制邀请码"}
-                  </Button>
+            <div className="account-invite-results">
+              {([
+                { kind: "code", label: "邀请码", icon: Copy, confirmation: "邀请码已复制" },
+                { kind: "link", label: "邀请链接", icon: Link2, confirmation: "链接已复制" },
+              ] as const).map(({ kind, label, icon: Icon, confirmation }) => (
+                <div key={kind}>
+                  <Field label={label} className="account-invite-value">
+                    <div className="account-invite-actions">
+                      {copied === kind && <span role="status">{confirmation}</span>}
+                      <Button
+                        variant="text"
+                        size="sm"
+                        disabled={Boolean(copying)}
+                        onClick={() => void handleCopy(kind)}
+                      >
+                        <Icon size={14} aria-hidden="true" />
+                        {copying === kind ? "复制中…" : "复制" + label}
+                      </Button>
+                    </div>
+                    {kind === "link" ? (
+                      <Textarea
+                        rows={1}
+                        value={generated.link}
+                        readOnly
+                        onFocus={(event) => event.currentTarget.select()}
+                      />
+                    ) : (
+                      <Input
+                        value={generated.code}
+                        readOnly
+                        onFocus={(event) => event.currentTarget.select()}
+                      />
+                    )}
+                  </Field>
                 </div>
-              </div>
-              <div>
-                <Field label="邀请链接">
-                  <Input
-                    value={generated.link}
-                    readOnly
-                    onFocus={(event) => event.currentTarget.select()}
-                  />
-                </Field>
-                <div className="mt-2 flex items-center justify-end gap-3">
-                  {copied === "link" && (
-                    <span role="status" className="text-xs text-gray-500">
-                      链接已复制
-                    </span>
-                  )}
-                  <Button
-                    variant="text"
-                    size="sm"
-                    disabled={Boolean(copying)}
-                    onClick={() => void handleCopy("link")}
-                  >
-                    <Link2 size={14} aria-hidden="true" />
-                    {copying === "link" ? "复制中…" : "复制邀请链接"}
-                  </Button>
-                </div>
-              </div>
+              ))}
             </div>
           )}
         </div>
@@ -215,6 +205,7 @@ export default function InviteFriendsDialog({ onClose }: { onClose: () => void }
       {allowed === true && view === "history" && (
         <div className="space-y-4">
           <h3 className="text-sm font-medium text-gray-900">邀请码记录</h3>
+          {preview && <p className="account-invite-note">本地示例，未发送真实邀请。</p>}
           {historyError && (
             <div className="space-y-3">
               <p role="alert" className="text-sm text-red-600">
@@ -232,34 +223,33 @@ export default function InviteFriendsDialog({ onClose }: { onClose: () => void }
             <p className="text-sm text-gray-500">还没有邀请码记录。</p>
           )}
           {history && history.length > 0 && (
-            <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+            <ul className="account-invite-list">
               {history.map((row) => (
-                <li key={row.code} className="space-y-2 px-3 py-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <code className="min-w-0 truncate font-mono text-sm text-gray-900">
-                      {row.code}
-                    </code>
-                    <span
-                      className={`shrink-0 text-xs ${
-                        row.usedAt ? "text-gray-500" : "text-gray-700"
-                      }`}
-                    >
+                <li key={row.code}>
+                  <div className="account-invite-line">
+                    <code>{row.code}</code>
+                    <StatusBadge tone={row.usedAt ? "neutral" : "success"}>
                       {row.usedAt ? "已使用" : "可使用"}
-                    </span>
+                    </StatusBadge>
                   </div>
-                  <p className="text-xs text-gray-500">
-                    创建时间：{formatDate(row.createdAt)}
-                  </p>
-                  {row.usedAt && (
-                    <p className="text-xs text-gray-500">
-                      使用时间：{formatDate(row.usedAt)}
-                    </p>
-                  )}
-                  {row.usedEmail && (
-                    <p className="break-all text-xs text-gray-500">
-                      使用账号：{row.usedEmail}
-                    </p>
-                  )}
+                  <dl>
+                    <div>
+                      <dt>创建时间</dt>
+                      <dd>{formatDate(row.createdAt) || "未记录"}</dd>
+                    </div>
+                    {row.usedAt && (
+                      <div>
+                        <dt>使用时间</dt>
+                        <dd>{formatDate(row.usedAt) || "未记录"}</dd>
+                      </div>
+                    )}
+                    {row.usedEmail && (
+                      <div>
+                        <dt>使用账号</dt>
+                        <dd>{row.usedEmail}</dd>
+                      </div>
+                    )}
+                  </dl>
                 </li>
               ))}
             </ul>

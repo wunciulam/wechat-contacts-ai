@@ -67,11 +67,11 @@ export default function MingyaCaptureDialog({open,onClose,onLegacyImport}:{
   const collecting=status.phase==='collecting';
   return <WorkspaceDialog title="明亚保单采集" size="import" className="mingya-capture-dialog" mobileFullscreen closeDisabled={false} onClose={onClose}>
     {bridge==='missing'?<div className="space-y-5 text-sm">
-      <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-        <ShieldCheck size={20} className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true"/>
+      <div className="wb-capture-intro">
+        <ShieldCheck size={20} className="mt-0.5 shrink-0 text-gray-600" aria-hidden="true"/>
       <div><p className="font-medium text-gray-900">需要安装一次采集助手</p><p className="mt-1 leading-relaxed text-gray-600">浏览器禁止保宝直接读取另一个网站的保单。安装后，点采集会打开明亚工作台；登录后自动进入「保单」，读取当前账号的保单、缴费银行和保障信息，并回到这里预览。</p></div>
       </div>
-      <ol className="grid gap-3 sm:grid-cols-3">
+      <ol className="wb-capture-steps grid gap-3 sm:grid-cols-3">
         <li className="rounded-xl border border-gray-200 p-4">
           <a className="flex h-16 items-center justify-center gap-2 rounded-lg bg-gray-50 text-gray-700 hover:bg-gray-100" href="/downloads/mingya-capture-extension-v1.5.5.zip" download aria-label="下载采集助手" title="下载采集助手"><Download size={23} aria-hidden="true"/><span className="text-sm font-medium">明亚采集助手</span></a>
           <p className="mt-3 text-xs font-semibold text-gray-900">1. 下载并解压</p><p className="mt-1 text-xs leading-relaxed text-gray-500">解压后保留这个文件夹，不要移动其中文件。</p>

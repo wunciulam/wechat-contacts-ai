@@ -2,7 +2,8 @@ import Button, { IconButton } from "./ui/Button";
 import Input, { SearchInput } from "./ui/Input";
 import Select from "./ui/Select";
 import { excludedPolicyImport } from "../services/policyImportRules";
-import WorkspaceDialog from "./WorkspaceDialog";
+import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
+import { WorkbenchAvatar } from "./WorkbenchAvatar";
 import PolicyPaymentSummary, {
   PaymentDate,
   formatMoney,
@@ -544,12 +545,15 @@ export default function RenewalWorkspace({
   const caseOwner = dashboardProps.embedded && dashboardProps.scopeContactId
     ? contacts.find(c => c.id === dashboardProps.scopeContactId && (!visibleCustomerIds || visibleCustomerIds.has(c.id)))
     : undefined;
+  const matchingPolicies = all.filter((p) =>
+    `${p.applicant}${p.insured}${p.productName}${p.policyNumber}`.includes(search)
+  );
   const open = (p: ManagedPolicy) => {
     setSelected(p);
     setModal("detail");
   };
   return (
-    <div className="h-full overflow-auto bg-white text-sm">
+    <div className={`h-full overflow-auto bg-white text-sm ${remindersOpen || customerId ? "wb-renewals" : ""}`}>
       <input
         ref={fileRef}
         className="hidden"
@@ -648,7 +652,7 @@ export default function RenewalWorkspace({
         />
       ) : (
         <>
-          <div className="border-b border-gray-100">
+          <div className="wb-renewal-heading">
             {!customerId && (
               <div className="renewal-mobile-page-header md:hidden">
                 <IconButton
@@ -705,7 +709,8 @@ export default function RenewalWorkspace({
                 {error}
               </div>
             )}
-            <div className="flex gap-2 flex-wrap">
+            <div className="wb-renewal-tools">
+              <div className="wb-renewal-filters" role="group" aria-label="保单视图">
               {[
                 ["all", "30天内待缴"],
                 ["policies", "全部保单"],
@@ -714,19 +719,20 @@ export default function RenewalWorkspace({
                 <Button
                   key={v}
                   aria-pressed={filter === v}
-                  className={" renewal-filter"}
+                  className="wb-renewal-filter"
                   onClick={() => setFilter(v)}
-                  variant="secondary"
+                  variant="plain"
                 >
                   {l}
                 </Button>
               ))}
             </div>
-            <SearchInput
+            {filter!=="history" && <SearchInput
               placeholder="搜索投保人、被保人、产品或保单号…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-            />
+            />}
+            </div>
             {preview && rows.length > 0 && (
               <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                 <span>
@@ -746,102 +752,67 @@ export default function RenewalWorkspace({
               </div>
             )}
             {filter === "history" ? (
-              data.imports.map((h, i) => (
-                <div key={i} className="rounded-lg border border-gray-200 p-4">
+              <div className="wb-renewal-records">
+              {!data.imports.length && <p className="wb-renewal-empty">暂无导入记录</p>}
+              {data.imports.map((h, i) => (
+                <div key={i} className="wb-renewal-history">
                   <p>
                     {new Date(h.at).toLocaleString()} · {h.count} 条原始记录
                   </p>
                   <small>{h.files.join("、")}</small>
                 </div>
-              ))
+              ))}
+              </div>
             ) : filter === "policies" || customerId ? (
-              <div className="space-y-2">
-                {all
-                  .filter((p) =>
-                    `${p.applicant}${p.insured}${p.productName}${p.policyNumber}`.includes(
-                      search,
-                    ),
-                  )
-                  .map((p) => (
+              <div className="wb-renewal-records">
+                {!matchingPolicies.length && <p className="wb-renewal-empty">{search?"没有匹配的保单":"暂无可展示保单"}</p>}
+                {matchingPolicies.map((p) => (
                     <Button
                       key={p.id}
                       onClick={() => open(p)}
-                      className="w-full rounded-lg border border-gray-200 p-4 text-left text-sm hover:bg-gray-50"
-                      variant="plain"
+                      className="wb-renewal-policy" variant="plain"
                     >
-                      <div className="flex flex-wrap items-center gap-4">
-                        <div className="min-w-28">
-                          <span className="block text-xs text-gray-400">
-                            投保人
-                          </span>
-                          <strong>{p.applicant || "待补充"}</strong>
-                        </div>
-                        <div className="min-w-28">
-                          <span className="block text-xs text-gray-400">
-                            被保人
-                          </span>
-                          <strong>{p.insured || "待补充"}</strong>
-                        </div>
-                        <div className="flex-1 min-w-56">
-                          <span className="block text-xs text-gray-400">
-                            保单
-                          </span>
-                          <strong>{p.productName}</strong>
-                          <span className="ml-2 text-xs text-gray-500">
-                            {p.policyNumber}
-                          </span>
-                        </div>
-                        <div className="min-w-36">
-                          <span className="block text-xs text-gray-400">
-                            下次缴费
-                          </span>
-                          <PolicyPaymentSummary policy={p} amount={false} />
-                        </div>
-                        <div className="flex flex-nowrap items-start gap-6 shrink-0">
-                          <div>
-                            <span className="block text-xs text-gray-400">
-                              {nextPayment(p)?.amountReference
-                                ? "下期参考金额"
-                                : "本期应缴"}
-                            </span>
-                            {formatMoney(
-                              nextPayment(p)?.amount,
-                              policyCurrency(p),
-                            )}
-                          </div>
-                          <div>
-                            <span className="block text-xs text-gray-400">
-                              剩余期数
-                            </span>
-                            {remainingLabel(p)}
-                          </div>
-                        </div>
+                      <div className="wb-renewal-holder">
+                        <WorkbenchAvatar name={p.applicant} />
+                        <div><span>投保人</span><strong>{p.applicant || "待补充"}</strong></div>
                       </div>
+                      <div><span>被保人</span><strong>{p.insured || "待补充"}</strong></div>
+                      <div className="wb-renewal-product">
+                        <strong>{p.productName || "未命名保单"}</strong>
+                        <small>{p.policyNumber || "保单号待补充"}</small>
+                      </div>
+                      <div className="wb-renewal-date">
+                        <span>下次缴费</span>
+                        <PolicyPaymentSummary policy={p} amount={false} />
+                      </div>
+                      <div className="wb-renewal-price">
+                        <span>{nextPayment(p)?.amountReference ? "下期参考金额" : "本期应缴"}</span>
+                        {formatMoney(nextPayment(p)?.amount,policyCurrency(p))}
+                      </div>
+                      <div className="wb-renewal-periods"><span>剩余期数</span>{remainingLabel(p)}</div>
                     </Button>
                   ))}
               </div>
             ) : (
               <>
-                <div className="space-y-3 sm:hidden">
+                <div className="wb-renewal-mobile space-y-3 md:hidden">
                   {tasks.map((t) => (
                     <article
                       key={t.policy.id + t.type}
-                      className="rounded-lg border border-gray-200 p-4"
+                      className="wb-renewal-entry"
                     >
                       <Button
-                        className="mb-3 text-left"
+                        className="wb-renewal-entry-title"
                         onClick={() => open(t.policy)}
                         variant="plain"
                       >
-                        <div className="text-sm font-semibold">
-                          {t.policy.applicant || "投保人待补充"}
-                        </div>
-                        <div className="mt-1 text-sm">
-                          {t.policy.productName}
-                        </div>
-                        <div className="mt-1 text-xs text-gray-500">
-                          {t.policy.policyNumber}
-                        </div>
+                        <WorkbenchAvatar name={t.policy.applicant} size={30} />
+                        <span>
+                          <strong>{t.policy.applicant || "投保人待补充"}</strong>
+                          {t.policy.insured && t.policy.insured !== t.policy.applicant && <small>被保人 {t.policy.insured}</small>}
+                          <span>{t.policy.productName}</span>
+                          <small>{t.policy.policyNumber}</small>
+                        </span>
                       </Button>
                       <PaymentDate date={t.date} estimated={t.estimated} />
                       <dl className="my-3 grid grid-cols-2 gap-3 text-sm">
@@ -901,14 +872,15 @@ export default function RenewalWorkspace({
                     </p>
                   )}
                 </div>
-                <div className="hidden sm:block overflow-auto rounded-lg border border-gray-200">
+                <div className="wb-renewal-table hidden md:block overflow-auto">
                   <table className="w-full min-w-[720px] text-sm">
                     <thead className="table-header">
                       <tr>
                         {[
                           "客户 / 保单",
+                          "下次缴费",
+                          "本期应缴",
                           "剩余期数",
-                          "下次缴费 / 本期应缴",
                           "操作",
                         ].map((x) => (
                           <th
@@ -929,28 +901,27 @@ export default function RenewalWorkspace({
                           <td className="p-3">
                             <Button
                               onClick={() => open(t.policy)}
-                              className="text-left"
+                              className="wb-renewal-entry-title"
                               variant="plain"
                             >
-                              <b>
-                                {t.policy.applicant} / {t.policy.insured}
-                              </b>
-                              <p>{t.policy.productName}</p>
-                              <small>{t.policy.policyNumber}</small>
+                              <WorkbenchAvatar name={t.policy.applicant} size={30} />
+                              <span>
+                                <strong>{t.policy.applicant || "投保人待补充"}</strong>
+                                {t.policy.insured && t.policy.insured !== t.policy.applicant &&
+                                  <small>被保人 {t.policy.insured}</small>}
+                                <span>{t.policy.productName}</span>
+                                <small>{t.policy.policyNumber}</small>
+                              </span>
                             </Button>
                           </td>
-                          <td className="p-3">{remainingLabel(t.policy)}</td>
-                          <td className="p-3">
-                            <PaymentDate
-                              date={t.date}
-                              estimated={t.estimated}
-                            />
-                            <div className="mt-2 tabular-nums">
-                              {formatMoney(t.amount, policyCurrency(t.policy))}
-                            </div>
-                          </td>
+                          <td><PaymentDate date={t.date} estimated={t.estimated}/></td>
                           <td>
-                            <div className="flex gap-2">
+                            {nextPayment(t.policy)?.amountReference && <small>下期参考金额</small>}
+                            {formatMoney(t.amount, policyCurrency(t.policy))}
+                          </td>
+                          <td>{remainingLabel(t.policy)}</td>
+                          <td>
+                            <div className="flex justify-end gap-2">
                               {t.type === "payment" && (
                                 <Button
                                   disabled={busy}
@@ -958,7 +929,7 @@ export default function RenewalWorkspace({
                                   onClick={() =>
                                     mark(t.policy, "contact", t.date)
                                   }
-                                  variant="secondary"
+                                  variant="secondary" size="sm"
                                 >
                                   {t.policy.payments.find(
                                     (q) => q.date === t.date,
@@ -978,7 +949,7 @@ export default function RenewalWorkspace({
                                       : "renewed",
                                   );
                                 }}
-                                variant="secondary"
+                                variant="secondary" size="sm"
                               >
                                 确认{t.type === "payment" ? "已缴费" : "已续保"}
                               </Button>
@@ -1001,6 +972,7 @@ export default function RenewalWorkspace({
       )}
       {modal && (
         <WorkspaceDialog
+          className="wb-policy-dialog"
           title={
             modal === "detail"
               ? "保单详情"
@@ -1116,14 +1088,11 @@ export default function RenewalWorkspace({
                   </Select>
                 </div>
               ))}
-              <Button
-                disabled={busy || pending.length > 0}
-                className={" mt-4 disabled:opacity-40"}
-                onClick={commit}
-                variant="secondary"
-              >
-                {busy ? "正在保存…" : "确认导入"}
-              </Button>
+              <WorkspaceDialogFooter>
+                <Button disabled={busy || pending.length > 0} onClick={commit} variant="primary">
+                  {busy ? "正在保存…" : "确认导入"}
+                </Button>
+              </WorkspaceDialogFooter>
             </>
           )}
           {modal === "done" && (
@@ -1172,6 +1141,8 @@ export default function RenewalWorkspace({
                   QQ邮箱发信服务尚未配置完成，当前不会发送邮件。
                 </p>
               )}
+              <WorkspaceDialogFooter>
+              <Button onClick={() => setModal("email")} variant="secondary">邮件内容预览</Button>
               <Button
                 disabled={busy || !/^\S+@\S+\.\S+$/.test(settings.email)}
                 className=""
@@ -1187,30 +1158,28 @@ export default function RenewalWorkspace({
                   )
                     setModal("");
                 }}
-                variant="secondary"
+                variant="primary"
               >
                 保存设置
               </Button>
-              <Button
-                className={" ml-2"}
-                onClick={() => setModal("email")}
-                variant="secondary"
-              >
-                邮件内容预览
-              </Button>
+              </WorkspaceDialogFooter>
             </>
           )}
           {modal === "email" && (
             <>
-              <h3 className="font-bold">每日续费摘要 · {today()}</h3>
+              <h3 className="text-sm font-semibold">每日续费摘要 · {today()}</h3>
               <p>收件人 {data.settings.email}</p>
               {dueItems(data.policies).map((t) => (
-                <div className="border-b p-3" key={t.policy.id + t.type}>
-                  {t.policy.applicant} / {t.policy.insured} ·{" "}
-                  {t.policy.productName}
+                <div className="wb-policy-digest-row" key={t.policy.id + t.type}>
+                  <WorkbenchAvatar name={t.policy.applicant} />
+                  <div>
+                    <strong>{t.policy.applicant}</strong>
+                    {t.policy.applicant!==t.policy.insured && t.policy.insured && <small>被保人 {t.policy.insured}</small>}
+                    <p>{t.policy.productName}</p>
+                  </div>
                   <p>
                     {t.type === "payment" ? "应缴" : "续保"} {t.date}{" "}
-                    {t.amount && `¥${t.amount}`}
+                    {t.amount && formatMoney(t.amount, policyCurrency(t.policy))}
                   </p>
                 </div>
               ))}
@@ -1247,10 +1216,12 @@ export default function RenewalWorkspace({
           )}
           {(modal.startsWith("paid:") || modal === "renewed") && selected && (
             <>
-              <p className="my-4">
-                {selected.productName} · {selected.policyNumber} ·{" "}
-                {modal.split(":")[1]}
-              </p>
+              <div className="wb-policy-confirm">
+                <strong>{selected.productName}</strong>
+                <span>{selected.policyNumber}</span>
+                <span>{modal === "renewed" ? "保障到期日" : "应缴日期"} {modal === "renewed" ? selected.expiryDate : modal.split(":")[1]}</span>
+              </div>
+              <WorkspaceDialogFooter>
               <Button
                 disabled={busy}
                 className=""
@@ -1262,10 +1233,11 @@ export default function RenewalWorkspace({
                   );
                   if (saved) setModal("");
                 }}
-                variant="secondary"
+                variant="primary"
               >
                 {busy ? "正在保存…" : "确认标记"}
               </Button>
+              </WorkspaceDialogFooter>
             </>
           )}
         </WorkspaceDialog>

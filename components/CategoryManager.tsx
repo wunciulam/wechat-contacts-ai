@@ -87,45 +87,43 @@ const CategoryRow: React.FC<CategoryRowProps> = ({
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors group ${
+      data-editing={isEditing}
+      className={`wb-category-row group ${
         isDragging ? 'opacity-50 shadow-lg' : ''
       }`}
     >
       <IconButton
         {...attributes}
         {...listeners}
-        className="text-gray-300 hover:text-gray-600 rounded cursor-grab active:cursor-grabbing"
+        className="wb-category-drag"
         title="拖拽排序类目" aria-label="拖拽排序类目"
       >
         <GripVertical size={16} />
       </IconButton>
-      <div
-        className="w-8 h-8 rounded-md flex items-center justify-center text-white text-sm font-bold shrink-0"
-        style={{ backgroundColor: isEditing ? editColor : category.color }}
-      >
-        {(isEditing ? editName : category.name).trim()[0] || category.name[0]}
-      </div>
-      <div className="flex-1 min-w-0">
+      <span className="wb-category-sample" aria-hidden="true"
+        style={{ backgroundColor: isEditing ? editColor : category.color }} />
+      <div className="wb-category-wording">
         {isEditing ? (
-          <div className="space-y-2">
+          <div className="wb-category-edit">
             <Input
+              aria-label="分类名称"
               type="text"
               value={editName}
               onChange={e => onEditNameChange(e.target.value)}
               onKeyDown={e => {
                 if (e.key === 'Enter') onSaveEdit();
-                if (e.key === 'Escape') onCancelEdit();
+                if (e.key === 'Escape') { e.preventDefault(); onCancelEdit(); }
               }}
               className="w-full"
               autoFocus
             />
-            <div className="category-color-grid flex flex-wrap gap-1.5">
+            <div className="wb-category-palette">
               {PRESET_COLORS.map(color => (
                 <Button
                   key={color}
                   onClick={() => onEditColorChange(color)}
-                  className={`category-color-swatch w-5 h-5 rounded transition-colors ${editColor === color ? 'ring-2 ring-offset-1 ring-gray-900' : ''}`}
-                  style={{ backgroundColor: color }}
+                  className="wb-category-choice"
+                      style={{ '--choice-color': color } as React.CSSProperties}
                   title={color} aria-label={`颜色 ${color}`} aria-pressed={editColor===color} variant="plain"
                 />
               ))}
@@ -135,12 +133,12 @@ const CategoryRow: React.FC<CategoryRowProps> = ({
           <span className="text-sm font-medium text-gray-900">{category.name}</span>
         )}
       </div>
-      <div className={`category-row-actions flex items-center gap-1 transition-opacity ${isEditing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+      <div className="category-row-actions">
         {isEditing ? (
           <>
             <IconButton
               onClick={onSaveEdit}
-              className="text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-md transition-colors"
+              disabled={!editName.trim()}
               title="保存" aria-label="保存"
             >
               <Check size={14} />
@@ -250,8 +248,8 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
     onReorder(arrayMove(categories, oldIndex, newIndex));
   };
 
-  return <WorkspaceDialog title="管理分类" compact mobileFullscreen mobileBack bodyClassName="category-manager-body min-h-0 overflow-y-auto p-5" onClose={onClose}>
-        <div className="space-y-3">
+  return <WorkspaceDialog title="管理分类" compact mobileFullscreen mobileBack className="wb-category-manager" bodyClassName="category-manager-body min-h-0 overflow-y-auto p-5" onClose={onClose}>
+        <div className="wb-category-rows">
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -281,7 +279,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
 
           {/* Add New */}
           {isAdding ? (
-            <div className="p-4 bg-gray-50 rounded-lg border-2 border-dashed border-gray-200 space-y-3">
+            <div className="wb-category-create">
               <Input
                 type="text"
                 value={newCategoryName}
@@ -293,39 +291,26 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
               />
               <div className="space-y-2">
                 <p className="text-xs text-gray-500 font-medium">颜色</p>
-                <div className="category-color-grid flex flex-wrap gap-2">
+                <div className="wb-category-palette">
                   {PRESET_COLORS.map(color => (
                     <Button
                       key={color}
                       onClick={() => setNewCategoryColor(color)}
-                      className={`category-color-swatch w-6 h-6 rounded-md transition-colors ${newCategoryColor === color ? 'ring-2 ring-offset-2 ring-gray-900' : ''}`}
-                      style={{ backgroundColor: color }} aria-label={`颜色 ${color}`} aria-pressed={newCategoryColor===color} variant="plain"
+                      className="wb-category-choice"
+                      style={{ '--choice-color': color } as React.CSSProperties} aria-label={`颜色 ${color}`} aria-pressed={newCategoryColor===color} variant="plain"
                     />
                   ))}
                 </div>
               </div>
-              <div className="flex gap-2 pt-2">
-                <Button
-                  onClick={handleAdd}
-                  className="flex-1    font-medium text-white bg-gray-900 hover:bg-gray-800 rounded-md transition-colors" variant="primary"
-                >
-                  添加
-                </Button>
-                <Button
-                  onClick={() => {
-                    setIsAdding(false);
-                    setNewCategoryName('');
-                  }}
-                  className="px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-200 rounded-md transition-colors" variant="plain"
-                >
-                  取消
-                </Button>
+              <div className="flex justify-end gap-2">
+                <Button onClick={() => {setIsAdding(false);setNewCategoryName('');}}>取消</Button>
+                <Button onClick={handleAdd} disabled={!newCategoryName.trim()} variant="primary">添加</Button>
               </div>
             </div>
           ) : (
             <Button
               onClick={() => setIsAdding(true)}
-              className="w-full flex items-center justify-center gap-2 p-3 text-sm font-medium text-gray-500 hover:text-gray-900 hover:bg-gray-50 rounded-lg border-2 border-dashed border-gray-200 transition-colors" variant="plain"
+              className="wb-category-add" variant="secondary"
             >
               <Plus size={16} />
               新增类目

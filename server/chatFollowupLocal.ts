@@ -16,7 +16,7 @@ import { categoryIds, contactKey, contactNameKey } from '../services/contactIden
 import { CHAT_STAGES, isChatDate, parseChatAnalysis } from '../services/chatAnalysis';
 import { MAX_TRANSCRIPT_LENGTH } from '../services/chatTranscript';
 
-export const CHAT_PREVIEW_PORT = 4181; // Isolate the v27 sample workspace from v26.
+export const CHAT_PREVIEW_PORT = 4182; // Isolate the v28 sample workspace from v27.
 export const CHAT_PREVIEW_URL = `http://127.0.0.1:${CHAT_PREVIEW_PORT}`;
 export const CHAT_PREVIEW_APP_ID = 'followup-workbench-local';
 
@@ -122,6 +122,10 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
       };
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url || '/', CHAT_PREVIEW_URL);
+        if (url.pathname === '/downloads/' || url.pathname === '/downloads') {
+          req.url = '/downloads/index.html' + url.search;
+          return next();
+        }
         const settingsRequest=url.pathname==='/api/ai-settings';
         const vision=url.pathname==='/api/chat-vision';
         const audio=url.pathname==='/api/audio-transcribe';

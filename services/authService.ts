@@ -48,6 +48,15 @@ export interface CreatedInvite {
   link: string;
 }
 
+// Only the development workbench on this computer has demo accounts.
+// Production, release fixtures and ordinary local builds keep the real session flow.
+export const isWorkbenchAccountPreview =
+  import.meta.env.DEV &&
+  import.meta.env.MODE === "chat-local" &&
+  import.meta.env.VITE_AUTH_BYPASS === "1" &&
+  typeof window !== "undefined" &&
+  ["127.0.0.1", "localhost"].includes(window.location.hostname);
+
 const LAST_USER_KEY = "auth_last_user_id";
 const SHARED_CACHE_PREFIXES = [
   "wechat-contacts",
@@ -310,16 +319,19 @@ export const changePassword = async (
 };
 
 export const canInviteFriends = async (): Promise<boolean> => {
-  if (isPreviewDataMode()) return true;
+  if (isWorkbenchAccountPreview || isPreviewDataMode()) return true;
   const { data, error } = await supabase.rpc("can_invite_friends");
   if (error) throw new Error(authErrorText(error));
   return data === true;
 };
 
 export const createInvite = async (): Promise<CreatedInvite> => {
-  if (isPreviewDataMode()) {
+  if (isWorkbenchAccountPreview || isPreviewDataMode()) {
     const code = createPreviewInviteCode();
-    return { code, link: buildInviteLink(code) };
+    const link = isWorkbenchAccountPreview
+      ? new URL("/#demo=" + encodeURIComponent(code), window.location.origin).href
+      : buildInviteLink(code);
+    return { code, link };
   }
   const { data, error } = await supabase.rpc("create_invite_code");
   if (error) throw new Error(authErrorText(error));
@@ -328,7 +340,7 @@ export const createInvite = async (): Promise<CreatedInvite> => {
 };
 
 export const listInviteCodes = async (): Promise<InviteCodeRecord[]> => {
-  if (isPreviewDataMode()) return getPreviewInviteRecords();
+  if (isWorkbenchAccountPreview || isPreviewDataMode()) return getPreviewInviteRecords();
   const { data, error } = await supabase.rpc("list_invite_codes");
   if (error) throw new Error(authErrorText(error));
   return (data || []).map((row: {
@@ -347,7 +359,7 @@ export const listInviteCodes = async (): Promise<InviteCodeRecord[]> => {
 export const signOut = async (): Promise<void> => {
   resetCurrentSpace();
   clearInviteCode();
-  await supabase.auth.signOut();
+  if (!isWorkbenchAccountPreview) await supabase.auth.signOut();
 };
 
 export const onAuthStateChange = (

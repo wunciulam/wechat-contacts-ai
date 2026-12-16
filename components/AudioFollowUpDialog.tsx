@@ -1,5 +1,6 @@
+import { FollowupHeading, IntakeCustomer, IntakeRail, IntakeSource } from "./FollowupIntake";
 import React, { useEffect, useRef, useState } from "react";
-import { AudioLines, FileUp, RotateCcw, X } from "lucide-react";
+import { AudioLines, RotateCcw, X } from "lucide-react";
 import type { ChatMessage, Contact, ProgressRecord } from "../types";
 import {
   AUDIO_ACCEPT,
@@ -377,37 +378,26 @@ export default function AudioFollowUpDialog({
 
   return (
     <WorkspaceDialog
-      title={contact?.remarkName || contact?.nickname || "选择客户"}
-      subtitle={step === "review" ? "导入录音" : "每日梗概"}
+      title="导入录音"
+      headerContent={<FollowupHeading title="导入录音" contact={initialContactId ? contact : undefined} />}
       accessibleTitle="导入录音记录"
       size="chat"
-      className="audio-import-dialog"
+      className={"audio-import-dialog wb-intake" + (file ? "" : " intake-start")}
       bodyClassName="min-h-0 overflow-y-auto p-0"
       onClose={close}
       closeDisabled={busy === "save"}
     >
       <fieldset disabled={Boolean(busy) || confirmClose} className="min-w-0">
         {!initialContactId && (
-          <div className="px-5 pt-4">
-            <Field label="客户">
-              <Select
-                searchable
-                placeholder="选择客户"
-                value={contactId}
-                onValueChange={(id) => {
-                  setContactId(id);
-                  setSummary("");
-                  setStep("review");
-                }}
-              >
-                {contacts.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.remarkName || item.nickname}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
+          <IntakeCustomer
+            contacts={contacts}
+            value={contactId}
+            onChange={(id) => {
+              setContactId(id);
+              setSummary("");
+              setStep("review");
+            }}
+          />
         )}
         <div
           className={
@@ -415,19 +405,8 @@ export default function AudioFollowUpDialog({
             (step === "summary" ? "chat-summary-grid audio-summary-grid" : "")
           }
         >
-          <aside className="chat-sources audio-sources">
-            <div className="import-source-heading text-xs text-gray-500">
-              <span>录音或录屏文件</span>
-              <span className="import-source-count">{file ? "1 个" : "0 个"}</span>
-              <Button
-                variant={file ? "secondary" : "primary"}
-                className="import-source-add-mobile"
-                onClick={() => upload.current?.click()}
-              >
-                <FileUp size={16} />
-                {file ? "更换录音或录屏" : "选择录音或录屏"}
-              </Button>
-            </div>
+          <IntakeRail type="audio" summary={step === "summary"}>
+            <IntakeSource type="audio" count={file ? 1 : 0} onPick={() => upload.current?.click()} />
             <input
               ref={upload}
               type="file"
@@ -443,7 +422,7 @@ export default function AudioFollowUpDialog({
               <div className="audio-source-file">
                 <div className="audio-file-heading">
                   <AudioLines size={18} aria-hidden="true" />
-                  <strong>{file.name}</strong>
+                  <strong title={file.name}>{file.name}</strong>
                   <IconButton
                     aria-label="移除录音或录屏"
                     onClick={() => {
@@ -491,21 +470,10 @@ export default function AudioFollowUpDialog({
                   </Button>
                 )}
               </div>
-            ) : (
-              <div className="chat-empty import-audio-empty">
-                添加录音或录屏
-              </div>
-            )}
-            <Button
-              className="import-source-add-desktop"
-              onClick={() => upload.current?.click()}
-            >
-              <FileUp size={16} />
-              {file ? "更换录音或录屏" : "选择录音或录屏"}
-            </Button>
+            ) : null}
             {step === "summary" && (
               <>
-                <h3 className="text-sm font-semibold">录音原文</h3>
+                <h3 className="intake-reference-title text-sm font-semibold">录音原文</h3>
                 {transcript && (
                   <div className="chat-source-quote">
                     <p>{transcript}</p>
@@ -513,7 +481,7 @@ export default function AudioFollowUpDialog({
                 )}
               </>
             )}
-          </aside>
+          </IntakeRail>
           <section className="chat-review audio-review">
             {step === "review" ? (
               <>
@@ -556,9 +524,9 @@ export default function AudioFollowUpDialog({
                 <Field label="录音原文">
                   <Textarea
                     aria-label="录音原文"
-                    rows={12}
+                    rows={file ? 12 : 4}
                     value={transcript}
-                    placeholder="选择录音或录屏后自动转录"
+                    placeholder="选取文件后自动转录，可在这里校对原文"
                     onChange={(event) => {
                       setTranscript(event.target.value);
                       setReviewed(false);
@@ -677,7 +645,7 @@ export default function AudioFollowUpDialog({
             </p>
           )}
           {confirmClose ? (
-            <div className="flex items-center justify-end gap-2">
+            <div className="intake-confirm">
               <p className="mr-auto text-sm">要放弃这次导入吗？</p>
               <Button onClick={() => setConfirmClose(false)}>继续编辑</Button>
               <Button
@@ -691,7 +659,7 @@ export default function AudioFollowUpDialog({
               </Button>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="intake-actions">
               <div className="text-xs text-gray-500">
                 {step === "summary"
                   ? profilePatch

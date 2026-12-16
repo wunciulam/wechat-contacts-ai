@@ -1,3 +1,5 @@
+import { FollowupHeading } from "./FollowupIntake";
+import { CalendarCheck } from "lucide-react";
 import React, { useState, useRef } from "react";
 import type { Contact, ProgressRecord, FollowupRules } from "../types";
 import type { FollowupBundle } from "../services/followupMutation";
@@ -81,7 +83,8 @@ export function FollowupResultDialog({
   return (
     <WorkspaceDialog
       title={contact.remarkName || contact.nickname}
-      subtitle={task ? "完成跟进" : "写跟进"}
+      className="wb-intake"
+      headerContent={<FollowupHeading contact={contact} title={task ? "完成跟进" : "写跟进"} />}
       accessibleTitle={task ? "记录跟进结果" : "写跟进"}
       compact
       mobileFullscreen
@@ -89,8 +92,9 @@ export function FollowupResultDialog({
       onClose={close}
       closeDisabled={busy}
     >
-      <fieldset disabled={busy || confirm} className="space-y-5 min-w-0">
-        {task && <p className="text-sm font-semibold">{task.content}</p>}
+      <fieldset disabled={busy || confirm} className="intake-form">
+        {task && <p className="intake-note intake-context">{task.content}</p>}
+        <div className="intake-fields">
         <Field label="实际沟通日期">
           <Input
             type="date"
@@ -113,6 +117,7 @@ export function FollowupResultDialog({
             <option value="internal">内部准备</option>
           </Select>
         </Field>
+        </div>
         <Field label={channel === "internal" ? "工作结果" : "沟通结果"}>
           <Textarea
             rows={4}
@@ -122,7 +127,7 @@ export function FollowupResultDialog({
           />
         </Field>
         {task && (
-          <label className="flex gap-2 items-center text-sm">
+          <label className="intake-check flex gap-2 items-center text-sm">
             <input
               type="checkbox"
               className="result-completion"
@@ -185,7 +190,7 @@ export function FollowupScheduleDialog({
   onClose: () => void;
 }) {
   const initialAction = task?.content ?? text,
-    initialDate = task?.date || chinaDate;
+    initialDate = useRef(task?.date || chinaDate()).current;
   const [action, setAction] = useState(initialAction),
     [date, setDate] = useState(initialDate),
     [busy, setBusy] = useState(false),
@@ -238,7 +243,8 @@ export function FollowupScheduleDialog({
   return (
     <WorkspaceDialog
       title={contact.remarkName || contact.nickname}
-      subtitle={task ? "编辑待办" : "安排跟进"}
+      className="wb-intake"
+      headerContent={<FollowupHeading contact={contact} title={task ? "编辑待办" : "安排跟进"} />}
       accessibleTitle={task ? "编辑待办" : "安排跟进"}
       compact
       mobileFullscreen
@@ -254,7 +260,7 @@ export function FollowupScheduleDialog({
       }}
       closeDisabled={busy}
     >
-      <fieldset disabled={busy} className="space-y-5">
+      <fieldset disabled={busy} className="intake-form">
         <Field label="跟进动作">
           <Textarea
             rows={3}
@@ -311,7 +317,7 @@ export function FollowupRulesDialog({
   return (
     <WorkspaceDialog
       title="提醒规则"
-      subtitle="可调整的初始参数"
+      className="wb-intake intake-rules"
       compact
       mobileFullscreen
       mobileBack
@@ -320,15 +326,17 @@ export function FollowupRulesDialog({
       }}
       closeDisabled={busy}
     >
-      <div className="space-y-5">
-        <div>
-          <h3 className="text-sm font-medium">客户约定优先</h3>
-          <p className="mt-2 text-sm text-gray-600">
-            有约定日期按约定提醒；已有对应待办追踪原任务。
-          </p>
+      <div className="intake-form">
+        <div className="intake-note">
+          <CalendarCheck size={16} aria-hidden="true" />
+          <div>
+            <h3>客户约定优先</h3>
+            <p>有约定日期按约定提醒；已有对应待办追踪原任务。</p>
+          </div>
         </div>
+        <div className="intake-rule-list">
         {rows.map(([key, label]) => (
-          <div key={key} className="flex gap-6 items-center">
+          <div key={key} className="intake-rule">
             <label htmlFor={key} className="flex-1 text-sm">
               {label}
             </label>
@@ -348,12 +356,11 @@ export function FollowupRulesDialog({
             <span className="text-xs text-gray-500">天</span>
           </div>
         ))}
-        <p className="text-sm text-gray-600">
-          达到间隔仅进入检查；激活还需要回访约定、暂停原因或新切入点。
-        </p>
-        <p className="text-xs text-gray-500">
-          明确拒绝联系或尚在约定等待期时，不推荐联系。
-        </p>
+        </div>
+        <div className="intake-help">
+          <p>达到间隔仅进入检查；激活还需要回访约定、暂停原因或新切入点。</p>
+          <p>明确拒绝联系或尚在约定等待期时，不推荐联系。</p>
+        </div>
       </div>
       <WorkspaceDialogFooter>
         {error && (
