@@ -1,7 +1,6 @@
 import GlobalNotifications from './components/GlobalNotifications';
 import CategoryDeleteDialog from './components/CategoryDeleteDialog';
 import {notify} from './services/notifications';
-import {matchesCustomerFilters} from './services/customerFilters';
 import AiSettingsDialog from "./components/AiSettingsDialog";
 import CustomerDetailDialog, {
   type CustomerRequest,
@@ -37,6 +36,7 @@ import {
 import RenewalWorkspace from "./components/RenewalWorkspace";
 import React, { useState, useEffect, useRef } from "react";
 import Sidebar from "./components/Sidebar";
+import { ContactDirectory } from "./components/ui/ClientPicker";
 import { allTagNames, emptyDirectory, remapTags, retagContacts, updateDirectory, type TagChange } from "./services/tagDirectory";
 import { loadTagDirectory, saveTagDirectory } from "./services/tagDirectoryStorage";
 import AuthGate from "./components/AuthGate";
@@ -324,7 +324,6 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const [fwdPayload, setFwdPayload] = useState<unknown>(null);
 
   const [boardOpen, setBoardOpen] = useState(false);
-  const [selectedCategories,setSelectedCategories]=useState<Set<string>>(new Set());
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
   const [isLoaded, setIsLoaded] = useState(previewMode);
   const [currentView, setCurrentView] = useState<MainView>(() => readAppLocation().view);
@@ -1346,6 +1345,30 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       return next;
     });
   };
+  // A request can succeed on the server while its response is lost. Keep the
+  // same identity for retries, and never expose an optimistic person as saved.
+  const pendingPeople = useRef(new Map<string, Contact>());
+  const createPerson = async (input: string): Promise<Contact> => {
+    if (!isLoaded) throw Error("请等待联系人加载完成。");
+    const name = input.trim();
+    const key = contactNameKey(name);
+    if (!key) throw Error("请输入联系人姓名。");
+    await beforePolicySave();
+    if (contactsRef.current.some(c => contactKey(c) === key))
+      throw Error("已有同名联系人，请从列表中选择。");
+    const draft: Contact = pendingPeople.current.get(key) || {
+      id: crypto.randomUUID(), addedAt: Date.now(), nickname: name, remarkName: name,
+      wxid: "", remarkInfo: "", tags: ["潜在客户"], dealProducts: [],
+      intentProducts: [], policies: [], progressHistory: [], followUpStatus: "following",
+    };
+    pendingPeople.current.set(key, draft);
+    const saved = previewMode ? draft : await saveCustomerProfile(draft);
+    if (saved.id !== draft.id || contactKey(saved) !== key)
+      throw Error("未能核对新联系人，请刷新后重试。");
+    pendingPeople.current.delete(key);
+    acceptSavedFollowup(saved);
+    return saved;
+  };
   const openChatImport = (contactId?: string) => {
     if (contactId) setIsModalOpen(false);
     setChatImport({ contactId, restoreProfile: isModalOpen });
@@ -1707,7 +1730,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const handleDeleteCategory=(id:string)=>setCategoryDeleteIds([id]);
   async function deleteCategories(ids:string[]){
     for(const c of contactsRef.current){if(!categoryIds(c).some(id=>ids.includes(id)))continue;const next=categoryIds(c).filter(id=>!ids.includes(id));const saved=await saveCustomerProfile({...c,categoryIds:next,categoryId:next[0]||''},c);acceptSavedFollowup(saved);}
-    const next=categoryLive.current.filter(c=>!ids.includes(c.id));if(!await saveToCloud("categories",next))throw Error("分类未删除，请重试。");categoryLive.current=next;setCategories(next);localStorage.setItem(CATEGORIES_STORAGE_KEY,JSON.stringify(next));setSelectedCategories(old=>new Set([...old].filter(id=>!ids.includes(id))));notify("已删除 "+ids.length+" 个分类");
+    const next=categoryLive.current.filter(c=>!ids.includes(c.id));if(!await saveToCloud("categories",next))throw Error("分类未删除，请重试。");categoryLive.current=next;setCategories(next);localStorage.setItem(CATEGORIES_STORAGE_KEY,JSON.stringify(next));notify("已删除 "+ids.length+" 个分类");
   }
 
   const handleMoveContactToCategory = (
@@ -1716,7 +1739,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     source?: string,
   ) => updateContactCategory(contactId, null, target, source);
 
-  const filteredByCustomer=contacts.filter(c=>matchesCustomerFilters(c,selectedTags,selectedCategories,categories));
+  const filteredByCustomer = selectedTags.size ? contacts.filter(c => c.tags.some(tag => selectedTags.has(tag))) : contacts;
   const deleteTask=async(id:string,task:ProgressRecord)=>{const saved=await saveFollowup(id,"delete",task,task);acceptSavedFollowup(saved);return saved;};
   const renderContent = () => {
     if (mobileAccountOpen) {
@@ -1735,7 +1758,6 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         return (
           <ContactList
             contacts={filteredByCustomer}
-            hasCategoryFilter={selectedCategories.size>0}
             onEdit={(contact) =>
               openCustomerDetail({ id: contact.id, tab: "profile" })
             }
@@ -1754,7 +1776,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             }
             onBatchDelete={handleBatchDelete}
             onRemoveTagFromContact={handleRemoveTagFromContact}
-            onClearTags={() => {setSelectedTags(new Set());setSelectedCategories(new Set());}}
+            onClearTags={() => setSelectedTags(new Set())}
             onUpdateStatus={handleUpdateStatus}
             onBatchUpdateStatus={handleBatchUpdateStatus}
           />
@@ -1763,7 +1785,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         return (
           <FollowupWorkspace
             boardOpen={boardOpen}
-            onCloseBoard={() => setBoardOpen(false)}
+            onBoardChange={setBoardOpen}
             onDeleteTask={deleteTask}
             onOpenMenu={() => setIsMobileSidebarOpen(true)}
             mobileTitle={`跟进记录 (${contacts.filter((c) => (c.progressHistory && c.progressHistory.length > 0) || c.progress).length})`}
@@ -1847,17 +1869,11 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   };
 
   return (
+    <ContactDirectory.Provider value={{ contacts, create: createPerson }}>
     <div className="buddy-app flex flex-col md:flex-row h-screen w-full bg-white overflow-hidden font-sans">
       <GlobalNotifications/>
       {categoryDeleteIds&&<CategoryDeleteDialog categories={categories.filter(c=>categoryDeleteIds.includes(c.id))} count={contacts.filter(c=>categoryIds(c).some(id=>categoryDeleteIds.includes(id))).length} onClose={()=>setCategoryDeleteIds(null)} onDelete={()=>deleteCategories(categoryDeleteIds)}/>}
       <Sidebar
-        categoryCounts={Object.fromEntries(categories.map(category => [
-          category.id, contacts.filter(c => categoryIds(c).includes(category.id)).length,
-        ]))}
-        categories={categories}
-        selectedCategories={selectedCategories}
-        onToggleAllCategories={ids=>setSelectedCategories(new Set(ids))}
-        onSelectCategory={id=>setSelectedCategories(old=>{const next=new Set(old);next.has(id)?next.delete(id):next.add(id);return next;})}
         tags={allTags}
         selectedTags={selectedTags}
         onSelectTag={handleToggleTag}
@@ -1872,7 +1888,6 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         tagState={tagState}
         onSaveTagChange={saveTagChange}
         onRetryTags={() => setTagRetry(n => n + 1)}
-        onOpenBoard={() => { changeView("followups"); setBoardOpen(true); }}
         onToggleAllTags={handleToggleAllTags}
         totalContacts={contacts.length}
         followUpCount={
@@ -2289,6 +2304,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onReorder={handleReorderCategories}
       />
     </div>
+    </ContactDirectory.Provider>
   );
 };
 

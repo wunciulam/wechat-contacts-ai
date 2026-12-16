@@ -1,17 +1,11 @@
 import React, { useState } from "react";
-import { ChevronDown, Columns3, ListFilter } from "lucide-react";
-import type { Category } from "../types";
-import { follows, tagSections, type TagChange, type TagDirectory } from "../services/tagDirectory";
+import { ChevronDown, ListFilter } from "lucide-react";
+import { tagSections, type TagChange, type TagDirectory } from "../services/tagDirectory";
 import { SearchInput } from "./ui/Input";
 import Checkbox from "./ui/Checkbox";
 import Button from "./ui/Button";
 
 export interface FilterProps {
-  categories: Category[];
-  categoryCounts?: Record<string, number>;
-  selectedCategories: Set<string>;
-  onSelectCategory: (id: string) => void;
-  onToggleAllCategories: (ids: string[]) => void;
   tags: string[];
   selectedTags: Set<string>;
   onSelectTag: (tag: string | null) => void;
@@ -21,7 +15,6 @@ export interface FilterProps {
   tagState: "loading" | "failed" | "ready";
   onSaveTagChange: (change: TagChange) => Promise<void>;
   onRetryTags: () => void;
-  onOpenBoard: () => void;
 }
 
 function flip(set: Set<string>, id: string) {
@@ -31,20 +24,17 @@ function flip(set: Set<string>, id: string) {
 }
 
 export default function TagFilters({
-  categories, categoryCounts, selectedCategories, onSelectCategory, onToggleAllCategories,
   tags, selectedTags, onSelectTag, onToggleAllTags, tagDirectory, tagCounts,
-  tagState, onRetryTags, onOpenBoard, onManage, desktop,
+  tagState, onRetryTags, onManage, desktop,
 }: FilterProps & { onManage: () => void; desktop: boolean }) {
   const [expanded, setExpanded] = useState(true);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
-  const count = selectedTags.size + selectedCategories.size;
+  const count = selectedTags.size;
   const sections = tagSections(tagDirectory, tags, query);
-  const matches = categories.filter(c => follows.includes(query) || c.name.toLowerCase().includes(query));
   const clear = () => {
     onSelectTag(null);
-    onToggleAllCategories([]);
     setSearch("");
   };
 
@@ -79,32 +69,7 @@ export default function TagFilters({
               <Button variant="text" onClick={onManage} disabled={tagState !== "ready"}>管理标签</Button>}
           </div>
           {tagState === "failed" && <p role="alert">标签分组读取失败</p>}
-          {query && !matches.length && !sections.length && <p role="status">未找到标签或分组</p>}
-
-          {(!query || matches.length > 0) && (
-            <section className="sidebar-category-filters" aria-label={follows}>
-              <div className="sidebar-category-filter-heading">
-                <Checkbox aria-label="全选客户分类"
-                  checked={categories.length > 0 && selectedCategories.size === categories.length}
-                  indeterminate={selectedCategories.size > 0 && selectedCategories.size < categories.length}
-                  onChange={e => onToggleAllCategories(e.target.checked ? categories.map(c => c.id) : [])} />
-                <h2>{follows}</h2>
-                <Button variant="text" aria-label="分组看板" title="分组看板" onClick={onOpenBoard}>
-                  <Columns3 size={14} />看板
-                </Button>
-              </div>
-              {matches.map(c => (
-                <label key={c.id}
-                  style={desktop ? {"--category-color": c.color} as React.CSSProperties : undefined}
-                  className="sidebar-category-filter-row">
-                  <Checkbox aria-label={"筛选分类：" + c.name} checked={selectedCategories.has(c.id)}
-                    onChange={() => onSelectCategory(c.id)} />
-                  <span className="truncate" title={c.name}>{c.name}</span>
-                  <small>{categoryCounts?.[c.id] ?? 0}</small>
-                </label>
-              ))}
-            </section>
-          )}
+          {query && !sections.length && <p role="status">未找到标签或分组</p>}
 
           {sections.map(group => {
             const open = !!query || !collapsed.has(group.id);

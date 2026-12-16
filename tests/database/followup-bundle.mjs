@@ -25,6 +25,10 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(fs.readFileSync(new URL(
+  "../../supabase/migrations/20261216133800_lead_multiple_tasks.sql",
+  import.meta.url,
+), "utf8"));
 await db.exec(
   "create trigger protect_contact_followups_v1 before update of data on app_data for each row when(new.data_type='contacts') execute function guard_contact_followups_v1();grant select,update,insert on app_data to anon;",
 );
@@ -98,4 +102,19 @@ await assert.rejects(
 console.log(
   "PASS SQL atomic completion, retry, conflict, rollback, undo, duplicate-task and stale-analysis checks",
 );
+const pending = [
+  { ...task, id: "a", content: "发送计划书", sourceRecordId: record.id },
+  { ...task, id: "b", content: "确认预算", sourceRecordId: record.id, date: "" },
+  { ...task, id: "c", content: "发送计划书", sourceRecordId: record.id, date: "2026-11-25" },
+];
+const multiple = { writes: pending.map(record => ({record, expected: null})) };
+const saved = await save(multiple);
+assert.equal(saved.progressHistory.length, 5);
+assert.deepEqual(await save(multiple), saved);
+await assert.rejects(save({ writes: [
+  {record: {...pending[0], id: "d", content: "准备保单"}, expected: null},
+  {record: {...pending[1], id: "e"}, expected: null},
+]}));
+assert.deepEqual(await save({writes:[]}), saved);
+console.log("PASS SQL multi-task scheduling, retries, duplicate rejection and rollback");
 await db.close();

@@ -1,5 +1,6 @@
 import Input from './ui/Input';
 import Select from './ui/Select';
+import ClientPicker from './ui/ClientPicker';
 import React from 'react';
 import type {Contact} from '../types';
 import type {ManagedPolicy} from '../services/renewal';
@@ -23,18 +24,6 @@ export default function PolicyFieldsForm({value,onChange,contacts,identityReadon
 }) {
   const formId=React.useId();
   const fieldMap = new Map(policyFields.map(f=>[f[0],f]));
-  // Only show a phone tail when two contacts would otherwise look identical.
-  const nameCounts = new Map<string, number>();
-  for (const c of contacts) {
-    const name = String(c.remarkName || c.nickname || '').trim();
-    if (name) nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
-  }
-  const contactLabel = (c: Contact) => {
-    const name = String(c.remarkName || c.nickname || '').trim();
-    const phone = String(c.phoneNumber ?? '').replace(/\D/g, '');
-    const duplicated = !!name && (nameCounts.get(name) || 0) > 1;
-    return duplicated && phone ? `${name}（手机尾号 ${phone.slice(-4)}）` : name;
-  };
   return <div className="wb-policy-fields space-y-6">{groups.map(group=><fieldset key={group.label} disabled={disabled}>
     <legend className="mb-4 text-sm font-semibold">{group.label}</legend>
     <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">{group.keys.map(key=>{
@@ -44,13 +33,13 @@ export default function PolicyFieldsForm({value,onChange,contacts,identityReadon
       return <div key={k} className="min-w-0"><label htmlFor={`${formId}-${k}`} className="block text-xs font-medium text-gray-500">
         {label}{(k==='productName'||requireApplicant&&k==='applicant')&&<span aria-hidden="true"> *</span>}
         </label>
-        {k==='applicant'||k==='insured'?<Select searchable id={`${formId}-${k}`} required={requireApplicant&&k==='applicant'} className="mt-1.5" value={value[k==='applicant'?'applicantId':'insuredId']||''} onValueChange={selectedValue => {
-          const c=contacts.find(c=>c.id===selectedValue);
-          onChange({...value,[k]:c?c.remarkName||c.nickname:value[k],[k==='applicant'?'applicantId':'insuredId']:c?.id});
-        }}>
-          <option value="" disabled>{textValue||'选择客户'}</option>
-          {contacts.map(c=><option value={c.id} key={c.id}>{contactLabel(c)}</option>)}
-        </Select>:k==='status'?<Select id={`${formId}-${k}`} className="mt-1.5" value={textValue} onValueChange={update}>{['正式保单','待生效','中止保单','终止保单','已撤单','已退保','拒保',...(!['正式保单','待生效','中止保单','终止保单','已撤单','已退保','拒保'].includes(textValue)?[textValue]:[])].map(v=><option key={v} value={v}>{v||'待补充'}</option>)}</Select>:k==='paymentFrequency'?<Select id={`${formId}-${k}`} className="mt-1.5" value={textValue} onValueChange={selectedValue => update(selectedValue)}>
+        {k==='applicant'||k==='insured'?<ClientPicker
+          id={`${formId}-${k}`} required={requireApplicant&&k==='applicant'} className="mt-1.5"
+          contacts={contacts} value={value[k==='applicant'?'applicantId':'insuredId']||''}
+          disabled={disabled} placeholder={textValue||'选择客户'}
+          onChange={(id, c) => onChange({...value,[k]:c.remarkName || c.nickname,
+            [k==='applicant'?'applicantId':'insuredId']:id})}
+        />:k==='status'?<Select id={`${formId}-${k}`} className="mt-1.5" value={textValue} onValueChange={update}>{['正式保单','待生效','中止保单','终止保单','已撤单','已退保','拒保',...(!['正式保单','待生效','中止保单','终止保单','已撤单','已退保','拒保'].includes(textValue)?[textValue]:[])].map(v=><option key={v} value={v}>{v||'待补充'}</option>)}</Select>:k==='paymentFrequency'?<Select id={`${formId}-${k}`} className="mt-1.5" value={textValue} onValueChange={selectedValue => update(selectedValue)}>
           {['','期交-年','期交-半年','期交-季','期交-月','趸交',...(!['','期交-年','期交-半年','期交-季','期交-月','趸交'].includes(textValue)?[textValue]:[])].map(v=><option key={v} value={v}>{v||'待补充'}</option>)}
         </Select>:<Input id={`${formId}-${k}`} className="mt-1.5" type={type||'text'} required={k==='productName'}
           readOnly={identityReadonly&&['policyNumber','company'].includes(k)&&Boolean(value[k])}

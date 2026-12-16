@@ -75,14 +75,13 @@ const Sidebar: React.FC<SidebarProps> = (props) => {
             </Button>
           </div>
 
-          <div className="side-views space-y-1 mb-6 hidden md:block">
+          <div className="side-views hidden md:grid">
             {!compact && <p className="px-3 text-xs font-semibold text-gray-500  mb-2">工作台</p>}
             {[
-              { id: 'contacts', label: '全部联系人', short: '全部', icon: Users, count: totalContacts },
               { id: 'followups', label: '跟进工作台', short: '跟进', icon: workbench ? PanelTop : ClipboardList, count: followUpCount },
-
+              { id: 'contacts', label: '全部联系人', short: '全部', icon: Users, count: totalContacts },
               { id: 'policies', label: '保单管理', short: '保单', icon: FileText, count: policyCount }
-            ].sort((a,b) => workbench ? Number(b.id === "followups") - Number(a.id === "followups") : 0).map(item => (
+            ].map(item => (
               <Button
                 key={item.id} aria-current={isViewActive(item.id as any) ? "page" : undefined}
                 onClick={() => { onChangeView(item.id as any); if(item.id === 'contacts') onSelectTag(null); onCloseMobile?.(); }}
@@ -107,7 +106,6 @@ const Sidebar: React.FC<SidebarProps> = (props) => {
           </div>
 
           {!compact && <TagFilters {...props} desktop={isDesktop}
-            onOpenBoard={() => { props.onOpenBoard(); onCloseMobile?.(); }}
             onManage={() => { setManagerOpen(true); onCloseMobile?.(); }}
           />}
         </div>

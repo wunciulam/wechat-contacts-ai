@@ -182,14 +182,7 @@ export default function FollowupCustomerPanel({
         : stageIndex === STAGES.length - 1
           ? "已完成"
           : "待确认",
-    existingAction = pending.find(
-      (t) =>
-        t.content === a?.nextAction ||
-        Boolean(
-          t.sourceRecordId &&
-          a?.evidence.some((e) => e.recordId === t.sourceRecordId),
-        ),
-    ),
+    existingAction = pending.find(t => t.content === a?.nextAction),
     ignored = ignoredLocal,
     todos = (a?.todos || []).filter(
       (t) => t.content.trim() && !isIgnoredTodo(t.content, ignored),
@@ -557,9 +550,14 @@ export default function FollowupCustomerPanel({
                   {error}
                 </p>
               )}
-              {pending.length > 0 && (
-                <section className="followup-customer-tasks">
-                  <h3>已有待办</h3>
+              <section className="followup-customer-tasks">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3>{pending.length ? "已有待办" : "待办"}</h3>
+                    <Button variant="text" className="inline-flex items-center gap-1"
+                      onClick={() => onSchedule("", a?.evidence[0]?.recordId || history[0]?.id)}>
+                      <Plus size={14} />自定义待办
+                    </Button>
+                  </div>
                   {pending.map((task) => (
                     <div
                       id={"pending-" + task.id}
@@ -597,21 +595,20 @@ export default function FollowupCustomerPanel({
                       {onDeleteTask&&<FollowupTaskDelete contactId={contact.id} task={task} onDelete={onDeleteTask}/>}</div>
                     </div>
                   ))}
-                </section>
-              )}
+              </section>
             </aside>
             <section className="followup-history">
               <div className="followup-history-heading">
                 <h3>跟进记录</h3>
-                <div className="flex gap-2">
+                <div className="case-import-actions">
                   {onImportAudio && (
-                    <IconButton aria-label="导入录音" title="导入录音" onClick={onImportAudio}>
-                      <Mic size={16} />
-                    </IconButton>
+                    <Button size="sm" onClick={onImportAudio}>
+                      <Mic size={15} aria-hidden />导入录音
+                    </Button>
                   )}
-                  <IconButton aria-label="导入聊天" title="导入聊天" onClick={onImport}>
-                    <MessagesSquare size={16} />
-                  </IconButton>
+                  <Button size="sm" onClick={onImport}>
+                    <MessagesSquare size={15} aria-hidden />导入聊天
+                  </Button>
                   <Button size="sm" onClick={onWrite}>
                     <Plus size={15} />写跟进
                   </Button>

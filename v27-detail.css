@@ -96,8 +96,18 @@
   .followup-detail-dialog .followup-customer-task label {font-weight:400;font-size:13px;}
   .followup-detail-dialog .followup-history-heading {margin:0 0 22px;min-height:30px;}
   .followup-detail-dialog .followup-history-heading h3 {font-weight:550;color:var(--work-ink);}
-  .followup-detail-dialog .followup-history-heading .icon-btn {color:#68717e;}
-  .followup-detail-dialog .followup-history-heading > div {gap:6px;}
+  .followup-history-heading {flex-wrap:wrap;}
+  .followup-history-heading h3 {white-space:nowrap;}
+  .case-import-actions {display:flex;flex-wrap:wrap;gap:8px;}
+  .case-import-actions > .btn {display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+  @media (max-width:767px) {
+    .case-import-actions {display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;gap:8px;}
+    .case-import-actions > .btn {min-width:0;padding-inline:4px;min-height:44px;gap:4px;font-size:14px;}
+  }
+  @media (max-width:359px) {
+    .case-import-actions {gap:4px;}
+    .case-import-actions > .btn {font-size:13px;}
+  }
   .followup-detail-dialog .followup-history-year > h4 {
     position:absolute;margin:0;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);
   }
@@ -132,7 +142,7 @@
     }
     .followup-detail-dialog .followup-ai-todo-actions .ui-text-button,
     .followup-detail-dialog .followup-ai-evidence > .ui-text-button {min-height:20px;height:auto;padding-block:0;}
-    .followup-detail-dialog .followup-history-heading .icon-btn,.case-event-meta .icon-btn {min-height:28px;width:28px;height:28px;}
+    .case-event-meta .icon-btn {min-height:28px;width:28px;height:28px;}
     .case-script-head .icon-btn {width:22px;height:22px;min-height:22px;}
     .followup-detail-dialog .followup-customer-task {flex-direction:row;gap:10px;}
     .followup-detail-dialog .followup-customer-task input[type=checkbox] {

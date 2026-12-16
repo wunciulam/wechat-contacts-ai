@@ -2,7 +2,8 @@ import React from "react";
 import Input, { Textarea } from "./Input";
 import PasswordInput from "./PasswordInput";
 import Select from "./Select";
-const CONTROLS = [Input, Textarea, Select, PasswordInput];
+import ClientPicker from "./ClientPicker";
+const CONTROLS = [Input, Textarea, Select, PasswordInput, ClientPicker];
 export default function Field({
   label,
   children,

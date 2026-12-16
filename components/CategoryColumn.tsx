@@ -1,7 +1,8 @@
 import Button, {IconButton} from './ui/Button';
 import {SearchInput} from './ui/Input';
+import {personMatches, personNamed} from './ui/ClientPicker';
 import {WorkbenchAvatar} from './WorkbenchAvatar';
-import {boardCardId,contactKey,contactNameKey} from '../services/contactIdentity';
+import {boardCardId,contactNameKey} from '../services/contactIdentity';
 import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -58,19 +59,23 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
 
   const name = isUncategorized ? '未分类' : category!.name;
   // Keep the full membership for add/duplicate checks while the view is narrowed.
-  const visible = query ? contacts.filter(contact =>
-    contactKey(contact).includes(query) || contactNameKey(contact.nickname).includes(query)
-  ) : contacts;
+  const visible = query ? contacts.filter(contact => personMatches(contact, query)) : contacts;
 
   const targetCategoryId=isUncategorized?'__uncategorized__':category!.id;
   const perform=async(work:()=>void|Promise<void>)=>{if(saving)return;setSaving(true);setError('');try{await work();setIsAdding(false);setSearchQuery('');}catch(e){setError(e instanceof Error?e.message:'分类未保存，请重试。');}finally{setSaving(false);}};
   const handleAddContact=(id:string)=>perform(()=>onAddToFollowUp?.(id,targetCategoryId));
   const handleQuickCreate=()=>{if(searchQuery.trim())return perform(()=>onQuickCreateContact?.(searchQuery.trim(),targetCategoryId));};
 
-  const filteredAvailableContacts = !isAdding ? [] : availableContacts.filter(c =>
-    !contacts.some(ac => ac.id === c.id) &&
-    (c.remarkName || c.nickname || '').toLowerCase().includes(searchQuery.toLowerCase())
+  const key = contactNameKey(searchQuery);
+  const members = new Set(isAdding ? contacts.map(c => c.id) : []);
+  const candidates = !isAdding ? [] : availableContacts.filter(c =>
+    !members.has(c.id) && personMatches(c, key)
   );
+  // Keep an exact match above the ten suggestions even in a large directory.
+  const exact = key ? candidates.filter(c => personNamed(c, key)) : [];
+  const suggestions = exact.length ? [...exact, ...candidates.filter(c => !personNamed(c, key))] : candidates;
+  const canCreate = isAdding && !!key && !!onQuickCreateContact && !exact.length &&
+    !contacts.some(c => personNamed(c, key));
 
   return (
     <div
@@ -122,32 +127,28 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
             </IconButton>
           </div>
           <div className="max-h-40 overflow-y-auto space-y-1">
-            {filteredAvailableContacts.length === 0 ? (
-              searchQuery.trim() && !contacts.some(c=>contactKey(c)===contactNameKey(searchQuery)) ? (
-                /* 搜索无结果时，直接创建 */
-                <Button
-                  disabled={saving} onClick={handleQuickCreate}
-                  className="w-full text-left px-2 py-2 text-xs hover:bg-gray-100 rounded transition-colors flex items-center gap-2 text-gray-600" variant="plain"
-                >
-                  <UserPlus size={14} />
-                  <span>添加 "<span className="font-medium text-gray-900">{searchQuery.trim()}</span>"</span>
-                </Button>
-              ) : (
-                <p className="text-xs text-gray-500 text-center py-2">{searchQuery.trim()?'已在此分类':'无更多联系人'}</p>
-              )
-            ) : (
-              filteredAvailableContacts.slice(0, 10).map(contact => (
-                <Button
-                  key={contact.id}
-                  disabled={saving} onClick={() => handleAddContact(contact.id)}
-                  className="w-full text-left px-2 py-1.5 text-xs hover:bg-gray-100 rounded transition-colors flex items-center gap-2" variant="plain"
-                >
-                  <WorkbenchAvatar name={contact.remarkName || contact.nickname}/>
-                  <span className="truncate">{contact.remarkName || contact.nickname}</span>
-                </Button>
-              ))
+            {suggestions.slice(0, 10).map(contact => (
+              <Button
+                key={contact.id}
+                disabled={saving} onClick={() => handleAddContact(contact.id)}
+                className="w-full text-left px-2 py-1.5 text-xs hover:bg-gray-100 rounded transition-colors flex items-center gap-2" variant="plain"
+              >
+                <WorkbenchAvatar name={contact.remarkName || contact.nickname}/>
+                <span className="truncate">{contact.remarkName || contact.nickname}</span>
+              </Button>
+            ))}
+            {!suggestions.length && !canCreate && (
+              <p className="text-xs text-gray-500 text-center py-2">{key ? '已在此分类' : '无更多联系人'}</p>
             )}
           </div>
+          {canCreate && (
+            <Button disabled={saving} onClick={handleQuickCreate}
+              className="w-full text-left px-2 py-2 text-xs hover:bg-gray-100 rounded transition-colors flex items-center gap-2" variant="plain"
+            >
+              <UserPlus size={14} className="shrink-0" />
+              <span className="min-w-0 truncate">新增联系人「{searchQuery.trim()}」</span>
+            </Button>
+          )}
         </div>
       )}
 

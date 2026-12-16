@@ -1,0 +1,18 @@
+@layer components {
+  .wb-task-schedule .wb-schedule-row {
+    display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  }
+  .wb-task-schedule .wb-schedule-row + .wb-schedule-row {
+    margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--work-line);
+  }
+  .wb-schedule-date {
+    display:flex; align-items:center; gap:12px; min-width:0;
+  }
+  .wb-schedule-date .ui-date-field { width:190px; min-width:0; }
+  .wb-schedule-date > .ui-text-button { flex:none; color:var(--work-muted); }
+  .wb-schedule-date > .icon-btn { margin-left:auto; }
+  @media (max-width:767px) {
+    .wb-schedule-date { gap:8px; }
+    .wb-schedule-date .ui-date-field { flex:1; }
+  }
+}

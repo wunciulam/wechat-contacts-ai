@@ -20,11 +20,13 @@ async (page) => {
   await menuButton.click();
   const drawer = page.locator(".ui-navigation-drawer");
   await drawer.waitFor();
-  const categorySection = drawer.locator(".sidebar-category-filters");
-  const firstCategory = categorySection.locator(".sidebar-category-filter-row").first();
-  const categoryBefore = {
-    row: (await size(firstCategory)).height,
-    heading: (await size(categorySection.locator(".sidebar-category-filter-heading"))).height,
+  assert(await drawer.locator(".sidebar-category-filters").count() === 0, "legacy customer categories still visible");
+  assert(await drawer.getByText(/看板/).count() === 0, "drawer should not link to board");
+  const tagSection = drawer.locator(".tag-filter-section").first();
+  const firstTag = tagSection.locator(".tag-filter-row").first();
+  const tagBefore = {
+    row: (await size(firstTag)).height,
+    heading: (await size(tagSection.locator(".tag-section-heading"))).height,
   };
   const smallTargets = await drawer
     .locator("button:visible, input[type=checkbox]:visible, [role=button]:visible")
@@ -53,18 +55,18 @@ async (page) => {
     .evaluate((element) => getComputedStyle(element).opacity);
   assert(tagActionOpacity === "1", "touch tag actions are still hover-only");
   assert(
-    (await categorySection.getByRole("button", { name: /删除.*分类/ }).count()) === 0,
+    (await tagSection.getByRole("button", { name: /删除.*分类/ }).count()) === 0,
     "category filters still expose category deletion",
   );
-  await firstCategory.click();
-  const categoryAfter = {
-    row: (await size(firstCategory)).height,
-    heading: (await size(categorySection.locator(".sidebar-category-filter-heading"))).height,
+  await firstTag.click();
+  const tagAfter = {
+    row: (await size(firstTag)).height,
+    heading: (await size(tagSection.locator(".tag-section-heading"))).height,
   };
   assert(
-    Math.abs(categoryBefore.row - categoryAfter.row) <= 1 &&
-      Math.abs(categoryBefore.heading - categoryAfter.heading) <= 1,
-    `category filter changes height after selection: ${JSON.stringify({ categoryBefore, categoryAfter })}`,
+    Math.abs(tagBefore.row - tagAfter.row) <= 1 &&
+      Math.abs(tagBefore.heading - tagAfter.heading) <= 1,
+    `tag filter changes height after selection: ${JSON.stringify({ tagBefore, tagAfter })}`,
   );
   await page.screenshot({
     animations: "disabled",
@@ -248,8 +250,8 @@ async (page) => {
   return {
     passed: true,
     aiIcon: "sparkles",
-    categoryFilter: categoryBefore,
-    categoryFilterStable: true,
+    tagFilter: tagBefore,
+    tagFilterStable: true,
     centerAddButton: addBox,
     bottomNavigation: navButtons,
     quickAddBottom: sheetBox,

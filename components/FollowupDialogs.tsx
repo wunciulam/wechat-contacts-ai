@@ -1,12 +1,14 @@
 import { FollowupHeading } from "./FollowupIntake";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, Plus, Trash2 } from "lucide-react";
+import { notify } from "../services/notifications";
+import "../v30-tasks.css";
 import React, { useState, useRef } from "react";
 import type { Contact, ProgressRecord, FollowupRules } from "../types";
 import type { FollowupBundle } from "../services/followupMutation";
 import { chinaDate, isChatDate } from "../services/chatAnalysis";
 import { tasks } from "../services/followupDomain";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
-import Button from "./ui/Button";
+import Button, { IconButton } from "./ui/Button";
 import Input, { Textarea } from "./ui/Input";
 import Select from "./ui/Select";
 import Field from "./ui/Field";
@@ -174,6 +176,7 @@ export function FollowupResultDialog({
     </WorkspaceDialog>
   );
 }
+type ScheduleDraft = { id: string; action: string; date: string };
 export function FollowupScheduleDialog({
   contact,
   text,
@@ -189,49 +192,78 @@ export function FollowupScheduleDialog({
   onSave: BundleSave;
   onClose: () => void;
 }) {
-  const initialAction = task?.content ?? text,
-    initialDate = useRef(task?.date || chinaDate()).current;
-  const [action, setAction] = useState(initialAction),
-    [date, setDate] = useState(initialDate),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  const id = useRef(crypto.randomUUID()),
-    running = useRef(false);
-  async function save() {
+  const [initial] = useState<ScheduleDraft>(() => ({
+    id: task?.id || crypto.randomUUID(),
+    action: task?.content ?? text,
+    date: task?.date ?? chinaDate(),
+  }));
+  const [rows, setRows] = useState([initial]);
+  const [busy, setBusy] = useState(false);
+  const [discard, setDiscard] = useState(false);
+  const [error, setError] = useState("");
+  const running = useRef(false);
+  const title = task ? "编辑待办" : text ? "安排跟进" : "自定义待办";
+  const multiple = rows.length > 1;
+
+  function close() {
     if (running.current) return;
-    if (!action.trim() || !isChatDate(date)) {
-      setError("请填写跟进动作和计划日期。");
-      return;
-    }
-    if (
-      tasks(contact).some(
-        (t) =>
-          t.id !== task?.id && t.content.trim() === action.trim(),
-      )
-    ) {
-      setError("已有相同待办，可在客户面板调整计划。");
-      return;
+    const changed = multiple || rows[0].action !== initial.action || rows[0].date !== initial.date;
+    if (changed) setDiscard(true);
+    else onClose();
+  }
+  function patch(id: string, change: Partial<Pick<ScheduleDraft, "action" | "date">>) {
+    setError("");
+    setRows(current => current.map(row => row.id === id ? { ...row, ...change } : row));
+  }
+  function focusRow(id: string) {
+    requestAnimationFrame(() => {
+      const input = document.getElementById("schedule-action-" + id);
+      input?.focus({ preventScroll: true });
+      input?.closest("fieldset")?.scrollIntoView({ block: "nearest" });
+    });
+  }
+  function addRow() {
+    const row = { id: crypto.randomUUID(), action: "", date: chinaDate() };
+    setError("");
+    setRows(current => [...current, row]);
+    focusRow(row.id);
+  }
+  function removeRow(index: number) {
+    setError("");
+    setRows(rows.filter((_, i) => i !== index));
+    focusRow(rows[index + 1]?.id || rows[index - 1].id);
+  }
+  async function save() {
+    if (running.current || discard) return;
+    const open = tasks(contact).filter(t => t.id !== task?.id);
+    const seen = new Set(open.map(t => JSON.stringify([t.content.trim(), t.date || ""])));
+    for (const [index, row] of rows.entries()) {
+      const key = JSON.stringify([row.action.trim(), row.date]);
+      const prefix = multiple ? "第 " + (index + 1) + " 条：" : "";
+      if (!row.action.trim() || (row.date && !isChatDate(row.date)) || seen.has(key)) {
+        setError(prefix + (!row.action.trim() ? "请输入跟进动作。" :
+          row.date && !isChatDate(row.date) ? "请检查计划日期。" :
+          "同一日期已有相同待办，请修改内容或日期。"));
+        focusRow(row.id);
+        return;
+      }
+      seen.add(key);
     }
     running.current = true;
     setBusy(true);
+    setError("");
     try {
+      // Create the batch atomically, keeping every draft ID stable on retry.
       await onSave(contact.id, {
-        writes: [
-          {
-            record: task
-              ? { ...task, date, content: action.trim() }
-              : {
-                  id: id.current,
-                  kind: "task",
-                  date,
-                  content: action.trim(),
-                  completed: false,
-                  ...(sourceRecordId && { sourceRecordId }),
-                },
-            expected: task ?? null,
+        writes: rows.map(({id, action, date}) => ({
+          record: task ? { ...task, date, content: action.trim() } : {
+            id, kind: "task" as const, date, content: action.trim(), completed: false,
+            ...(sourceRecordId && { sourceRecordId }),
           },
-        ],
+          expected: task ?? null,
+        })),
       });
+      notify(task ? "待办已更新" : "已创建 " + rows.length + " 条待办");
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "保存失败，请重试。");
@@ -240,59 +272,56 @@ export function FollowupScheduleDialog({
       setBusy(false);
     }
   }
+
   return (
     <WorkspaceDialog
       title={contact.remarkName || contact.nickname}
-      className="wb-intake"
-      headerContent={<FollowupHeading contact={contact} title={task ? "编辑待办" : "安排跟进"} />}
-      accessibleTitle={task ? "编辑待办" : "安排跟进"}
+      className="wb-intake wb-task-schedule"
+      headerContent={<FollowupHeading contact={contact} title={title} />}
+      accessibleTitle={title}
       compact
       mobileFullscreen
       mobileBack
-      onClose={() => {
-        if (
-          !busy &&
-          (!action.trim() ||
-            (action === initialAction && date === initialDate) ||
-            window.confirm("要放弃当前安排吗？"))
-        )
-          onClose();
-      }}
+      onClose={close}
       closeDisabled={busy}
     >
-      <fieldset disabled={busy} className="intake-form">
-        <Field label="跟进动作">
-          <Textarea
-            rows={3}
-            maxLength={500}
-            value={action}
-            onChange={(e) => setAction(e.target.value)}
-          />
-        </Field>
-        <Field label="计划日期">
-          <Input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </Field>
-      </fieldset>
+      {rows.map((row, index) => (
+        <fieldset key={row.id} disabled={busy || discard} className="wb-schedule-row">
+          <Field label={multiple ? "待办 " + (index + 1) : "跟进动作"}>
+            <Textarea id={"schedule-action-" + row.id} rows={2} maxLength={500}
+              placeholder="输入待办内容" value={row.action}
+              onChange={e => patch(row.id, {action: e.target.value})} />
+          </Field>
+          <div className="wb-schedule-date">
+            <Input type="date" aria-label={multiple ? "计划日期 " + (index + 1) : "计划日期"}
+              value={row.date} placeholder="待安排日期"
+              disabled={busy || discard} onChange={e => patch(row.id, {date: e.target.value})} />
+            <Button variant="text" onClick={() => patch(row.id, {date: row.date ? "" : chinaDate()})}>
+              {row.date ? "暂不设日期" : "设为今天"}
+            </Button>
+            {multiple && <IconButton aria-label={"移除待办 " + (index + 1)}
+              title="移除这条待办" onClick={() => removeRow(index)}>
+              <Trash2 size={16} />
+            </IconButton>}
+          </div>
+        </fieldset>
+      ))}
       <WorkspaceDialogFooter>
-        {error && (
-          <p role="alert" className="w-full text-sm text-danger-600">
-            {error}
-          </p>
-        )}
-        <Button disabled={busy} onClick={onClose}>
-          取消
-        </Button>
-        <Button
-          variant="primary"
-          disabled={busy || !action.trim()}
-          onClick={save}
-        >
-          {busy ? "正在保存…" : task ? "保存修改" : "保存待办"}
-        </Button>
+        {discard ? <>
+          <p className="w-full text-sm">放弃未保存的待办？</p>
+          <Button onClick={() => setDiscard(false)}>继续编辑</Button>
+          <Button variant="danger" onClick={onClose}>放弃</Button>
+        </> : <>
+          {error && <p role="alert" className="w-full text-sm text-danger-600">{error}</p>}
+          {!task && <Button variant="text" className="mr-auto inline-flex items-center gap-1"
+            disabled={busy || rows.length >= 366} onClick={addRow}>
+            <Plus size={15} />再加一条
+          </Button>}
+          <Button disabled={busy} onClick={close}>取消</Button>
+          <Button variant="primary" disabled={busy || rows.some(row => !row.action.trim())} onClick={save}>
+            {busy ? "正在保存…" : task ? "保存修改" : multiple ? "保存 " + rows.length + " 条待办" : "保存待办"}
+          </Button>
+        </>}
       </WorkspaceDialogFooter>
     </WorkspaceDialog>
   );
@@ -331,7 +360,7 @@ export function FollowupRulesDialog({
           <CalendarCheck size={16} aria-hidden="true" />
           <div>
             <h3>客户约定优先</h3>
-            <p>有约定日期按约定提醒；已有对应待办追踪原任务。</p>
+            <p>按各条待办的计划日期提醒；未设日期的待办单独列出。</p>
           </div>
         </div>
         <div className="intake-rule-list">

@@ -2,8 +2,8 @@
 set -eu
 cd "${0:A:h}/.."
 
-url='http://127.0.0.1:4183'
-label='com.baobao.workbench-v29'
+url='http://127.0.0.1:4184'
+label='com.baobao.workbench-v30'
 
 ready() {
   local source
@@ -31,7 +31,7 @@ if ! ready; then
     sleep .4
   done
   if ! ready; then
-    echo "本机预览未能启动：请确认 4183 端口未被其他项目占用。"
+    echo "本机预览未能启动：请确认 4184 端口未被其他项目占用。"
     exit 1
   fi
 fi

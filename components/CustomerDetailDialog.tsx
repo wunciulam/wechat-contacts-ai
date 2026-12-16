@@ -168,10 +168,7 @@ export default function CustomerDetailDialog({
     }
   }
   function arranged(text: string, source?: string) {
-    const old = tasks(live.current).find(
-      (t) =>
-        t.content === text || Boolean(source && t.sourceRecordId === source),
-    );
+    const old = tasks(live.current).find(t => t.content === text);
     if (old) {
       document
         .getElementById("pending-" + old.id)

@@ -1,4 +1,5 @@
 import { SearchInput } from './ui/Input';
+import { AddMissingContact, ContactDirectory, personMatches } from './ui/ClientPicker';
 import { reminderItems, reminderGroups } from './RenewalReminderPanel';
 import { getRenewalSnapshot, subscribeRenewalSnapshot } from '../services/renewalCache';
 import { mergePolicies, migrate } from '../services/renewal';
@@ -214,10 +215,8 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
     return byContact;
   }, [snapshot, contacts]);
 
-  // 可添加到跟进工作台的联系人（尚未跟进）
-  const availableContacts = useMemo(() => {
-    return contacts;
-  }, [contacts]);
+  // Resolve against all real people, including those hidden by a tag filter.
+  const availableContacts = React.useContext(ContactDirectory)?.contacts ?? contacts;
 
   const contactsByCategory = useMemo(() => {
     const groups: Record<string, Contact[]> = {};
@@ -329,6 +328,14 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
               {compact ? '标准显示' : '紧凑显示'}
             </Button>
           </div>
+          {term && !filteredContacts.some(c => personMatches(c, term)) && (
+            <div className="px-4 pb-4">
+              <AddMissingContact query={query} onSelect={person => {
+                setQuery("");
+                onContactClick(person);
+              }} />
+            </div>
+          )}
           <div className="category-board-columns">
             <SortableContext
               items={categories.map(category => `category-sort-${category.id}`)}

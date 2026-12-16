@@ -42,7 +42,7 @@
   .wb-sidebar .side-fold:hover{background:white;color:var(--work-ink)}
   .wb-sidebar .side-navigation {display:flex;flex-direction:column;padding:8px 12px 16px!important;gap:0}
   .wb-sidebar .side-navigation>*{flex:none}
-  .wb-sidebar .side-views {order:0;margin:0 0 30px;display:grid;gap:3px}
+  .wb-sidebar .side-views {order:0;display:grid;gap:8px;margin:0 0 20px}
   .wb-sidebar .side-views>p{display:none}
   .wb-sidebar .side-views>button{
     position:relative;margin:0;display:flex;align-items:center;text-align:left;padding:0 12px;height:36px;gap:8px;
@@ -57,22 +57,6 @@
   .wb-sidebar[data-compact=true] .side-views>button>div{gap:2px}
   .wb-sidebar .side-filters{order:1;display:flex;flex-direction:column;gap:3px;margin:0}
   .wb-sidebar .side-filters>*{margin:0}
-  .wb-sidebar .sidebar-category-filters{order:-1;margin:0 0 18px;padding:0;border-top:0}
-  .wb-sidebar .sidebar-category-filter-heading{padding:0 12px;display:flex;flex-direction:row-reverse;align-items:center;
-    min-height:24px;margin:0 0 6px}
-  .wb-sidebar .sidebar-category-filter-heading h2{font-size:12px;font-weight:400;color:var(--work-muted)}
-  .wb-sidebar .sidebar-category-filter-heading .ui-checkbox-hit {opacity:0}
-  .wb-sidebar .sidebar-category-filters:is(:hover,:focus-within,:has(input:checked)) .sidebar-category-filter-heading .ui-checkbox-hit {opacity:1}
-  .wb-sidebar .sidebar-category-filter-row {display:flex;align-items:center;gap:10px;min-height:36px;padding:4px 12px;
-    border-radius:8px;font-size:13px;color:var(--work-action);margin:0 0 3px}
-  .wb-sidebar .sidebar-category-filter-row>span {min-width:0;overflow-wrap:anywhere}
-  .wb-sidebar .sidebar-category-filter-row .ui-checkbox-hit {display:grid;place-items:center;min-width:16px;width:16px;min-height:20px;height:20px}
-  .wb-sidebar .sidebar-category-filter-row .ui-checkbox {appearance:none;border:0;width:7px;height:7px;
-    border-radius:50%;background:var(--category-color,#517ce1);box-shadow:none}
-  .wb-sidebar .sidebar-category-filter-row:has(input:checked){background:#fff;box-shadow:0 0 0 1px #e4eaf2;font-weight:500}
-  .wb-sidebar .sidebar-category-filter-row .ui-checkbox:checked {width:13px;height:13px;box-shadow:inset 0 0 0 2px white;outline:1px solid var(--category-color,#517ce1)}
-  .wb-sidebar .sidebar-category-filter-row:focus-within{outline:2px solid #81a5dc;outline-offset:1px}
-  .wb-sidebar .sidebar-category-filter-row small{font-size:12px;color:var(--work-muted);margin-left:auto}
   .wb-sidebar .side-tags-toggle,.wb-sidebar .side-add .ui-action {display:flex;align-items:center;
     gap:10px;justify-content:start;min-height:36px;width:100%;padding:0 12px;color:var(--work-action);
     font-weight:400;font-size:13px;border-radius:8px;background:transparent}
@@ -295,17 +279,15 @@
   .wb-sidebar .side-views>button{font-size:13px!important;font-weight:400!important;color:var(--work-action)!important;
     padding-block:0!important;border-radius:8px!important;margin:0!important;background-color:transparent!important}
   .wb-sidebar .side-views>button>div{gap:10px!important}
-  .wb-sidebar .side-views>button[aria-current],.wb-sidebar .side-views>button:hover{
+  .wb-sidebar .side-views>button[aria-current]{
     background-color:white!important;color:var(--work-ink)!important;font-weight:500!important}
-  .wb-sidebar .sidebar-category-filter-heading h2{font-weight:400!important;color:var(--work-muted)!important}
-  .wb-sidebar .sidebar-category-filter-row{font-size:13px!important;color:var(--work-action)!important;gap:10px!important}
+  .wb-sidebar .side-views>button:not([aria-current]):hover{
+    background-color:#eaf0f6!important;color:var(--work-ink)!important}
   .wb-sidebar .side-add{margin:0!important}
   .wb-sidebar .side-add .ui-action{padding:0 12px!important;min-height:36px!important;background:transparent!important;color:var(--work-action)!important;
     justify-content:start!important;gap:10px!important;font-weight:400!important}
   .wb-sidebar .side-add .ui-action:hover{background:white!important}
-  .wb-sidebar .side-views{margin:0 0 30px!important}
   .wb-sidebar .side-filters>*{margin:0!important}
-  .wb-sidebar .side-filters .sidebar-category-filters{margin-bottom:18px!important}
   .wb-sidebar .side-account .truncate{font-size:13px!important;color:var(--work-ink)!important}
   .wb-sidebar .side-account>div{justify-content:start!important}
 }

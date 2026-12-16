@@ -104,11 +104,10 @@ async (page) => {
   };
   page._follow = s;
   page._openCustomerBoard = async () => {
-    const mobile = page.getByRole('button', { name: '筛选与添加', exact: true });
-    if (await mobile.isVisible()) await mobile.click();
-    const filters = page.getByRole('button', { name: /^标签筛选/ });
-    if (await filters.isVisible() && await filters.getAttribute('aria-expanded') === 'false') await filters.click();
-    await page.getByRole('button', { name: '分组看板', exact: true }).click();
+    const board = page.getByRole("tab", { name: "跟进看板", exact: true });
+    await board.click();
+    await page.getByRole("tabpanel", {name: "跟进看板", exact: true}).waitFor();
+    if (await board.getAttribute("aria-selected") !== "true") throw Error("board tab inactive");
   };
   page.removeAllListeners("dialog");page._dialogs=[];page.on("dialog",async d=>{page._dialogs.push(d.message());if(d.type()==="beforeunload")await d.accept();else if(page._autoDismissDialogs!==false)await d.dismiss();});
   await page.route("**/api/followup-ai", r => r.fulfill({json:{configured:false}}));

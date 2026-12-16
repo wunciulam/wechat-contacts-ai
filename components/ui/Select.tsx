@@ -1,6 +1,7 @@
 import { SearchInput } from "./Input";
 import React from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, UserPlus } from "lucide-react";
+import { contactNameKey } from "../../services/contactIdentity";
 import * as Popover from "@radix-ui/react-popover";
 
 type Props = Omit<
@@ -10,10 +11,10 @@ type Props = Omit<
   onValueChange?: (value: string) => void;
   searchable?: boolean;
   placeholder?: string;
-  onCreate?: (name: string) => void;
+  onCreate?: (name: string) => void | Promise<void>;
   openRequest?: number;
 };
-type Option = { value: string; label: React.ReactNode; disabled: boolean };
+type Option = { value: string; label: React.ReactNode; disabled: boolean; personName?: string; alias?: string };
 function optionsFrom(children: React.ReactNode): Option[] {
   return React.Children.toArray(children).flatMap((child) => {
     if (
@@ -21,6 +22,8 @@ function optionsFrom(children: React.ReactNode): Option[] {
         value?: unknown;
         disabled?: boolean;
         children?: React.ReactNode;
+        "data-person-name"?: string;
+        "data-alias"?: string;
       }>(child)
     )
       return [];
@@ -30,6 +33,8 @@ function optionsFrom(children: React.ReactNode): Option[] {
       {
         value: String(child.props.value ?? child.props.children ?? ""),
         label: child.props.children,
+        personName: child.props["data-person-name"],
+        alias: child.props["data-alias"],
         disabled: Boolean(child.props.disabled),
       },
     ];
@@ -53,10 +58,18 @@ export default function Select({
 }: Props) {
   const allOptions = optionsFrom(children);
   const [query, setQuery] = React.useState("");
+  const [creating, setCreating] = React.useState(false);
+  const [createError, setCreateError] = React.useState("");
+  const creatingRef = React.useRef(false);
+  const createButton = React.useRef<HTMLButtonElement>(null);
+  const term = contactNameKey(query);
+  const canCreate = !!onCreate && !!term && !allOptions.some(x =>
+    contactNameKey(x.personName ?? String(x.label)) === term || contactNameKey(x.alias) === term
+  );
   const options = allOptions.filter(
     (x) =>
       !searchable ||
-      String(x.label).toLowerCase().includes(query.trim().toLowerCase()),
+      contactNameKey(String(x.label)).includes(term) || contactNameKey(x.alias).includes(term),
   );
   const [local, setLocal] = React.useState(
     String(defaultValue ?? options[0]?.value ?? ""),
@@ -91,7 +104,23 @@ export default function Select({
       setOpen(true);
     }
   }, [openRequest]);
+  const add = async () => {
+    if (!canCreate || !onCreate || creatingRef.current) return;
+    creatingRef.current = true;
+    setCreating(true);
+    setCreateError("");
+    try {
+      await onCreate(query.trim());
+      setOpen(false);
+    } catch (error) {
+      setCreateError(error instanceof Error ? error.message : "未能新增联系人，请重试。");
+    } finally {
+      creatingRef.current = false;
+      setCreating(false);
+    }
+  };
   const choose = (index: number) => {
+    if (creatingRef.current) return;
     const option = options[index];
     if (!option || option.disabled) return;
     setLocal(option.value);
@@ -114,6 +143,8 @@ export default function Select({
     }
   };
   const keydown = (e: React.KeyboardEvent) => {
+    // Enter while composing a Chinese name accepts the candidate, not a contact.
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || creatingRef.current) return;
     if (
       (e.target as HTMLElement).tagName === "INPUT" &&
       ["Home", "End"].includes(e.key)
@@ -156,10 +187,7 @@ export default function Select({
           );
       }
       else if (options.length) choose(active);
-      else if (onCreate && query.trim()) {
-        onCreate(query.trim());
-        setOpen(false);
-      }
+      else if (canCreate) createButton.current?.focus();
     } else if (e.key.length === 1) {
       const index = options.findIndex(
         (x) =>
@@ -175,6 +203,8 @@ export default function Select({
       <Popover.Root
         open={open}
         onOpenChange={(next) => {
+          if (creatingRef.current) return;
+          setCreateError("");
           setOpen(next);
           if (next) {
             setQuery("");
@@ -236,6 +266,8 @@ export default function Select({
                 trigger.current?.getBoundingClientRect().width ?? 0,
               ),
             }}
+            onEscapeKeyDown={event => { if (creatingRef.current) event.preventDefault(); }}
+            onInteractOutside={event => { if (creatingRef.current) event.preventDefault(); }}
             onOpenAutoFocus={(event) => event.preventDefault()}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
@@ -249,7 +281,9 @@ export default function Select({
                   placeholder="搜索联系人…"
                   aria-label="搜索选项"
                   value={query}
+                  readOnly={creating}
                   onChange={(e) => {
+                    setCreateError("");
                     setQuery(e.target.value);
                     setActive(0);
                   }}
@@ -273,7 +307,7 @@ export default function Select({
                   id={`${listId}-${i}`}
                   role="option"
                   aria-selected={selected === option.value}
-                  disabled={option.disabled}
+                  disabled={option.disabled || creating}
                   data-active={i === active}
                   tabIndex={-1}
                   onPointerMove={() => setActive(i)}
@@ -286,33 +320,30 @@ export default function Select({
                   )}
                 </button>
               ))}
-              {!options.length && (
+              {!options.length && !canCreate && (
                 <p className="px-3 py-2 text-xs text-gray-500">
                   没有匹配的联系人
                 </p>
               )}
             </div>
-            {onCreate &&
-              query.trim() &&
-              !allOptions.some(
-                (x) =>
-                  String(x.label).replace(/\s/g, "") ===
-                  query.replace(/\s/g, ""),
-              ) && (
-                <button
-                  type="button"
-                  className="ui-select-create"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") e.stopPropagation();
-                  }}
-                  onClick={() => {
-                    onCreate(query.trim());
-                    setOpen(false);
-                  }}
-                >
-                  添加“{query.trim()}”
-                </button>
-              )}
+            {canCreate && (
+              <button
+                type="button"
+                ref={createButton}
+                className="ui-select-create"
+                disabled={creating}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+                }}
+                onClick={() => void add()}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <UserPlus size={16} className="shrink-0" aria-hidden />
+                  <span className="truncate">{creating ? "正在保存…" : "新增联系人「" + query.trim() + "」"}</span>
+                </span>
+              </button>
+            )}
+            {createError && <p role="alert" className="px-3 py-2 text-sm text-danger-600">{createError}</p>}
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>

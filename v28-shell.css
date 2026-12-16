@@ -81,10 +81,6 @@
 }
 
 @media(min-width:768px) {
-  .buddy-app .wb-sidebar:not([data-view="followups"]) .sidebar-category-filters {
-    border-top: 1px solid var(--work-line);
-    padding-top: 10px;
-  }
   .buddy-app .wb-sidebar:not([data-view="followups"]) .side-tags {
     max-height: min(28vh, 252px);
     overflow: auto;
@@ -107,7 +103,6 @@
 }
 
 @media(min-width:768px) {
-  .buddy-app .wb-sidebar:not([data-view="followups"]) .side-views { margin-bottom: 10px; }
   .buddy-app .wb-sidebar:not([data-view="followups"]) .side-add { order: 1; margin: 0 0 16px; }
   .buddy-app .wb-sidebar:not([data-view="followups"]) .side-filters { order: 2; }
 }

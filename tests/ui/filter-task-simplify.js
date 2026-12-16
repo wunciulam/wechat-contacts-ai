@@ -10,12 +10,14 @@ async page=>{
  s.profileFail=false;await d.getByRole('button',{name:'重试',exact:true}).click();await page.getByText('客户资料已保存',{exact:true}).waitFor();
  if(JSON.stringify(s.contacts[0].categoryIds)!=='["b"]'||s.contacts[0].categoryId!=='b')throw Error('category not saved');
  await page.keyboard.press('Escape');await page.reload();
- await page.getByLabel('筛选分类：重点跟进',{exact:true}).check();
- if(await page.getByRole('heading',{name:'示例客户',exact:true}).count())throw Error('category filter ignored');
- await page.getByRole('button',{name:'清除筛选',exact:true}).click();if(await page.getByLabel('筛选分类：重点跟进',{exact:true}).isChecked())throw Error('clear filters retained category');await page.getByLabel('筛选分类：老客户',{exact:true}).check();
+ if(await page.locator('.sidebar-category-filters').count())throw Error('legacy classification block rendered');
+ await page.getByLabel('筛选标签：续保',{exact:true}).check();
+ if(await page.getByRole('heading',{name:'示例客户',exact:true}).count())throw Error('tag filter ignored');
+ await page.getByRole('button',{name:'清空筛选',exact:true}).click();
+ if(await page.getByLabel('筛选标签：续保',{exact:true}).isChecked())throw Error('clear filters retained tag');
  await page.getByRole('group',{name:'高潜',exact:true}).click();
  await page.getByRole('heading',{name:'示例客户',exact:true}).waitFor();
- if(await page.getByRole('heading',{name:'其他客户',exact:true}).count())throw Error('tag and category not intersected');
+ if(await page.getByRole('heading',{name:'其他客户',exact:true}).count())throw Error('tag selection ignored');
  await page.screenshot({timeout:30000,path:'output/ui-regression/customer-category-filter-desktop.png'});
  await page.getByRole('button',{name:/跟进工作台/}).click();
  const row=page.locator('.followup-task-row').filter({hasText:'准备比较表'});await row.hover();await row.getByRole('button',{name:'删除待办：准备比较表',exact:true}).click();
@@ -34,7 +36,7 @@ async page=>{
  await page.setViewportSize({width:390,height:844});await page.screenshot({timeout:30000,path:'output/ui-regression/chat-simplified-mobile.png'});
  await chat.getByRole('button',{name:'完成核对',exact:true}).click();
  await chat.getByRole('button',{name:'取消',exact:true}).click();await chat.getByRole('button',{name:'放弃',exact:true}).click();
-await d.getByRole('button',{name:'删除待办：电话确认预算',exact:true}).waitFor();await page.screenshot({timeout:30000,path:'output/ui-regression/task-delete-mobile.png'});await d.getByRole('button',{name:'删除待办：电话确认预算',exact:true}).click();await page.getByRole('dialog',{name:'删除待办',exact:true}).getByRole('button',{name:'取消',exact:true}).click();await page.keyboard.press('Escape');await page.getByRole('button',{name:'筛选与添加',exact:true}).click();await page.getByLabel('筛选分类：老客户',{exact:true}).check();
+await d.getByRole('button',{name:'删除待办：电话确认预算',exact:true}).waitFor();await page.screenshot({timeout:30000,path:'output/ui-regression/task-delete-mobile.png'});await d.getByRole('button',{name:'删除待办：电话确认预算',exact:true}).click();await page.getByRole('dialog',{name:'删除待办',exact:true}).getByRole('button',{name:'取消',exact:true}).click();await page.keyboard.press('Escape');await page.getByRole('button',{name:'筛选与添加',exact:true}).click();await page.getByLabel('筛选标签：高潜',{exact:true}).check();
  await page.screenshot({timeout:30000,path:'output/ui-regression/customer-filters-mobile.png'});
- return {passed:true,editableCategories:true,failedSaveRetained:true,jointFilters:true,taskDeleteRetry:true,historyPreserved:true,removedChatControls:true,mobile:true};
+ return {passed:true,editableCategories:true,failedSaveRetained:true,tagFilters:true,taskDeleteRetry:true,historyPreserved:true,removedChatControls:true,mobile:true};
 };

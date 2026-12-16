@@ -96,7 +96,7 @@ async page => {
   await edit("返回");
   await manager.waitFor({state:"hidden"});
   await page._openCustomerBoard();
-  await button("返回跟进线索").click();
+  await page.getByRole("tab",{name:"跟进线索",exact:true}).click();
   await page.locator(".followup-home-content").waitFor();
   return {passed:true, tags:true, groups:true, batchMove:true, reload:true, failedSave:true, noCascade:true, mobile:true};
 };

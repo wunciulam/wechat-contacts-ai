@@ -5,6 +5,7 @@ import { Contact } from '../types';
 import { notify } from '../services/notifications';
 import Button, { IconButton } from './ui/Button';
 import { SearchInput } from './ui/Input';
+import { AddMissingContact, personMatches } from './ui/ClientPicker';
 import CustomerTags from './CustomerTags';
 import ExpandableText from './ExpandableText';
 import { PageHeader } from './PageHeader';
@@ -145,8 +146,7 @@ export const ContactList: React.FC<ContactListProps> = ({
     const intentProductsText = contact.intentProducts?.join(' ') || '';
 
     const matchesSearch =
-      (contact.nickname && contact.nickname.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (contact.remarkName && contact.remarkName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      personMatches(contact, searchTerm) ||
       (contact.wxid && contact.wxid.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (contact.remarkInfo && contact.remarkInfo.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (dealProductsText.toLowerCase().includes(searchTerm.toLowerCase())) ||
@@ -305,6 +305,10 @@ export const ContactList: React.FC<ContactListProps> = ({
           <div className="wb-directory-empty h-full flex flex-col items-center justify-center">
             <User size={24} />
             <p>{isEmptyLibrary ? '暂无联系人' : '没有符合条件的联系人'}</p>
+            <AddMissingContact query={searchTerm} onSelect={person => {
+              handleClearFilters();
+              onEdit(person);
+            }}/>
             {isEmptyLibrary
               ? <span>添加或导入联系人开始使用</span>
               : <Button onClick={handleClearFilters} size="sm">清除筛选</Button>}

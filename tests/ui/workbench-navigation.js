@@ -1,6 +1,28 @@
 async (page) => {
   await page.keyboard.press("Escape");
-  await page.getByRole("button",{name:/跟进工作台/}).click();
+  const rail = page.locator(".wb-sidebar");
+  const nav = rail.locator(".side-views > button");
+  const checkNav = async () => {
+    const rows = await nav.evaluateAll(nodes => nodes.map(node => ({
+      title: node.querySelector("span")?.textContent,
+      top: node.getBoundingClientRect().top, bottom: node.getBoundingClientRect().bottom,
+    })));
+    if (rows.map(r => r.title).join("/") !== "跟进工作台/全部联系人/保单管理" ||
+        rows.slice(1).some((row, i) => row.top - rows[i].bottom < 6))
+      throw Error("侧栏顺序变化或悬停区域过近：" + JSON.stringify(rows));
+    if (await rail.getByText(/^(跟进分组|客户分类|跟进看板|分组看板)$/).count())
+      throw Error("侧栏仍存在客户分类或看板入口");
+  };
+  const workbench = rail.getByRole("button",{name:/跟进工作台/});
+  await workbench.hover();
+  await checkNav();
+  await workbench.click();
+  await rail.getByRole("button",{name:/全部联系人/}).hover();
+  await checkNav();
+  await page.getByRole("tab",{name:"跟进线索",selected:true}).press("ArrowRight");
+  await page.getByRole("tabpanel",{name:"跟进看板"}).waitFor();
+  await page.getByRole("tab",{name:"跟进看板",selected:true}).press("ArrowLeft");
+  await page.getByRole("tabpanel",{name:"跟进线索"}).waitFor();
   const home = page.locator(".followup-home-content");
   const now = home.locator(".followup-now");
   const reminders = home.locator(".followup-renewal");
@@ -25,7 +47,7 @@ async (page) => {
       gap: rect(".followup-renewal").x - pair.right,
       aligned: stats.length === 4 && leads.length === 3 &&
         same(stats,"top") && same(stats,"width") && same(leads,"top") && same(leads,"width") &&
-        same([stats[0],pair,leads[0],rect(".followup-tabs .workboard-heading")],"left") &&
+        same([stats[0],pair,leads[0],rect(".followup-tabs [role=tab]")],"left") &&
         same([stats[3],rect(".followup-renewal"),leads[2]],"right"),
     };
   });

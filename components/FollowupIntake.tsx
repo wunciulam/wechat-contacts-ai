@@ -5,7 +5,7 @@ import { MAX_CHAT_IMAGES } from "../services/chatImageBatch";
 import { WorkbenchAvatar } from "./WorkbenchAvatar";
 import Button from "./ui/Button";
 import Field from "./ui/Field";
-import Select from "./ui/Select";
+import ClientPicker from "./ui/ClientPicker";
 import "../v28-intake.css";
 
 // The customer appears once: in the title for a locked record, or in the
@@ -30,11 +30,7 @@ export function IntakeCustomer({
     <div className="intake-customer">
       <Field label="客户">
         {name && <WorkbenchAvatar name={name} />}
-        <Select searchable placeholder="选择客户" value={value} onValueChange={onChange}>
-          {contacts.map(item => (
-            <option key={item.id} value={item.id}>{item.remarkName || item.nickname}</option>
-          ))}
-        </Select>
+        <ClientPicker contacts={contacts} placeholder="选择客户" value={value} onChange={onChange} />
       </Field>
     </div>
   );

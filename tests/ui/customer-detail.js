@@ -125,6 +125,15 @@ async (page) => {
   });
   await detail.getByRole("tab", { name: "跟进", exact: true }).click();
   await detail.getByText("原有记录", { exact: true }).waitFor();
+  const historyHeading = detail.locator(".followup-history-heading");
+  for (const name of ["导入录音", "导入聊天"]) {
+    const btn = historyHeading.getByRole("button", { name, exact: true });
+    await btn.locator("svg").waitFor();
+    if ((await btn.innerText()).trim() !== name || (await btn.boundingBox()).height < 44)
+      throw Error("导入操作缺少可见文字或触控区域过小：" + name);
+  }
+  if (await historyHeading.evaluate(el => el.scrollWidth > el.clientWidth + 1))
+    throw Error("跟进记录导入操作溢出");
   await page.screenshot({timeout:30000,
     animations: "disabled",
     path: "output/ui-regression/customer-followup-mobile.png",
@@ -167,7 +176,7 @@ async (page) => {
   page._follow.profileFail=false;await edit.getByRole('button',{name:'重试',exact:true}).click();await page.getByText('客户资料已保存',{exact:true}).waitFor();
   if(await edit.getByLabel('地址',{exact:true}).inputValue()!=='统一客户详情回归地址')throw Error('autosave changed draft');
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "返回跟进线索", exact: true }).waitFor();
+  await page.getByRole("tab", { name: "跟进看板", exact: true, selected:true }).waitFor();
   await page.getByRole("button", { name: /保单管理/ }).click();
   await page.getByRole("button", { name: "示例客户", exact: true }).click();
   await detail.getByRole("tab", { name: "保单", exact: true }).waitFor();

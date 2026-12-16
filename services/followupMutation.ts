@@ -67,14 +67,11 @@ export function applyFollowupBundle(
           r.id !== record.id &&
           r.kind === "task" &&
           !r.completed &&
-          (r.content.trim() === record.content.trim() ||
-            Boolean(
-              record.sourceRecordId &&
-                r.sourceRecordId === record.sourceRecordId,
-            )),
+          r.content.trim() === record.content.trim() &&
+          (r.date || "") === (record.date || ""),
       )
     )
-      throw Error("已有对应待办，请调整原任务。");
+      throw Error("同一日期已有相同待办，请修改内容或日期。");
     const saved = { ...record, updatedAt: stamp };
     history = old
       ? history.map((r) => (r.id === record.id ? saved : r))

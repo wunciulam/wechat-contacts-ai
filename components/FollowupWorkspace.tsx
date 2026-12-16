@@ -4,7 +4,6 @@ import FollowupTaskDelete,{type DeleteTask} from './FollowupTaskDelete';
 import FollowupRecordDialog from "./FollowupRecordDialog";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft,
   CalendarDays,
   CalendarRange,
   Check,
@@ -17,6 +16,7 @@ import {
   MoreHorizontal,
   MessageSquare,
   Pencil,
+  Plus,
   RotateCcw,
   Settings2,
   Sparkles,
@@ -67,7 +67,7 @@ export default function FollowupWorkspace({
   onEdit,
   renderCategories,
   boardOpen,
-  onCloseBoard,
+  onBoardChange,
   onManageCategories,
   onOpenCustomer,
   onOpenAiSettings,
@@ -94,9 +94,12 @@ export default function FollowupWorkspace({
   mobileTitle: string;
   onOpenCustomer?: (c: Contact, evidenceId?: string) => void;
   boardOpen: boolean;
-  onCloseBoard: () => void;
+  onBoardChange: (open: boolean) => void;
   renderCategories: (open: (c: Contact) => void) => React.ReactNode;
 }) {
+  const tabId = React.useId();
+  const leadsTab = useRef<HTMLButtonElement>(null);
+  const boardTab = useRef<HTMLButtonElement>(null);
   const [filter, setFilter] = useState("all"),
     [future, setFuture] = useState(isMobileLayout),
     [openNotes, setOpenNotes] = useState<Set<string>>(() => new Set()),
@@ -281,10 +284,8 @@ export default function FollowupWorkspace({
     setCustomerId(c.id);
   }
   function scheduleFor(c: Contact, text?: string, source?: string) {
-    const action = text || c.followupAnalysis?.nextAction || "";
-    const old = tasks(c).find(
-      (t) => t.content === action || (source && t.sourceRecordId === source),
-    );
+    const action = text ?? c.followupAnalysis?.nextAction ?? "";
+    const old = tasks(c).find(t => t.content === action);
     if (old) {
       open(c);
       return;
@@ -292,7 +293,7 @@ export default function FollowupWorkspace({
     setSchedule({
       contactId: c.id,
       text: action,
-      source: source || c.followupAnalysis?.evidence[0]?.recordId,
+      source: source || c.followupAnalysis?.evidence[0]?.recordId || notes(c)[0]?.id,
     });
   }
   function saved(c: Contact, taskId?: string) {
@@ -453,15 +454,17 @@ export default function FollowupWorkspace({
       <ExpandableText className="wb-lead-reason" lines={2}
         text={type === "check" ? notes(c)[0]?.content || "尚无有效沟通记录，先核对需求与联系约定。"
           : c.followupAnalysis?.opportunity?.reason || c.followupAnalysis?.explanation || "待核对跟进依据"}/>
+      <ExpandableText className="followup-lead-title" lines={2}
+        text={type === "check" ? (lastEffective(c, today) ? "上次联系 " + lastEffective(c, today) : "待核对联系约定")
+          : c.followupAnalysis?.nextAction || "待确认下一步"}/>
       <div className="followup-lead-action">
-        <ExpandableText className="followup-lead-title" lines={2}
-          text={type === "check" ? (lastEffective(c, today) ? "上次联系 " + lastEffective(c, today) : "待核对联系约定")
-            : c.followupAnalysis?.nextAction || "待确认下一步"}/>
-        <Button variant="text" onClick={() => scheduleFor(c,
-            type === "check" ? undefined : c.followupAnalysis?.nextAction,
-            type === "check" ? undefined : c.followupAnalysis?.evidence[0]?.recordId)}>
-          安排跟进
+        <Button variant="text" className="inline-flex items-center gap-1"
+          onClick={() => scheduleFor(c, "", type === "check" ? notes(c)[0]?.id : c.followupAnalysis?.evidence[0]?.recordId)}>
+          <Plus size={14} />自定义待办
         </Button>
+        {type !== "check" && c.followupAnalysis?.nextAction && (
+          <Button variant="text" onClick={() => scheduleFor(c)}>安排跟进</Button>
+        )}
       </div>
     </article>
   );
@@ -553,11 +556,21 @@ export default function FollowupWorkspace({
         />
       </div>
       <div className="followup-tabs">
-        {boardOpen ? (
-          <Button variant="plain" className="workboard-back" onClick={onCloseBoard}>
-            <ArrowLeft size={16} /> 返回跟进线索
-          </Button>
-        ) : <h2 className="workboard-heading">跟进线索</h2>}
+        <div role="tablist" aria-label="跟进视图"
+          onKeyDown={event => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+            event.preventDefault();
+            const open = event.key === "Home" ? false : event.key === "End" ? true : !boardOpen;
+            (open ? boardTab : leadsTab).current?.focus();
+            onBoardChange(open);
+          }}>
+          <Button role="tab" variant="plain" ref={leadsTab} id={tabId + "-leads"}
+            aria-controls={tabId + "-panel"} aria-selected={!boardOpen} tabIndex={boardOpen ? -1 : 0}
+            onClick={() => onBoardChange(false)}>跟进线索</Button>
+          <Button role="tab" variant="plain" ref={boardTab} id={tabId + "-board"}
+            aria-controls={tabId + "-panel"} aria-selected={boardOpen} tabIndex={boardOpen ? 0 : -1}
+            onClick={() => onBoardChange(true)}>跟进看板</Button>
+        </div>
         <div className="followup-tabs-tools">
           <Button
             variant="plain"
@@ -573,11 +586,11 @@ export default function FollowupWorkspace({
       </div>
       </div>
       {boardOpen ? (
-        <div className="followup-category-view">
+        <div className="followup-category-view" role="tabpanel" id={tabId + "-panel"} aria-labelledby={tabId + "-board"}>
           {renderCategories((c) => open(c))}
         </div>
       ) : (
-        <div className="followup-home-content" data-queue={filter}>
+        <div className="followup-home-content" data-queue={filter} role="tabpanel" id={tabId + "-panel"} aria-labelledby={tabId + "-leads"}>
           {error && (
             <p role="alert" className="text-sm text-danger-600">
               {error}{onOpenAiSettings&&<Button variant="text" onClick={onOpenAiSettings}>AI 设置</Button>}

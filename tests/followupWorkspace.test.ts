@@ -258,3 +258,32 @@ test("leads need exact evidence, respect waiting and corresponding tasks, and qu
   c.followupAnalysis.evidence[0].quote = "虚构";
   assert.equal(leadGroups([c], undefined, "2026-11-23").follow.length, 0);
 });
+
+test("one lead supports multiple scheduled and undated tasks; identical pending items stay idempotent", () => {
+  const c = base();
+  c.progressHistory = [communication];
+  const first: ProgressRecord = {
+    kind: "task", id: "followup-a", content: "确认预算", date: "2026-12-19",
+    sourceRecordId: communication.id, completed: false,
+  };
+  const second = {...first, id: "followup-b", content: "准备医疗险计划", date: ""};
+  const later = {...first, id: "followup-c", date: "2026-12-20"};
+  const writes = [first, second, later].map(record => ({record, expected: null}));
+  const saved = applyFollowupBundle(c, { writes });
+  assert.equal(saved.progressHistory?.length, 4);
+  assert.equal(saved.progressHistory?.filter(r=>r.sourceRecordId === communication.id).length, 3);
+  assert.equal(taskBuckets([saved],"2026-12-19").undated.length, 1);
+  assert.deepEqual(applyFollowupBundle(saved, { writes }), saved);
+  assert.throws(() => applyFollowupBundle(saved, {
+    writes: [{record:{...first, id:"d", content:" 确认预算  "},expected:null}],
+  }), /已有相同待办/);
+  assert.throws(() => applyFollowupBundle(saved, {
+    writes: [{record:{...second, id:"e"},expected:null}],
+  }), /已有相同待办/);
+  const task = saved.progressHistory!.find(r=>r.id===first.id)!;
+  const changed = applyFollowupBundle(saved, {
+    writes:[{record:{...task,completed:true},expected:task}],
+  });
+  assert.deepEqual(changed.progressHistory!.filter(r=>r.id!==first.id), saved.progressHistory!.filter(r=>r.id!==first.id));
+  assert.equal(c.progressHistory?.length,1);
+});
