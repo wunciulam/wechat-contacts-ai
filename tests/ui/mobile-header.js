@@ -115,7 +115,7 @@ async (page) => {
     throw Error("workbench title is not aligned with the action row");
   const workbenchIconTargets = await inspectIconTargets("workbench");
   await page.screenshot({ timeout: 30000, animations: "disabled", path: "output/ui-regression/mobile-workbench-actions.png" });
-  await page.getByRole("tab", { name: "客户分类", exact: true }).click();
+  await page._openCustomerBoard();
   await page.getByRole("button", { name: "管理分类", exact: true }).waitFor();
   const categoryIconTargets = await inspectIconTargets("workbench categories");
   await page.screenshot({

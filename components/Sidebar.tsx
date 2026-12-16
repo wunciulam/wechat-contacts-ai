@@ -1,31 +1,16 @@
-import {WorkbenchAvatar} from "./WorkbenchAvatar";
-import {PanelLeft, PanelTop, ChevronDown, ListFilter, Plus} from "lucide-react";
-import Checkbox from './ui/Checkbox';
+import { WorkbenchAvatar } from "./WorkbenchAvatar";
+import { PanelLeft, PanelTop, Plus, Users, PlusCircle, X, ClipboardList, FileText, ChevronLeft, ChevronRight } from "lucide-react";
 import SettingsMenu from './ui/SettingsMenu';
-import type {Category} from '../types';
-import Input from './ui/Input';
 import WorkspaceDialog from './WorkspaceDialog';
 import Button, {IconButton} from './ui/Button';
 import Tag from './ui/Tag';
-
+import TagFilters, { type FilterProps } from "./TagFilters";
+import TagManager from "./TagManager";
 import React, { useState, useRef, useEffect } from 'react';
-import { Users, PlusCircle, Trash2, Edit2, Check, X, Sparkles, ClipboardList, FileText, CheckSquare, Square, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Clock, CheckCircle2, CircleDashed } from 'lucide-react';
+import "../v29-tags.css";
 
-interface SidebarProps {
-  categories:Category[];
-  categoryCounts?:Record<string,number>;
-  selectedCategories:Set<string>;
-  onSelectCategory:(id:string)=>void;
-  onToggleAllCategories:(ids:string[])=>void;
-  tags: string[];
-  selectedTags: Set<string>;
-  onSelectTag: (tag: string | null) => void;
+interface SidebarProps extends FilterProps {
   onAddNew: () => void;
-  onDeleteTag: (tag: string) => void;
-  onRenameTag: (oldTag: string, newTag: string) => void;
-  onBatchDeleteTags: (tags: string[]) => void;
-  onToggleAllTags: (select: boolean) => void;
   totalContacts: number;
   followUpCount: number;
   policyCount: number;
@@ -40,32 +25,18 @@ interface SidebarProps {
   onOpenAccount?: (mode: "profile" | "invite") => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({
-  categories,categoryCounts,selectedCategories,onSelectCategory,onToggleAllCategories,tags, selectedTags, onSelectTag, onAddNew, onDeleteTag, onRenameTag, onBatchDeleteTags, onToggleAllTags, totalContacts, followUpCount, policyCount, currentView, onChangeView, followUpFilter, onFollowUpFilter, isMobileOpen, onCloseMobile, userEmail, onSignOut, onOpenAccount
-}) => {
+const Sidebar: React.FC<SidebarProps> = (props) => {
+  const {
+    selectedTags, onSelectTag, onAddNew, totalContacts, followUpCount, policyCount,
+    currentView, onChangeView, isMobileOpen, onCloseMobile, userEmail, onSignOut, onOpenAccount,
+  } = props;
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [editingTag, setEditingTag] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState('');
-  const editInputRef = useRef<HTMLInputElement>(null);
+  const [managerOpen, setManagerOpen] = useState(false);
   const collapseBtnRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (editingTag && editInputRef.current) editInputRef.current.focus();
-  }, [editingTag]);
-
-  const saveEditing = () => {
-    if (editingTag && editValue.trim() && editValue.trim() !== editingTag) onRenameTag(editingTag, editValue.trim());
-    setEditingTag(null);
-  };
-
   const [isDesktop,setIsDesktop]=useState(()=>window.matchMedia('(min-width: 768px)').matches);
   useEffect(()=>{const media=window.matchMedia('(min-width: 768px)');const update=()=>setIsDesktop(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
   const compact=isCollapsed&&isDesktop;
   const workbench = isDesktop;
-  const [workbenchTagsOpen, setWorkbenchTagsOpen] = useState(false);
-  const [directoryTagsOpen, setDirectoryTagsOpen] = useState(true);
-  const tagsOpen = currentView === 'followups' ? workbenchTagsOpen : directoryTagsOpen;
-  const setTagsOpen = currentView === 'followups' ? setWorkbenchTagsOpen : setDirectoryTagsOpen;
   const isViewActive = (view: typeof currentView) => currentView === view;
 
   const content=<div className="group/sidebar side-surface relative flex h-full flex-col bg-white">
@@ -95,12 +66,11 @@ const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         <div className="side-navigation px-3 py-4 flex-1 overflow-y-auto">
-          <div className="side-add mb-6">
-            <Button
-              aria-label="添加 / 导入" title="添加 / 导入" onClick={() => { onAddNew(); onCloseMobile?.(); }}
-              className={`bg-gray-900 hover:bg-gray-800 text-white ${compact ? 'w-10 h-10 rounded-lg mx-auto' : 'w-full py-2.5 px-4 rounded-lg'} flex items-center justify-center gap-2 font-medium transition-colors cursor-pointer`} variant="plain"
-            >
-              {workbench ? <Plus size={16}/> : <PlusCircle size={17} />}
+          <div className="buddy-first-action">
+            <Button aria-label="添加 / 导入" title="添加 / 导入"
+              onClick={() => { onAddNew(); onCloseMobile?.(); }}
+              variant="primary">
+              {workbench ? <Plus size={16} /> : <PlusCircle size={18} />}
               {!compact && <span>添加 / 导入</span>}
             </Button>
           </div>
@@ -136,65 +106,10 @@ const Sidebar: React.FC<SidebarProps> = ({
             ))}
           </div>
 
-          {!compact && (<div className="side-filters space-y-5">
-            {workbench && <Button variant="plain" className="side-tags-toggle" aria-expanded={tagsOpen}
-              onClick={() => setTagsOpen(!tagsOpen)}>
-              <ListFilter size={15}/>标签筛选 {selectedTags.size > 0 && <span>{selectedTags.size}</span>}<ChevronDown size={14}/>
-            </Button>}
-            {(!workbench || tagsOpen) && <div className="side-tags space-y-1 animate-fade-in">
-              <div className="flex items-center justify-between px-3 mb-2">
-                <div className="flex items-center gap-2">
-                  <Checkbox aria-label="全选标签" checked={tags.length>0&&selectedTags.size===tags.length} indeterminate={selectedTags.size>0&&selectedTags.size<tags.length} onChange={e=>onToggleAllTags(e.target.checked)}/>
-                  <p className="text-xs font-semibold text-gray-500 ">{workbench ? "全选标签" : "标签筛选"}</p>
-                </div>
-                {selectedTags.size > 0 && (
-                  <div className="flex items-center gap-1.5 animate-fade-in">
-                    <Tag>已选 {selectedTags.size}</Tag>
-                    <IconButton
-                      onClick={(e) => { e.stopPropagation(); onBatchDeleteTags(Array.from(selectedTags)); }}
-                      className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
-                      title="批量删除选中标签" aria-label="批量删除选中标签"
-                    >
-                      <Trash2 size={13} />
-                    </IconButton>
-                  </div>
-                )}
-              </div>
-              {tags.map(tag => (
-                <div key={tag} role="group" aria-label={tag} onClick={() => onSelectTag(tag)} className={`group w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer
-                  ${selectedTags.has(tag) ? 'bg-gray-100 text-gray-900' : 'text-gray-600 hover:bg-gray-50'}`}>
-                  <div className="flex items-center gap-2 truncate">
-                    <Checkbox aria-label={'筛选标签：'+tag} checked={selectedTags.has(tag)} onClick={e=>e.stopPropagation()} onChange={()=>onSelectTag(tag)}/>
-                    {editingTag===tag?<Input ref={editInputRef} aria-label="标签名称" value={editValue} onChange={e=>setEditValue(e.target.value)} onClick={e=>e.stopPropagation()} onBlur={saveEditing} onKeyDown={e=>{e.stopPropagation();if(e.key==='Enter')saveEditing();if(e.key==='Escape')setEditingTag(null);}} className="input-sm"/>:<span className="truncate">{tag}</span>}
-                  </div>
-                  <div className="sidebar-tag-actions flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <IconButton onClick={(e) => { e.stopPropagation(); setEditingTag(tag); setEditValue(tag); }} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors cursor-pointer" aria-label="编辑">
-                      <Edit2 size={12} />
-                    </IconButton>
-                    <IconButton onClick={(e) => { e.stopPropagation(); onDeleteTag(tag); }} className="text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors cursor-pointer" aria-label="删除">
-                      <Trash2 size={12} />
-                    </IconButton>
-                  </div>
-                </div>
-              ))}
-            </div>}
-            <section className="sidebar-category-filters" aria-label="客户分类筛选">
-              <div className="sidebar-category-filter-heading flex items-center gap-2 px-3 mb-2">
-                <Checkbox aria-label="全选客户分类" checked={categories.length>0&&selectedCategories.size===categories.length} indeterminate={selectedCategories.size>0&&selectedCategories.size<categories.length} onChange={e=>onToggleAllCategories(e.target.checked?categories.map(c=>c.id):[])}/>
-                <h2 className="text-xs font-semibold text-gray-500 flex-1">{workbench ? "客户分类" : "客户分类筛选"}</h2>
-              </div>
-              <div className="space-y-1">
-                {categories.map(category=>
-                  <label key={category.id} style={workbench ? {"--category-color": category.color} as React.CSSProperties : undefined} className={`sidebar-category-filter-row flex items-center gap-2 px-3 text-sm rounded-md cursor-pointer ${selectedCategories.has(category.id) ? "bg-gray-100 text-gray-900" : "text-gray-600 hover:bg-gray-50"}`}>
-                    <Checkbox aria-label={"筛选分类："+category.name} checked={selectedCategories.has(category.id)} onChange={()=>onSelectCategory(category.id)}/>
-                    <span className="flex-1">{category.name}</span>
-                    {workbench && <small title="分类总人数（含未跟进客户）">{categoryCounts?.[category.id] ?? 0}</small>}
-                  </label>
-                )}
-              </div>
-            </section>
-            </div>
-          )}
+          {!compact && <TagFilters {...props} desktop={isDesktop}
+            onOpenBoard={() => { props.onOpenBoard(); onCloseMobile?.(); }}
+            onManage={() => { setManagerOpen(true); onCloseMobile?.(); }}
+          />}
         </div>
         <div className={`side-account mt-auto border-t border-gray-100 ${compact ? 'px-2 py-3 flex justify-center' : 'px-4 py-3'}`}>
           <div className={`flex items-center gap-2 min-w-0 ${compact ? 'justify-center' : 'justify-between'}`}>
@@ -206,7 +121,11 @@ const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
       </div>;
-  return isDesktop?<aside data-compact={compact} data-view={currentView} className={`${workbench?"wb-sidebar":""} shrink-0 border-r border-gray-100 h-full ${compact?'w-16':'w-64'}`}>{content}</aside>:isMobileOpen?<WorkspaceDialog title="工作区导航" presentation="drawer" className="buddy-mobile-drawer" hideHeader closeOnBackdrop onClose={()=>onCloseMobile?.()} bodyClassName="min-h-0 h-full overflow-hidden">{content}</WorkspaceDialog>:null;
+  return <>
+    {isDesktop?<aside data-compact={compact} data-view={currentView} className={`${workbench?"wb-sidebar":""} shrink-0 border-r border-gray-100 h-full ${compact?'w-16':'w-64'}`}>{content}</aside>:isMobileOpen?<WorkspaceDialog title="工作区导航" presentation="drawer" className="buddy-mobile-drawer" hideHeader closeOnBackdrop onClose={()=>onCloseMobile?.()} bodyClassName="min-h-0 h-full overflow-hidden">{content}</WorkspaceDialog>:null}
+    {managerOpen && <TagManager directory={props.tagDirectory} names={props.tags}
+      counts={props.tagCounts} onSave={props.onSaveTagChange} onClose={() => setManagerOpen(false)} />}
+  </>;
 
 };
 

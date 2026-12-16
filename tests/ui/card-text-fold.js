@@ -9,7 +9,7 @@ async (page) => {
  await page.reload();
  await page.keyboard.press('Escape');
  await page.getByRole('button',{name:/跟进工作台/}).click();
- await page.getByRole('tab',{name:'客户分类',exact:true}).click();
+ await page._openCustomerBoard();
  await page.locator('[data-category-id]').first().waitFor({timeout:20000});
  const card=page.locator('[data-contact-id="'+s.contacts[0].id+'"]');
  await card.waitFor({timeout:20000});
@@ -40,7 +40,7 @@ async (page) => {
  await page.reload();
  await page.keyboard.press('Escape');
  await page.getByRole('button',{name:/跟进工作台/}).click();
- await page.getByRole('tab',{name:'跟进线索',exact:true}).click();
+ await page.getByRole('heading',{name:'跟进线索',exact:true}).waitFor();
  const taskRow=page.locator('.followup-task-row').first();
  await taskRow.waitFor({timeout:20000});
  const futureToggle=page.getByRole('button',{name:/之后有安排/});
@@ -58,7 +58,7 @@ async (page) => {
  if(taskFold.length!==2||taskFold.some(item=>!item.folded))throw Error('task row title and latest record must both fold');
  if(taskFold.some(item=>item.clientH>=item.scrollH))throw Error('task row text not clamped');
  await page.screenshot({timeout:30000,path:'output/ui-regression/card-text-fold-task-desktop.png'});
- await page.getByRole('tab',{name:'客户分类',exact:true}).click();
+ await page._openCustomerBoard();
  await card.waitFor({timeout:20000});
  await page.setViewportSize({width:390,height:844});
  await card.scrollIntoViewIfNeeded();
@@ -67,7 +67,7 @@ async (page) => {
  await page.screenshot({timeout:30000,path:'output/ui-regression/card-text-fold-mobile.png'});
  const box=await card.boundingBox();
  if(box.x<0||box.x+box.width>390)throw Error('card overflows on mobile');
- await page.getByRole('tab',{name:'跟进线索',exact:true}).click();
+ await page.getByRole('button',{name:'返回跟进线索',exact:true}).click();
  const mobileTaskRow=page.locator('.followup-task-row').first();
  await mobileTaskRow.waitFor({timeout:20000});
  const mobileTaskFold=await mobileTaskRow.evaluate(el=>[...el.querySelectorAll('.expandable-text-block')].map(block=>{

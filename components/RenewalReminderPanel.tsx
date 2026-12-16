@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Bell, ChevronUp, Copy, Check, ChevronDown } from "lucide-react";
+import { Bell, ChevronUp, Copy, Check, ChevronDown, ChevronRight } from "lucide-react";
 import Button from "./ui/Button";
 import {WorkbenchAvatar} from "./WorkbenchAvatar";
 import {
@@ -10,10 +10,10 @@ import {
 import type { Contact } from "../types";
 import {
   dueItems,
+  reminderItems,
   mergePolicies,
   migrate,
   nextPayment,
-  today,
   type ManagedPolicy,
 } from "../services/renewal";
 import {
@@ -24,7 +24,6 @@ import {
 } from "../services/renewalCache";
 import { isPreviewDataMode } from "../services/previewData";
 import {
-  buildRenewalReminder,
   cardTail,
   renewalChannel,
 } from "../services/renewalReminder";
@@ -34,6 +33,7 @@ import {
   reminderContacted,
   type ReminderActionTarget,
 } from "../services/renewalReminderActions";
+import { reminderText } from "./policyReminderText";
 import { copyText } from "../services/clipboard";
 import { notify } from "../services/notifications";
 
@@ -45,25 +45,17 @@ type ReminderGroup = {
   items: DueItem[];
 };
 
-// One row per policy: the payment date is more actionable than a duplicate
-// expiry row when both fall inside the reminder window.
-export function reminderItems(policies: ManagedPolicy[]) {
-  const byPolicy = new Map<string, DueItem>();
-  for (const item of dueItems(policies)) {
-    const existing = byPolicy.get(item.policy.id);
-    if (!existing || (item.type === "payment" && existing.type !== "payment"))
-      byPolicy.set(item.policy.id, item);
-  }
-  return [...byPolicy.values()].sort((a, b) => a.date.localeCompare(b.date));
-}
+export { reminderItems } from "../services/renewal";
+const PREVIEW_LIMIT = 5;
 
 // Group reminders by customer so one person's several policies stay together.
 export function reminderGroups(items: DueItem[], contacts: Contact[]): ReminderGroup[] {
   const groups = new Map<string, ReminderGroup>();
+  const byId = new Map(contacts.map(c => [c.id, c]));
   for (const item of items) {
     const contact =
-      contacts.find((c) => c.id === item.policy.applicantId) ||
-      contacts.find((c) => c.id === item.policy.insuredId);
+      byId.get(item.policy.applicantId || "") ||
+      byId.get(item.policy.insuredId || "");
     const name =
       contact?.remarkName ||
       contact?.nickname ||
@@ -109,6 +101,7 @@ export default function RenewalReminderPanel({
   onOpenCustomer,
   sectionRef,
   onBackToTasks,
+  onOpenRenewals,
 }: {
   contacts: Contact[];
   allContacts: Contact[];
@@ -116,6 +109,7 @@ export default function RenewalReminderPanel({
   beforeSave?: () => Promise<unknown>;
   sectionRef: React.Ref<HTMLElement>;
   onBackToTasks: () => void;
+  onOpenRenewals: () => void;
   onOpenCustomer?: (contact: Contact) => void;
 }) {
   const headingId = useId();
@@ -189,41 +183,22 @@ export default function RenewalReminderPanel({
   }, [snapshotPolicies, contacts]);
 
   const items = useMemo(() => reminderItems(policies), [policies]);
-  const groups = useMemo(
-    () => reminderGroups(items, contacts),
-    [items, contacts],
-  );
-  const now = today();
+  const groups = useMemo(() => {
+    const preview = new Set(items.slice(0, PREVIEW_LIMIT));
+    return reminderGroups(items, contacts)
+      .map(group => ({
+        ...group,
+        total: group.items.length,
+        items: group.items.filter(item => preview.has(item)),
+      }))
+      .filter(group => group.items.length);
+  }, [items, contacts]);
   const pending = Boolean(saving);
-  const contactFor = (policy: ManagedPolicy) =>
-    contacts.find((c) => c.id === policy.applicantId) ||
-    contacts.find((c) => c.id === policy.insuredId);
-
   async function copyReminder(item: DueItem) {
     const policy = item.policy;
-    const contact = contactFor(policy);
-    const rawAmount = item.type === "renewal" ? policy.premium : item.amount;
-    const formatted = rawAmount
-      ? formatMoney(rawAmount, policyCurrency(policy))
-      : "";
+    const applicant = allContacts.find(c => c.id === policy.applicantId);
     try {
-      await copyText(
-        buildRenewalReminder({
-          contactName:
-            contact?.remarkName || policy.applicant || policy.insured || "",
-          productName: policy.productName,
-          type: item.type,
-          date: item.date,
-          today: now,
-          amountText: formatted === "待补充" ? "" : formatted,
-          estimated: item.estimated,
-          reference:
-            item.type === "payment" &&
-            Boolean(nextPayment(policy)?.amountReference),
-          bank: policy.paymentBank,
-          account: policy.paymentAccount,
-        }),
-      );
+      await copyText(reminderText(item, applicant?.remarkName || applicant?.nickname));
       setCopiedId(policy.id);
       if (copiedTimer.current) clearTimeout(copiedTimer.current);
       copiedTimer.current = setTimeout(() => setCopiedId(null), 1800);
@@ -286,12 +261,16 @@ export default function RenewalReminderPanel({
         <h3 id={headingId}>续费提醒</h3>
         {items.length ? <span className="wb-count">{items.length}<small className="sr-only"> 份待处理</small></span> : null}
         <small className="wb-horizon">30 天内，含逾期</small>
+        <Button variant="plain" className="wb-renewal-link" onClick={onOpenRenewals}
+          aria-label={`查看全部待续期保单，共 ${items.length} 份`}>
+          查看全部 <ChevronRight size={14} aria-hidden />
+        </Button>
         <Button variant="plain" className="queue-jump" onClick={onBackToTasks}>
           回到待办 <ChevronUp size={16} />
         </Button>
       </div>
       {items.length ? (
-        <div className="followup-renewal-list" data-long={items.length > 5}>
+        <div className="followup-renewal-list">
           {groups.map((group) => (
             <section className="followup-renewal-group" key={group.key}>
               <div className="followup-renewal-group-head">
@@ -308,7 +287,9 @@ export default function RenewalReminderPanel({
                     <WorkbenchAvatar name={group.name}/>{group.name}
                   </strong>
                 )}
-                {group.items.length > 1 && <span>{group.items.length} 份保单</span>}
+                {group.total > 1 && <span>
+                  {group.items.length < group.total ? `${group.items.length} / ` : ""}{group.total} 份保单
+                </span>}
               </div>
               {group.items.map((item) => {
                 const policy = item.policy;

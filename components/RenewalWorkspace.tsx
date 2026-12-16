@@ -1,18 +1,16 @@
-import Button, { IconButton } from "./ui/Button";
-import Input, { SearchInput } from "./ui/Input";
+import Button from "./ui/Button";
+import Input from "./ui/Input";
 import Select from "./ui/Select";
-import { excludedPolicyImport } from "../services/policyImportRules";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import { WorkbenchAvatar } from "./WorkbenchAvatar";
 import PolicyPaymentSummary, {
-  PaymentDate,
   formatMoney,
   policyCurrency,
 } from "./PolicyPaymentSummary";
-import { ArrowLeft, Settings } from "lucide-react";
-import PolicyDashboard from "./PolicyDashboard";
+import PolicyDashboard, { type PolicyTab } from "./PolicyDashboard";
+import RenewalQueue from "./RenewalQueue";
+import { markReminderContacted, type ReminderActionTarget } from "../services/renewalReminderActions";
 import CustomerPolicyReminders from "./CustomerPolicyReminders";
-import { PageHeader } from "./PageHeader";
 import PolicyDetail from "./PolicyDetail";
 import {
   saveImport,
@@ -38,6 +36,7 @@ import {
   candidates,
   inactive,
   dueItems,
+  reminderItems,
   today,
   key,
   nextPayment,
@@ -52,12 +51,16 @@ export default function RenewalWorkspace({
   beforeSave,
   customerId,
   visibleCustomerIds,
+  policyTab = "all",
+  onPolicyTab,
   initialPolicyId,
   onCloseDetail,
   ...dashboardProps
 }: {
   contacts: Contact[];
   visibleCustomerIds?:Set<string>;
+  policyTab?: PolicyTab;
+  onPolicyTab?: (tab: PolicyTab) => void;
   embedded?: boolean;
   onOpenCustomer?: (contact: Contact) => void;
   importFiles?: FileList | null;
@@ -80,7 +83,10 @@ export default function RenewalWorkspace({
   const ownSnapshot = React.useRef<RenewalData>();
   const skipContactsMerge = React.useRef<Contact[]>();
   const [detailDirty, setDetailDirty] = useState(false);
-  const [remindersOpen, setRemindersOpen] = useState(Boolean(customerId));
+  const [renewalContactId, setRenewalContactId] = useState<string>();
+  useEffect(() => {
+    if (policyTab === "all") setRenewalContactId(undefined);
+  }, [policyTab]);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [mailReady, setMailReady] = useState(false);
   useEffect(() => {
@@ -106,7 +112,6 @@ export default function RenewalWorkspace({
     [busy, setBusy] = useState(false),
     [modal, setModal] = useState(""),
     [rows, setRows] = useState<ManagedPolicy[]>([]),
-    [preview, setPreview] = useState(false),
     [files, setFiles] = useState<string[]>([]),
     [selected, setSelected] = useState<ManagedPolicy | null>(null),
     [filter, setFilter] = useState("all"),
@@ -215,12 +220,9 @@ export default function RenewalWorkspace({
         ),
       );
       setRows(input.flat());
-      setPreview(true);
       setFiles(Array.from(list).map((f) => f.name));
       setLinks({});
       setModal("import");
-      setFilter("policies");
-      setRemindersOpen(true);
     } catch (e) {
       setError(String(e));
     } finally {
@@ -354,6 +356,7 @@ export default function RenewalWorkspace({
       setData(next);
       onContacts(savedContacts);
       setModal("done");
+      setRows([]);
     } catch (e) {
       setError("导入未保存：" + String(e));
     } finally {
@@ -398,6 +401,31 @@ export default function RenewalWorkspace({
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       return false;
+    } finally {
+      markPending.current = false;
+      setBusy(false);
+    }
+  }
+  async function recordContact(item: ReminderActionTarget) {
+    if (item.type === "payment") {
+      await mark(item.policy, "contact", item.date);
+      return;
+    }
+    // Expiry has no installment. Never create a phantom unpaid payment for it.
+    if (markPending.current || busy || !cloudReady) return;
+    markPending.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await beforeSave?.();
+      const saved = await markReminderContacted(item, contactsRef.current);
+      ownSnapshot.current = saved.data;
+      skipContactsMerge.current = saved.contacts;
+      rememberRenewalSnapshot(saved.data);
+      onContacts(saved.contacts);
+      setData(saved.data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "联系记录未保存，请重试。");
     } finally {
       markPending.current = false;
       setBusy(false);
@@ -508,36 +536,22 @@ export default function RenewalWorkspace({
   }
   if (!data)
     return <div className="p-6">{error || "正在读取保单与续费数据…"}</div>;
-  const shownPolicies =
-    preview && rows.length ? mergePolicies(data.policies, rows) : data.policies;
-  const visiblePolicies = shownPolicies.filter(
-    (p) => !excludedPolicyImport(p.status),
-  );
-  const all = customerId
-    ? visiblePolicies.filter(
-        (p) => p.applicantId === customerId || p.insuredId === customerId,
-      )
-    : visiblePolicies;
-  const tasks = dueItems(all)
-    .filter((x) => x.type === "payment")
-    .filter(
-      (x) =>
-        (filter === "all" || filter === x.type) &&
-        `${x.policy.applicant}${x.policy.insured}${x.policy.productName}${x.policy.policyNumber}`.includes(
-          search,
-        ),
-    );
-  const currentDay = today();
-  const daysLeft = (date: string) =>
-    Math.round(
-      (Date.parse(date + "T00:00:00Z") -
-        Date.parse(currentDay + "T00:00:00Z")) /
-        86400000,
-    );
-  const daysLabel = (date: string) => {
-    const n = daysLeft(date);
-    return n < 0 ? `逾期 ${-n} 天` : n === 0 ? "今天缴费" : `剩余 ${n} 天`;
-  };
+  const visible = new Map(contacts.filter(c => !visibleCustomerIds || visibleCustomerIds.has(c.id))
+    .map(c => [c.id, c]));
+  const due = dashboardProps.embedded ? [] : reminderItems(data.policies.filter(p =>
+    visible.has(p.applicantId || "") || visible.has(p.insuredId || "")));
+  const query = search.trim().toLowerCase();
+  const scope = renewalContactId && visible.get(renewalContactId);
+  const tasks = due.filter(({ type, policy }) => {
+    if (filter !== "all" && type !== filter) return false;
+    if (scope && scope.id !== policy.applicantId && scope.id !== policy.insuredId) return false;
+    if (!query) return true;
+    const holder = visible.get(policy.applicantId || "");
+    const insured = visible.get(policy.insuredId || "");
+    return [policy.applicant, policy.insured, policy.productName, policy.policyNumber,
+      holder?.nickname, holder?.remarkName, insured?.nickname, insured?.remarkName]
+      .some(value => String(value ?? "").toLowerCase().includes(query));
+  });
   const remainingLabel = (p: ManagedPolicy) => {
     const n = remainingInstallments(p);
     return n === undefined ? "待补充" : `${n} 期`;
@@ -545,22 +559,22 @@ export default function RenewalWorkspace({
   const caseOwner = dashboardProps.embedded && dashboardProps.scopeContactId
     ? contacts.find(c => c.id === dashboardProps.scopeContactId && (!visibleCustomerIds || visibleCustomerIds.has(c.id)))
     : undefined;
-  const matchingPolicies = all.filter((p) =>
-    `${p.applicant}${p.insured}${p.productName}${p.policyNumber}`.includes(search)
-  );
   const open = (p: ManagedPolicy) => {
     setSelected(p);
     setModal("detail");
   };
   return (
-    <div className={`h-full overflow-auto bg-white text-sm ${remindersOpen || customerId ? "wb-renewals" : ""}`}>
+    <div className="h-full flex flex-col overflow-auto bg-white text-sm">
       <input
         ref={fileRef}
         className="hidden"
         type="file"
         multiple
         accept=".xlsx,.xls"
-        onChange={(e) => upload(e.target.files)}
+        onChange={(e) => {
+          void upload(e.target.files);
+          e.target.value = "";
+        }}
       />
       {syncStatus}
       {busy && !modal && (
@@ -568,13 +582,12 @@ export default function RenewalWorkspace({
           正在保存…
         </p>
       )}
-      {error && !modal && !remindersOpen && (
+      {error && !modal && (
         <p role="alert" className="p-4 text-red-600">
           {error}
         </p>
       )}
-      {!remindersOpen && !customerId ? (
-        <PolicyDashboard
+      <PolicyDashboard
           {...dashboardProps}
           customerReminders={caseOwner && (
             <CustomerPolicyReminders
@@ -583,7 +596,7 @@ export default function RenewalWorkspace({
               name={caseOwner.remarkName || caseOwner.nickname}
               policies={data.policies}
               disabled={!cloudReady || busy || syncing || Boolean(syncError)}
-              onContact={item => void mark(item.policy, "contact", item.date)}
+              onContact={item => void recordContact(item)}
               onConfirm={item => {
                 setSelected(item.policy);
                 setModal(item.type === "payment" ? "paid:" + item.date : "renewed");
@@ -595,13 +608,47 @@ export default function RenewalWorkspace({
           followUpFilter={dashboardProps.followUpFilter || null}
           onEditContact={dashboardProps.onEditContact || (() => {})}
           onAddPolicy={dashboardProps.onAddPolicy || (() => {})}
-          reminderCount={
-            new Set(dueItems(data.policies).map((t) => t.policy.id)).size
-          }
-          onReminders={() => {
-            setFilter("all");
-            setRemindersOpen(true);
+          policyTab={policyTab}
+          onPolicyTab={(tab, contact) => {
+            if (contact) {
+              setSearch("");
+              setFilter("all");
+            }
+            setRenewalContactId(contact?.id);
+            onPolicyTab?.(tab);
           }}
+          reminderCount={due.length}
+          renewalSearch={search}
+          onRenewalSearch={setSearch}
+          onSettings={() => {
+            setSettings(data.settings);
+            setModal("settings");
+          }}
+          onHistory={() => setModal("history")}
+          renewalContent={policyTab === "renewals" && (
+            <div className="renewal-page-content space-y-4">
+              <div className="wb-renewal-tools">
+                <div className="wb-renewal-filters" role="group" aria-label="续期类型">
+                  {[["all", "全部"], ["payment", "待缴费"], ["renewal", "到期续保"]].map(([value, title]) =>
+                    <Button key={value} aria-pressed={filter === value} className="wb-renewal-filter"
+                      variant="plain" onClick={() => setFilter(value)}>{title}</Button>)}
+                </div>
+                <span className="wb-renewal-window">30 天内，含逾期</span>
+              </div>
+              {scope && <Button variant="text" onClick={() => setRenewalContactId(undefined)}>
+                {scope.remarkName || scope.nickname} · 查看所有客户
+              </Button>}
+              <RenewalQueue items={tasks} contacts={contacts}
+                disabled={!cloudReady || syncing || !!syncError || busy}
+                filtered={Boolean(scope || query || filter !== "all")}
+                onOpen={open}
+                onContact={item => void recordContact(item)}
+                onConfirm={item => {
+                  setSelected(item.policy);
+                  setModal(item.type === "payment" ? "paid:" + item.date : "renewed");
+                }}/>
+            </div>
+          )}
           onImport={() => fileRef.current?.click()}
           onDeletePolicies={deletePolicies}
           onDeletePolicy={async (_contactId, policyId) => {
@@ -650,331 +697,11 @@ export default function RenewalWorkspace({
             )
           }
         />
-      ) : (
-        <>
-          <div className="wb-renewal-heading">
-            {!customerId && (
-              <div className="renewal-mobile-page-header md:hidden">
-                <IconButton
-                  aria-label="返回保单管理"
-                  onClick={() => setRemindersOpen(false)}
-                >
-                  <ArrowLeft size={20} aria-hidden="true" />
-                </IconButton>
-                <h2>续期提醒</h2>
-                <IconButton
-                  aria-label="通知设置"
-                  onClick={() => {
-                    setSettings(data.settings);
-                    setModal("settings");
-                  }}
-                >
-                  <Settings size={20} aria-hidden="true" />
-                </IconButton>
-              </div>
-            )}
-            <PageHeader
-              className="renewal-desktop-header hidden md:flex"
-              title={customerId ? "关联保单" : "续期提醒"}
-              actionButton={
-                <div className="flex gap-2 flex-wrap">
-                  {!customerId && (
-                    <Button
-                      className=""
-                      onClick={() => setRemindersOpen(false)}
-                      variant="secondary"
-                    >
-                      <ArrowLeft size={16} />
-                      返回保单管理
-                    </Button>
-                  )}
-                  <Button
-                    className=""
-                    onClick={() => {
-                      setSettings(data.settings);
-                      setModal("settings");
-                    }}
-                    variant="secondary"
-                  >
-                    <Settings size={16} />
-                    通知设置
-                  </Button>
-                </div>
-              }
-            />
-          </div>
-          <div className="renewal-page-content p-6 space-y-4">
-            {error && !modal && (
-              <div role="alert" className="p-3 bg-red-50 text-red-700">
-                {error}
-              </div>
-            )}
-            <div className="wb-renewal-tools">
-              <div className="wb-renewal-filters" role="group" aria-label="保单视图">
-              {[
-                ["all", "30天内待缴"],
-                ["policies", "全部保单"],
-                ["history", "导入记录"],
-              ].map(([v, l]) => (
-                <Button
-                  key={v}
-                  aria-pressed={filter === v}
-                  className="wb-renewal-filter"
-                  onClick={() => setFilter(v)}
-                  variant="plain"
-                >
-                  {l}
-                </Button>
-              ))}
-            </div>
-            {filter!=="history" && <SearchInput
-              placeholder="搜索投保人、被保人、产品或保单号…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />}
-            </div>
-            {preview && rows.length > 0 && (
-              <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  本地表格预览：已读取 {rows.length}{" "}
-                  条，尚未保存到线上。可在“全部保单”核对缴费字段。
-                </span>
-                <Button
-                  className=""
-                  onClick={() => {
-                    setPreview(false);
-                    setRows([]);
-                  }}
-                  variant="secondary"
-                >
-                  退出预览
-                </Button>
-              </div>
-            )}
-            {filter === "history" ? (
-              <div className="wb-renewal-records">
-              {!data.imports.length && <p className="wb-renewal-empty">暂无导入记录</p>}
-              {data.imports.map((h, i) => (
-                <div key={i} className="wb-renewal-history">
-                  <p>
-                    {new Date(h.at).toLocaleString()} · {h.count} 条原始记录
-                  </p>
-                  <small>{h.files.join("、")}</small>
-                </div>
-              ))}
-              </div>
-            ) : filter === "policies" || customerId ? (
-              <div className="wb-renewal-records">
-                {!matchingPolicies.length && <p className="wb-renewal-empty">{search?"没有匹配的保单":"暂无可展示保单"}</p>}
-                {matchingPolicies.map((p) => (
-                    <Button
-                      key={p.id}
-                      onClick={() => open(p)}
-                      className="wb-renewal-policy" variant="plain"
-                    >
-                      <div className="wb-renewal-holder">
-                        <WorkbenchAvatar name={p.applicant} />
-                        <div><span>投保人</span><strong>{p.applicant || "待补充"}</strong></div>
-                      </div>
-                      <div><span>被保人</span><strong>{p.insured || "待补充"}</strong></div>
-                      <div className="wb-renewal-product">
-                        <strong>{p.productName || "未命名保单"}</strong>
-                        <small>{p.policyNumber || "保单号待补充"}</small>
-                      </div>
-                      <div className="wb-renewal-date">
-                        <span>下次缴费</span>
-                        <PolicyPaymentSummary policy={p} amount={false} />
-                      </div>
-                      <div className="wb-renewal-price">
-                        <span>{nextPayment(p)?.amountReference ? "下期参考金额" : "本期应缴"}</span>
-                        {formatMoney(nextPayment(p)?.amount,policyCurrency(p))}
-                      </div>
-                      <div className="wb-renewal-periods"><span>剩余期数</span>{remainingLabel(p)}</div>
-                    </Button>
-                  ))}
-              </div>
-            ) : (
-              <>
-                <div className="wb-renewal-mobile space-y-3 md:hidden">
-                  {tasks.map((t) => (
-                    <article
-                      key={t.policy.id + t.type}
-                      className="wb-renewal-entry"
-                    >
-                      <Button
-                        className="wb-renewal-entry-title"
-                        onClick={() => open(t.policy)}
-                        variant="plain"
-                      >
-                        <WorkbenchAvatar name={t.policy.applicant} size={30} />
-                        <span>
-                          <strong>{t.policy.applicant || "投保人待补充"}</strong>
-                          {t.policy.insured && t.policy.insured !== t.policy.applicant && <small>被保人 {t.policy.insured}</small>}
-                          <span>{t.policy.productName}</span>
-                          <small>{t.policy.policyNumber}</small>
-                        </span>
-                      </Button>
-                      <PaymentDate date={t.date} estimated={t.estimated} />
-                      <dl className="my-3 grid grid-cols-2 gap-3 text-sm">
-                        <div>
-                          <dt className="text-xs text-gray-500">
-                            {t.type === "payment" &&
-                            nextPayment(t.policy)?.amountReference
-                              ? "下期参考金额"
-                              : "本期应缴"}
-                          </dt>
-                          <dd className="mt-1 tabular-nums">
-                            {formatMoney(t.amount, policyCurrency(t.policy))}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-gray-500">剩余期数</dt>
-                          <dd className="mt-1">{remainingLabel(t.policy)}</dd>
-                        </div>
-                      </dl>
-                      <div className="flex flex-wrap justify-end gap-2">
-                        {t.type === "payment" && (
-                          <Button
-                            disabled={busy}
-                            className=""
-                            onClick={() => mark(t.policy, "contact", t.date)}
-                            variant="secondary"
-                            size="sm"
-                          >
-                            {t.policy.payments.find((p) => p.date === t.date)
-                              ?.contactedAt
-                              ? "已联系"
-                              : "标记已联系"}
-                          </Button>
-                        )}
-                        <Button
-                          disabled={busy}
-                          className=""
-                          onClick={() => {
-                            setSelected(t.policy);
-                            setModal(
-                              t.type === "payment"
-                                ? "paid:" + t.date
-                                : "renewed",
-                            );
-                          }}
-                          variant="primary"
-                          size="sm"
-                        >
-                          确认{t.type === "payment" ? "已缴费" : "已续保"}
-                        </Button>
-                      </div>
-                    </article>
-                  ))}
-                  {!tasks.length && (
-                    <p className="py-8 text-center text-sm text-gray-500">
-                      暂无已知的30天内待缴记录
-                    </p>
-                  )}
-                </div>
-                <div className="wb-renewal-table hidden md:block overflow-auto">
-                  <table className="w-full min-w-[720px] text-sm">
-                    <thead className="table-header">
-                      <tr>
-                        {[
-                          "客户 / 保单",
-                          "下次缴费",
-                          "本期应缴",
-                          "剩余期数",
-                          "操作",
-                        ].map((x) => (
-                          <th
-                            key={x}
-                            className="text-left p-3 border-b border-gray-100"
-                          >
-                            {x}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {tasks.map((t) => (
-                        <tr
-                          key={t.policy.id + t.type}
-                          className="border-b border-gray-100"
-                        >
-                          <td className="p-3">
-                            <Button
-                              onClick={() => open(t.policy)}
-                              className="wb-renewal-entry-title"
-                              variant="plain"
-                            >
-                              <WorkbenchAvatar name={t.policy.applicant} size={30} />
-                              <span>
-                                <strong>{t.policy.applicant || "投保人待补充"}</strong>
-                                {t.policy.insured && t.policy.insured !== t.policy.applicant &&
-                                  <small>被保人 {t.policy.insured}</small>}
-                                <span>{t.policy.productName}</span>
-                                <small>{t.policy.policyNumber}</small>
-                              </span>
-                            </Button>
-                          </td>
-                          <td><PaymentDate date={t.date} estimated={t.estimated}/></td>
-                          <td>
-                            {nextPayment(t.policy)?.amountReference && <small>下期参考金额</small>}
-                            {formatMoney(t.amount, policyCurrency(t.policy))}
-                          </td>
-                          <td>{remainingLabel(t.policy)}</td>
-                          <td>
-                            <div className="flex justify-end gap-2">
-                              {t.type === "payment" && (
-                                <Button
-                                  disabled={busy}
-                                  className=""
-                                  onClick={() =>
-                                    mark(t.policy, "contact", t.date)
-                                  }
-                                  variant="secondary" size="sm"
-                                >
-                                  {t.policy.payments.find(
-                                    (q) => q.date === t.date,
-                                  )?.contactedAt
-                                    ? "已联系"
-                                    : "标记已联系"}
-                                </Button>
-                              )}
-                              <Button
-                                disabled={busy}
-                                className=""
-                                onClick={() => {
-                                  setSelected(t.policy);
-                                  setModal(
-                                    t.type === "payment"
-                                      ? "paid:" + t.date
-                                      : "renewed",
-                                  );
-                                }}
-                                variant="secondary" size="sm"
-                              >
-                                确认{t.type === "payment" ? "已缴费" : "已续保"}
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {!tasks.length && (
-                    <p className="p-10 text-center text-gray-400">
-                      当前没有已知的30天内待缴记录。日期不全的保单请到“全部保单”核对。
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        </>
-      )}
       {modal && (
         <WorkspaceDialog
           className="wb-policy-dialog"
           title={
-            modal === "detail"
+            modal === "history" ? "导入记录" : modal === "detail"
               ? "保单详情"
               : modal === "import"
                 ? "导入预览"
@@ -1014,6 +741,7 @@ export default function RenewalWorkspace({
             )
               return;
             setDetailDirty(false);
+            if (modal === "import") setRows([]);
             setModal("");
           }}
         >
@@ -1021,6 +749,17 @@ export default function RenewalWorkspace({
             <p role="alert" className="mb-3 text-sm text-rose-700">
               {error}
             </p>
+          )}
+          {modal === "history" && (
+            <div className="wb-renewal-records">
+              {!data.imports.length && <p className="wb-renewal-empty">暂无导入记录</p>}
+              {data.imports.map((entry, i) => (
+                <div key={i} className="wb-renewal-history">
+                  <p>{new Date(entry.at).toLocaleString()} · {entry.count} 条原始记录</p>
+                  <small>{entry.files.join("、")}</small>
+                </div>
+              ))}
+            </div>
           )}
           {modal === "import" && (
             <>
@@ -1033,6 +772,33 @@ export default function RenewalWorkspace({
               <p className="text-sm text-gray-500">
                 重复保单更新；撤单等状态保留历史并退出提醒。最新导入的同一期缴费状态覆盖人工标记。未出现在表格中的保单不会删除。
               </p>
+              <details className="wb-renewals my-3">
+                <summary className="cursor-pointer">核对导入保单（尚未保存）</summary>
+                <div className="wb-renewal-records">
+                {mergePolicies([], rows).map((p) => (
+                    <div key={p.id} className="wb-renewal-policy">
+                      <div className="wb-renewal-holder">
+                        <WorkbenchAvatar name={p.applicant} />
+                        <div><span>投保人</span><strong>{p.applicant || "待补充"}</strong></div>
+                      </div>
+                      <div><span>被保人</span><strong>{p.insured || "待补充"}</strong></div>
+                      <div className="wb-renewal-product">
+                        <strong>{p.productName || "未命名保单"}</strong>
+                        <small>{p.policyNumber || "保单号待补充"}</small>
+                      </div>
+                      <div className="wb-renewal-date">
+                        <span>下次缴费</span>
+                        <PolicyPaymentSummary policy={p} amount={false} />
+                      </div>
+                      <div className="wb-renewal-price">
+                        <span>{nextPayment(p)?.amountReference ? "下期参考金额" : "本期应缴"}</span>
+                        {formatMoney(nextPayment(p)?.amount,policyCurrency(p))}
+                      </div>
+                      <div className="wb-renewal-periods"><span>剩余期数</span>{remainingLabel(p)}</div>
+                    </div>
+                  ))}
+                </div>
+              </details>
               {pending.map(({ p, role, id }) => (
                 <div
                   key={id}

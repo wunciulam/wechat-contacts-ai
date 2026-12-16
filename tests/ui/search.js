@@ -14,12 +14,13 @@ async (page) => {
       return {
         gap: input.left - icon.right,
         height: e.getBoundingClientRect().height,
+        expectedHeight: e.classList.contains("input-sm") ? 32 : 38,
       };
     }),
   );
-  if (metrics.some((x) => x.gap < 8 || x.height !== 38))
+  if (metrics.some((x) => x.gap < 8 || x.height !== x.expectedHeight))
     throw Error("search geometry " + JSON.stringify(metrics));
-  const search = page.getByRole("searchbox").first();
+  const search = page.getByRole("searchbox",{name:"搜索联系人",exact:true});
   await search.fill("不存在的客户");
   if (
     await page.getByRole("heading", { name: "示例客户", exact: true }).count()

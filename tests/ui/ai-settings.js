@@ -228,7 +228,7 @@ async (page) => {
     aiRequests[0]?.aiConfig?.apiKey !== "fixture-minimax-no-real-key"
   )
     throw Error("AI tasks did not use the visitor configuration");
-  await page.getByRole("tab", { name: "客户分类", exact: true }).click();
+  await page._openCustomerBoard();
   await page.getByRole("button", { name: "示例客户", exact: true }).click();
   const customer = page.getByRole("dialog", {
     name: "示例客户的客户详情",

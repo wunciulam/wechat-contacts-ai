@@ -98,10 +98,18 @@ async (page) => {
     },
     fail: false,
     profileFail: false,
+    tagGroupFail: false,
     delay: 600,
     requests: [],
   };
   page._follow = s;
+  page._openCustomerBoard = async () => {
+    const mobile = page.getByRole('button', { name: '筛选与添加', exact: true });
+    if (await mobile.isVisible()) await mobile.click();
+    const filters = page.getByRole('button', { name: /^标签筛选/ });
+    if (await filters.isVisible() && await filters.getAttribute('aria-expanded') === 'false') await filters.click();
+    await page.getByRole('button', { name: '分组看板', exact: true }).click();
+  };
   page.removeAllListeners("dialog");page._dialogs=[];page.on("dialog",async d=>{page._dialogs.push(d.message());if(d.type()==="beforeunload")await d.accept();else if(page._autoDismissDialogs!==false)await d.dismiss();});
   await page.route("**/api/followup-ai", r => r.fulfill({json:{configured:false}}));
   await page.route("**/api/renewal-email", (r) =>
@@ -124,7 +132,9 @@ async (page) => {
       return route.fulfill({
         json: type.startsWith("in.")
           ? [row("contacts", s.contacts), row("renewal_v1", s.renewal)]
-          : type === "eq.contacts"
+          : type === "eq.tag_groups_v1"
+            ? s.tagGroups ? row("tag_groups_v1", s.tagGroups) : null
+            : type === "eq.contacts"
             ? row("contacts", s.contacts)
             : type === "eq.renewal_v1"
               ? row("renewal_v1", s.renewal)
@@ -207,7 +217,16 @@ async (page) => {
     }
     if (req.method() === "PATCH" && type === "eq.contacts") s.contacts = b.data;
     if (req.method() === "PATCH" && type === "eq.categories") s.categories = b.data;
-    if(req.method()==="POST"&&Array.isArray(b)){for(const item of b){if(item.data_type==="categories")s.categories=item.data;if(item.data_type==="contacts")s.contacts=item.data;if(item.data_type==="renewal_v1")s.renewal=item.data;}}
+    if (req.method() === "POST" && Array.isArray(b)) {
+      if (s.tagGroupFail && b.some((item) => item.data_type === "tag_groups_v1"))
+        return route.fulfill({ status: 409, json: { message: "测试标签保存失败，请重试" } });
+      for (const item of b) {
+        if (item.data_type === "categories") s.categories = item.data;
+        if (item.data_type === "contacts") s.contacts = item.data;
+        if (item.data_type === "renewal_v1") s.renewal = item.data;
+        if (item.data_type === "tag_groups_v1") s.tagGroups = item.data;
+      }
+    }
     if (u.pathname.endsWith("/rpc/mark_policy_installment_v1")) {
       const policy = s.renewal.policies.find((p) => p.id === b.p_policy_id) ||
         s.contacts.flatMap((c) => c.policies || []).find((p) => p.id === b.p_policy_id);
@@ -236,7 +255,7 @@ async (page) => {
     if (req.method() === "POST" && Array.isArray(b))
       return route.fulfill({
         json: b
-          .filter((x) => ["contacts", "renewal_v1"].includes(x.data_type))
+          .filter((x) => ["contacts", "renewal_v1", "tag_groups_v1"].includes(x.data_type))
           .map((x) => ({ data_type: x.data_type, data: x.data })),
       });
     return route.fulfill({ json: [] });

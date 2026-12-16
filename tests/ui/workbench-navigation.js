@@ -25,7 +25,7 @@ async (page) => {
       gap: rect(".followup-renewal").x - pair.right,
       aligned: stats.length === 4 && leads.length === 3 &&
         same(stats,"top") && same(stats,"width") && same(leads,"top") && same(leads,"width") &&
-        same([stats[0],pair,leads[0],rect(".followup-tabs [role=tab]")],"left") &&
+        same([stats[0],pair,leads[0],rect(".followup-tabs .workboard-heading")],"left") &&
         same([stats[3],rect(".followup-renewal"),leads[2]],"right"),
     };
   });

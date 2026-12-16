@@ -271,10 +271,66 @@
     .wb-policy-page .wb-policy-highlights {grid-column:1/-1;grid-row:2;padding-inline-start:42px}
     .wb-policy-page .wb-policy-product {display:flex;gap:8px}
     .wb-policy-page .wb-policy-product .wb-policy-when {display:flex;gap:6px}
+  }
+  @media (min-width:768px) and (max-width:1079px) {
     .wb-renewals .wb-renewal-mobile {display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px}
     .wb-renewals .wb-renewal-table {display:none!important}
     .wb-renewals .wb-renewal-entry {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px;align-items:center;margin:0!important;padding:16px}
     .wb-renewals .wb-renewal-entry>.wb-policy-when {justify-content:flex-end}
     .wb-renewal-entry dl {margin:0!important}
+  }
+}
+
+/* Primary policy views share the workbench's tab rhythm and a common toolbar.
+   Type filters stay visually secondary to the two top-level views. */
+@layer components {
+  .wb-policy-page .wb-policy-tabs {
+    display:flex; flex:none; align-items:center; gap:24px; padding-inline:var(--work-gutter);
+    border-bottom:1px solid var(--work-line);
+  }
+  .wb-policy-tabs [role=tab] {
+    position:relative; display:inline-flex; align-items:center; gap:8px; min-height:48px;
+    font-size:15px; line-height:22px; white-space:nowrap; color:var(--work-muted);
+  }
+  .wb-policy-tabs [role=tab]>span {font-size:12px; font-weight:400; color:var(--work-muted)}
+  .wb-policy-tabs [role=tab]:hover,.wb-policy-tabs [role=tab][aria-selected=true] {color:var(--work-ink)}
+  .wb-policy-tabs [role=tab][aria-selected=true] {font-weight:550}
+  .wb-policy-tabs [role=tab][aria-selected=true]::after {
+    content:"";position:absolute;inset:auto 0 -1px;height:2px;background:var(--work-ink);border-radius:2px;
+  }
+  .wb-renewals .wb-renewal-filters {gap:4px}
+  .wb-renewals .wb-renewal-filter {font-size:13px;min-height:32px;padding-inline:12px;border-radius:var(--work-control-radius)}
+  .wb-renewals .wb-renewal-filter[aria-pressed=true] {background:var(--work-tint);color:var(--work-ink)}
+  .wb-renewals .wb-renewal-filter[aria-pressed=true]::after {display:none}
+  .wb-renewals .wb-renewal-window {color:var(--work-muted);font-size:12px;line-height:18px}
+  .wb-renewal-actions {display:flex;align-items:center;justify-content:flex-end;gap:8px}
+  .wb-renewal-actions .icon-btn {color:var(--work-muted)}
+  .wb-renewal-actions .btn {white-space:nowrap}
+  .wb-renewal-table .wb-renewal-entry-title small {overflow-wrap:anywhere}
+  .wb-renewals .wb-renewal-table :is(th,td):nth-child(2) {width:25%}
+  .wb-renewals .wb-renewal-table :is(th,td):nth-child(5) {width:24%}
+  .wb-renewal-actions .btn:disabled {opacity:.65}
+  .wb-renewal-entry .wb-policy-when {font-size:13px}
+  .wb-renewals .wb-renewal-table .wb-policy-when {gap:6px}
+  .followup-workspace .followup-renewal .wb-renewal-link {
+    display:inline-flex;align-items:center;gap:2px;min-height:32px;padding-left:4px;
+    color:var(--work-action);font-size:12px;line-height:18px;white-space:nowrap;
+  }
+  .followup-workspace .followup-renewal .wb-renewal-link:hover {color:var(--work-ink)}
+  @media(min-width:768px) and (max-width:1180px) {
+    .followup-workspace .followup-renewal .wb-horizon {display:none}
+    .followup-workspace .followup-renewal .wb-renewal-link {margin-left:auto}
+  }
+  @media(max-width:767px) {
+    .wb-policy-page .wb-policy-tabs {padding-inline:16px;gap:20px}
+    .wb-policy-tabs [role=tab] {font-size:14px;gap:6px;min-height:44px}
+    .wb-renewals .wb-renewal-tools {display:flex;flex-wrap:wrap;gap:0 6px}
+    .wb-renewals .wb-renewal-filter {min-height:44px;padding-inline:8px}
+    .wb-renewals .wb-renewal-filter[aria-pressed=true] {background:transparent}
+    .wb-renewals .wb-renewal-filter:first-child {padding-left:0}
+    .wb-renewals .wb-renewal-filter[aria-pressed=true] {font-weight:600}
+    .wb-renewals .renewal-page-content {padding-top:4px!important}
+    .wb-renewals .renewal-page-content>*+* {margin-top:8px!important}
+    .followup-workspace .followup-renewal .wb-renewal-link {min-height:44px;font-size:13px}
   }
 }

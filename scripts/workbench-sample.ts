@@ -40,4 +40,11 @@ zhou.policies.push({...customer('li').policies[0], id:'policy-zhou-5',policyNumb
   payments:[{date:d(12),amount:'5800',status:'未缴费'}],paymentBank:'',paymentAccount:''})
 const tones=['#517ce1','#a37ad6','#24ae90','#D99648']
 const categories=createPreviewCategories().map((c,i)=>({...c,color:tones[i] || c.color}))
-fs.writeFileSync('.followup-workbench-data.local',JSON.stringify({contacts,categories,renewal_v1:{policies:migrate(contacts),imports:[],settings:{enabled:false,time:'09:00',email:''}}}),{flag:'wx',mode:0o600})
+const tag_groups_v1 = {
+  groups: [{ id: 'needs', name: '保障需求' }, { id: 'relation', name: '客户关系' }],
+  tags: [
+    ...['医疗险','重疾险','家庭保障','养老金','教育金','储蓄险'].map(name => ({name, groupId: 'needs'})),
+    ...['转介绍','高潜客户'].map(name => ({name, groupId: 'relation'})),
+  ],
+}
+fs.writeFileSync('.followup-workbench-data.local',JSON.stringify({contacts,categories,tag_groups_v1,renewal_v1:{policies:migrate(contacts),imports:[],settings:{enabled:false,time:'09:00',email:''}}}),{flag:'wx',mode:0o600})

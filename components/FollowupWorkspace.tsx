@@ -4,6 +4,7 @@ import FollowupTaskDelete,{type DeleteTask} from './FollowupTaskDelete';
 import FollowupRecordDialog from "./FollowupRecordDialog";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  ArrowLeft,
   CalendarDays,
   CalendarRange,
   Check,
@@ -65,6 +66,8 @@ export default function FollowupWorkspace({
   onImportAudio,
   onEdit,
   renderCategories,
+  boardOpen,
+  onCloseBoard,
   onManageCategories,
   onOpenCustomer,
   onOpenAiSettings,
@@ -72,11 +75,13 @@ export default function FollowupWorkspace({
   mobileTitle,
   allContacts,
   onPolicyContacts,
+  onOpenRenewals,
   beforePolicySave,
 }: {
   contacts: Contact[];
   allContacts: Contact[];
   onPolicyContacts: (contacts: Contact[]) => void;
+  onOpenRenewals: () => void;
   beforePolicySave?: () => Promise<unknown>;
   onDeleteTask:DeleteTask;
   onSave: BundleSave;
@@ -88,10 +93,11 @@ export default function FollowupWorkspace({
   onOpenMenu: () => void;
   mobileTitle: string;
   onOpenCustomer?: (c: Contact, evidenceId?: string) => void;
+  boardOpen: boolean;
+  onCloseBoard: () => void;
   renderCategories: (open: (c: Contact) => void) => React.ReactNode;
 }) {
-  const [tab, setTab] = useState<"leads" | "categories">("leads"),
-    [filter, setFilter] = useState("all"),
+  const [filter, setFilter] = useState("all"),
     [future, setFuture] = useState(isMobileLayout),
     [openNotes, setOpenNotes] = useState<Set<string>>(() => new Set()),
     [rules, setRules] = useState<FollowupRules>(DEFAULT_RULES),
@@ -547,39 +553,26 @@ export default function FollowupWorkspace({
         />
       </div>
       <div className="followup-tabs">
-        <div role="tablist" aria-label="工作台视图">
-          <Button
-            variant="plain"
-            role="tab"
-            aria-selected={tab === "leads"}
-            onClick={() => setTab("leads")}
-          >
-            跟进线索
+        {boardOpen ? (
+          <Button variant="plain" className="workboard-back" onClick={onCloseBoard}>
+            <ArrowLeft size={16} /> 返回跟进线索
           </Button>
-          <Button
-            variant="plain"
-            role="tab"
-            aria-selected={tab === "categories"}
-            onClick={() => setTab("categories")}
-          >
-            客户分类
-          </Button>
-        </div>
+        ) : <h2 className="workboard-heading">跟进线索</h2>}
         <div className="followup-tabs-tools">
           <Button
             variant="plain"
             className="followup-rules-action"
             onClick={() =>
-              tab === "leads" ? setShowRules(true) : onManageCategories()
+              boardOpen ? onManageCategories() : setShowRules(true)
             }
           >
             <Settings2 size={16} />
-            {tab === "leads" ? "提醒规则" : "管理分类"}
+            {boardOpen ? "管理分类" : "提醒规则"}
           </Button>
         </div>
       </div>
       </div>
-      {tab === "categories" ? (
+      {boardOpen ? (
         <div className="followup-category-view">
           {renderCategories((c) => open(c))}
         </div>
@@ -700,6 +693,7 @@ export default function FollowupWorkspace({
           {filter === "all" && (
             <RenewalReminderPanel
               sectionRef={reminders}
+              onOpenRenewals={onOpenRenewals}
               onBackToTasks={() => jumpTo(queueStart.current)}
               contacts={contacts}
               allContacts={allContacts}

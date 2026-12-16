@@ -107,19 +107,22 @@ async (page) => {
   const firstGroup = groups.filter({ hasText: "示例客户" }).first();
   const secondGroup = groups.filter({ hasText: "其他客户" }).first();
   await firstGroup.getByText("3 份保单", { exact: true }).waitFor();
-  await secondGroup.getByText("3 份保单", { exact: true }).waitFor();
+  await secondGroup.getByText("2 / 3 份保单", { exact: true }).waitFor();
   assert(
-    (await panel.locator(".followup-renewal-row").count()) === 6,
-    "六份保单应各占一行",
+    (await panel.locator(".followup-renewal-row").count()) === 5,
+    "工作台应只预览最近五份",
   );
-  const scroll = await panel.locator(".followup-renewal-list").evaluate((node) => ({
-    scrollHeight: node.scrollHeight,
-    clientHeight: node.clientHeight,
-  }));
-  assert(
-    scroll.scrollHeight > scroll.clientHeight,
-    `超过5条时列表应在卡片内滚动：${JSON.stringify(scroll)}`,
-  );
+  const jump = panel.getByRole("button",{name:/查看全部待续期保单/});
+  await jump.click();
+  const dueTab = page.getByRole("tab",{name:"待续期保单",exact:true});
+  await dueTab.waitFor();
+  assert(await dueTab.getAttribute("aria-selected")==="true","查看全部应直接跳到待续期");
+  const table = page.locator(".wb-renewal-table tbody");
+  await table.getByText("DUE-SMS-0005",{exact:true}).waitFor();
+  assert(await table.locator("tr").count()===6,"续期队列须包含工作台未预览的保单");
+  assert(await table.locator("tr").first().getByText("DUE-EXPIRY-0003").count()===1,"队列按日期升序");
+  await page.goBack();
+  await panel.getByText("6 份待处理", { exact: true }).waitFor();
 
   const products = firstGroup.locator("button.followup-renewal-product");
   assert(await products.count() === 3, "应按保单提供三个明细入口");
@@ -259,11 +262,15 @@ async (page) => {
     animations: "disabled",
     path: "output/ui-regression/workbench-renewal-reminders-mobile-rows.png",
   });
+  await jump.click();
+  await page.locator(".wb-renewal-entry").first().waitFor();
+  assert(await page.locator(".wb-renewal-entry:visible").count()===5,"手机跳转后队列数量不一致");
+  await page.goBack(); await panel.waitFor();
   return {
     passed: true,
     reminders: 6,
     groups: 2,
-    scrolled: scroll,
+    preview: 5, fullQueue: 6,
     cardChannel: "招商银行 尾号 5678",
     smsChannel: "短信链接续期",
     expiryDays: 8,

@@ -9,7 +9,7 @@ import CustomerTags from "./CustomerTags";
 import PolicyPaymentSummary, { formatMoney, policyCurrency, PaymentDate } from "./PolicyPaymentSummary";
 import {
   ManagedPolicy,
-  dueItems,
+  reminderItems,
 } from "../services/renewal";
 
 import React, { useState, useMemo } from "react";
@@ -26,10 +26,19 @@ import {
   X,
   Bell,
   MoreHorizontal,
+  Settings, History,
 } from "lucide-react";
 import { PageHeader } from "./PageHeader";
 
+export type PolicyTab = "all" | "renewals";
 interface PolicyDashboardProps {
+  policyTab?: PolicyTab;
+  onPolicyTab?: (tab: PolicyTab, contact?: Contact) => void;
+  renewalContent?: React.ReactNode;
+  renewalSearch?: string;
+  onRenewalSearch?: (value: string) => void;
+  onHistory?: () => void;
+  onSettings?: () => void;
   contacts: Contact[];
   embedded?: boolean;
   customerReminders?: React.ReactNode;
@@ -37,7 +46,6 @@ interface PolicyDashboardProps {
   scopeContactId?: string | null;
   onClearScope?: () => void;
   onPolicyDetail?: (policy: Policy) => void;
-  onReminders?: () => void;
   onImport?: () => void;
   reminderCount?: number;
   filterTags: Set<string>;
@@ -68,10 +76,20 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
   onDeletePolicy,
   onDeletePolicies,
   onPolicyDetail,
-  onReminders,
+  policyTab = "all",
+  onPolicyTab,
+  renewalContent,
+  onHistory,
+  onSettings,
+  renewalSearch = "",
+  onRenewalSearch,
   onImport,
   reminderCount = 0,
 }) => {
+  const showRenewals = !embedded && policyTab === "renewals";
+  const panelId = React.useId();
+  const allTab = React.useRef<HTMLButtonElement>(null);
+  const dueTab = React.useRef<HTMLButtonElement>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectionMode, setSelectionMode] = useState(false);
   const [contactMenu, setContactMenu] = useState<Contact | null>(null);
@@ -202,7 +220,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
     });
   };
 
-  const filteredContactsWithPolicies = useMemo(() => {
+  const customersWithPolicies = useMemo(() => {
     let result = contacts
       .map((c) => ({
         ...c,
@@ -219,6 +237,11 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
       result = result.filter((c) => c.followUpStatus === followUpFilter);
     }
 
+    return result;
+  }, [contacts, filterTags, followUpFilter, scopeContactId]);
+
+  const filteredContactsWithPolicies = useMemo(() => {
+    let result = customersWithPolicies;
     if (searchTerm && searchTerm.trim()) {
       const lower = searchTerm.trim().toLowerCase();
       result = result.filter((c) => {
@@ -236,7 +259,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
     }
 
     return result;
-  }, [contacts, searchTerm, filterTags, followUpFilter, scopeContactId]);
+  }, [customersWithPolicies, searchTerm]);
 
   const allSelected =
     filteredContactsWithPolicies.length > 0 &&
@@ -292,23 +315,17 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
   return (
     <div className={`flex-1 h-full w-full overflow-hidden flex flex-col bg-white relative ${embedded ? "wb-policy-embedded" : "wb-policy-page"}`}>
       {!embedded && (
-        <div className={`policy-dashboard-page-header sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100 ${filteredContactsWithPolicies.length === 0 && !searchTerm.trim() && reminderCount === 0 ? "policy-dashboard-page-header-empty" : ""}`}>
+        <div className={`policy-dashboard-page-header sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100 ${filteredContactsWithPolicies.length === 0 && !searchTerm.trim() && !renewalSearch.trim() && reminderCount === 0 ? "policy-dashboard-page-header-empty" : ""}`}>
           <PageHeader
             className="wb-policies-toolbar"
             compactMobile
-            mobileShowSelect={filteredContactsWithPolicies.length > 0}
-            mobileShowSearch={
-              filteredContactsWithPolicies.length > 0 || !!searchTerm.trim()
-            }
-            title={
-              filterTags.size > 0
-                ? `筛选: ${filterTags.size} 个标签`
-                : "客户保单"
-            }
-            count={filteredContactsWithPolicies.length}
-            selectedCount={selectedIds.size}
+            mobileShowSelect={!showRenewals && filteredContactsWithPolicies.length > 0}
+            mobileShowSearch={showRenewals ? reminderCount > 0 || !!renewalSearch.trim() :
+              filteredContactsWithPolicies.length > 0 || !!searchTerm.trim()}
+            title="保单管理"
+            selectedCount={showRenewals ? 0 : selectedIds.size}
             allSelected={allSelected}
-            onSelectAll={handleSelectAll}
+            onSelectAll={showRenewals ? undefined : handleSelectAll}
             actionButton={
               <div className="wb-policy-actions flex gap-2 flex-wrap">
                 {scopeContactId && onClearScope && (
@@ -317,18 +334,13 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                     onClick={onClearScope}
                     variant="secondary"
                   >
-                    全部保单
+                    取消客户限定
                   </Button>
                 )}
-                <Button
-                  aria-label={`续期提醒 ${reminderCount}`}
-                  onClick={onReminders}
-                  className={`max-sm:!w-11 max-sm:!px-0 ${reminderCount === 0 ? "max-sm:!hidden" : ""}`}
-                  variant="secondary"
-                >
-                  <Bell size={16} />
-                  <span className="max-sm:hidden">续期提醒（{reminderCount}）</span>
-                </Button>
+                <Button onClick={onHistory} variant="ghost"><History size={15} />导入记录</Button>
+                {showRenewals && <Button onClick={onSettings} variant="secondary">
+                  <Settings size={15} />通知设置
+                </Button>}
                 <Button aria-label="录入保单" onClick={onAddPolicy} className="max-sm:!hidden" variant="primary">
                   <Plus size={16} />
                   <span className="max-sm:hidden">录入保单</span>
@@ -338,17 +350,13 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             mobileActions={
               <>
                 {scopeContactId && onClearScope && (
-                  <IconButton aria-label="全部保单" onClick={onClearScope}><ArrowLeft size={20} /></IconButton>
+                  <IconButton aria-label="取消客户限定" onClick={onClearScope}><ArrowLeft size={20} /></IconButton>
                 )}
-                {filteredContactsWithPolicies.length > 0 && reminderCount > 0 && (
-                  <IconButton
-                    aria-label={`续期提醒 ${reminderCount}`}
-                    onClick={onReminders}
-                  >
-                    <Bell size={20} />
-                  </IconButton>
-                )}
-                {filteredContactsWithPolicies.length > 0 && (
+                <IconButton aria-label="导入记录" onClick={onHistory}><History size={19}/></IconButton>
+                {showRenewals && <IconButton aria-label="通知设置" onClick={onSettings}>
+                  <Settings size={19} />
+                </IconButton>}
+                {!showRenewals && filteredContactsWithPolicies.length > 0 && (
                   <IconButton
                     aria-label={
                       selectionMode ? "退出批量选择" : "批量选择"
@@ -383,13 +391,36 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
               <div className="relative w-full sm:w-72">
                 <SearchInput
                   type="text"
-                  placeholder="搜索客户、保单号、险种…"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder={showRenewals ? "搜索客户、保单号、产品…" : "搜索客户、保单号、险种…"}
+                  value={showRenewals ? renewalSearch : searchTerm}
+                  onChange={(e) => showRenewals ? onRenewalSearch?.(e.target.value) : setSearchTerm(e.target.value)}
                 />
               </div>
             }
           />
+        </div>
+      )}
+      {!embedded && (
+        <div className="wb-policy-tabs" role="tablist" aria-label="保单管理"
+          onKeyDown={event => {
+            const key = event.key;
+            if (!["Home", "End", "ArrowLeft", "ArrowRight"].includes(key)) return;
+            event.preventDefault();
+            const target = key === "Home" ? "renewals" : key === "End" ? "all" :
+              showRenewals ? "all" : "renewals";
+            (target === "all" ? allTab : dueTab).current?.focus();
+            if (target !== policyTab) onPolicyTab?.(target);
+          }}>
+          <Button role="tab" variant="plain" ref={dueTab} id={panelId + "-renewals"}
+            aria-label="待续期保单" aria-selected={showRenewals} aria-controls={panelId}
+            tabIndex={showRenewals ? 0 : -1} onClick={() => !showRenewals && onPolicyTab?.("renewals")}>
+            待续期保单 <span>{reminderCount} 份</span>
+          </Button>
+          <Button role="tab" variant="plain" ref={allTab} id={panelId + "-all"}
+            aria-label="全部保单" aria-selected={!showRenewals} aria-controls={panelId}
+            tabIndex={showRenewals ? -1 : 0} onClick={() => showRenewals && onPolicyTab?.("all")}>
+            全部保单 <span>{customersWithPolicies.length} 人</span>
+          </Button>
         </div>
       )}
       {embedded && (
@@ -411,7 +442,14 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
           </Button>
         </div>
       )}
-      <div className="policy-dashboard-list flex-1 overflow-y-auto p-4 md:p-6 pb-20 custom-scrollbar space-y-4 md:space-y-6">
+      {showRenewals ? (
+        <div id={panelId} role="tabpanel" aria-labelledby={panelId + "-renewals"}
+          className="wb-renewals flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+          {renewalContent}
+        </div>
+      ) : (
+      <div {...(!embedded ? { id: panelId, role: "tabpanel", "aria-labelledby": panelId + "-all" } : {})}
+        className="policy-dashboard-list flex-1 overflow-y-auto p-4 md:p-6 pb-20 custom-scrollbar space-y-4 md:space-y-6">
         {embedded && filteredContactsWithPolicies.length > 0 && customerReminders}
         {selectionMode && (
           <div className="policy-batch-mobile md:hidden">
@@ -464,12 +502,12 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             const isExpanded = embedded || expandedContactIds.has(contact.id);
             const name = contact.remarkName || contact.nickname || "未命名客户";
             const policies = contact.policies || [];
-            const reminders = dueItems(policies.map((p) => ({
+            const reminders = reminderItems(policies.map((p) => ({
               ...p, payments: (p as ManagedPolicy).payments || [],
             })));
             // Keep the first true reminder per policy in chronological order. A
             // search hit must stay visible even if it is not among the first two.
-            const firstDue = new Map([...reminders].reverse().map(item => [item.policy.id, item]));
+            const firstDue = new Map(reminders.map(item => [item.policy.id, item]));
             const needle = searchTerm.trim().toLowerCase();
             const matches = needle ? policies.filter(p =>
               [p.policyNumber, p.productName].some(value => String(value ?? "").toLowerCase().includes(needle))
@@ -565,7 +603,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                             {isExpanded ? "收起明细" : `另有 ${policies.length-highlights.length} 份`}
                           </Button>}
                           {contactReminders>0 && <Button variant="plain" className="policy-mobile-reminder"
-                            onClick={e=>{e.stopPropagation();onReminders?.()}}>
+                            onClick={e=>{e.stopPropagation();onPolicyTab?.("renewals", contact)}}>
                             <Bell size={12}/>{contactReminders} 份保单待处理
                           </Button>}
                         </div>
@@ -964,6 +1002,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {contactMenu && (
         <WorkspaceDialog
@@ -1050,7 +1089,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
           </WorkspaceDialogFooter>
         </WorkspaceDialog>
       )}
-      {selectedIds.size > 0 && (
+      {!showRenewals && selectedIds.size > 0 && (
         <div className="policy-batch-desktop fixed sm:absolute bottom-4 sm:bottom-8 left-4 sm:left-1/2 right-4 sm:right-auto sm:-translate-x-1/2 bg-white shadow-lg border border-gray-200 rounded-lg px-2 py-2 flex items-center gap-2 animate-in slide-in-from-bottom-4 z-50 overflow-x-auto no-scrollbar">
           <div className="px-3 sm:px-4 py-2 bg-gray-900 rounded text-xs sm:text-sm font-medium text-white whitespace-nowrap">
             {selectedIds.size} 位客户

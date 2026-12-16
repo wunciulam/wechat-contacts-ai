@@ -302,6 +302,19 @@ export function dueItems(policies: ManagedPolicy[], now = today()) {
     })
     .sort((a, b) => a.date.localeCompare(b.date));
 }
+// One row per policy: the payment date is more actionable than a duplicate
+// expiry row when both fall inside the reminder window.
+export function reminderItems(policies: ManagedPolicy[], now = today()) {
+  const byPolicy = new Map<string, ReturnType<typeof dueItems>[number]>();
+  for (const item of dueItems(policies, now)) {
+    if (excludedPolicyImport(item.policy.status)) continue;
+    const existing = byPolicy.get(item.policy.id);
+    if (!existing || (item.type === "payment" && existing.type !== "payment"))
+      byPolicy.set(item.policy.id, item);
+  }
+  return [...byPolicy.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 // FWD in-force policies have already paid the first premium; show it in the payment
 // history instead of an empty list. If the effective date was corrected on a later
 // import, move the auto-seeded first installment to the corrected date as well.

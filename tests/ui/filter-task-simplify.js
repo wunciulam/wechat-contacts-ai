@@ -23,7 +23,7 @@ async page=>{
  s.fail=true;await remove.getByRole('button',{name:'删除',exact:true}).click();await remove.getByRole('alert').waitFor();if(!await row.isVisible())throw Error('task removed after failure');
  s.fail=false;await remove.getByRole('button',{name:'删除',exact:true}).click();await remove.waitFor({state:'hidden'});await row.waitFor({state:'hidden'});
  if(!s.contacts[0].progressHistory.some(r=>r.id==='r0')||s.contacts[0].progressHistory.some(r=>r.id==='delete-task'))throw Error('task delete affected history');
- s.contacts[0].progressHistory.push({id:'detail-task',kind:'task',date:'2026-11-24',content:'电话确认预算',completed:false});await page.reload();await page.getByRole('heading',{name:'示例客户',exact:true}).click();await d.getByRole('button',{name:'移除客户分类：老客户',exact:true}).waitFor();if(!await d.getByRole('button',{name:'移除客户分类：老客户',exact:true}).count())throw Error('category lost reload');
+ s.contacts[0].progressHistory.push({id:'detail-task',kind:'task',date:'2026-11-24',content:'电话确认预算',completed:false});await page.goto('__BASE_URL__/?view=contacts');await page.getByRole('heading',{name:'示例客户',exact:true}).click();await d.getByRole('button',{name:'移除客户分类：老客户',exact:true}).waitFor();if(!await d.getByRole('button',{name:'移除客户分类：老客户',exact:true}).count())throw Error('category lost reload');
  await d.getByRole('tab',{name:'跟进',exact:true}).click();await d.getByRole('button',{name:'导入聊天',exact:true}).click();
  const chat=page.getByRole('dialog',{name:'导入聊天记录',exact:true});
  if(await chat.getByRole('button',{name:'粘贴聊天文字',exact:true}).count()||await chat.getByText(/截图临时发送/).count()||await chat.getByRole('button',{name:/框选保留|框选取消/}).count())throw Error('removed chat controls remain');

@@ -1,0 +1,84 @@
+@layer components {
+  .buddy-first-action {order:-1;margin-bottom:16px}
+  .buddy-first-action>.btn {width:100%;border-radius:var(--work-control-radius);gap:8px}
+  .wb-sidebar .buddy-first-action>.btn {font-size:13px}
+  .wb-sidebar[data-compact=true] .buddy-first-action>.btn {padding:0}
+  .workboard-heading, .workboard-back {display:flex;align-items:center;gap:6px;margin:0;font-size:15px;
+    line-height:22px;font-weight:550;color:var(--work-ink);white-space:nowrap}
+  .workboard-back {font-size:14px;min-height:44px;cursor:pointer}
+  .workboard-back:hover {color:var(--work-action)}
+  .buddy-tag-filter .tag-filter-title {display:flex;align-items:center}
+  .buddy-tag-filter .side-tags-toggle {width:100%;display:flex;align-items:center;gap:8px;
+    flex:1;cursor:pointer;padding:0 12px;font-size:14px;min-height:44px}
+  .buddy-tag-filter .side-tags-toggle>svg:last-child {margin-left:auto}
+  .buddy-tag-filter .side-tags-toggle[aria-expanded=true]>svg:last-child {transform:rotate(180deg)}
+  .buddy-tag-filter .tag-filter-body {margin-top:4px}
+  .buddy-tag-filter .sidebar-tag-actions {display:flex;align-items:center;justify-content:space-between;
+    min-height:36px;padding:0 12px;color:var(--work-action);font-size:12px}
+  .buddy-tag-filter .sidebar-tag-actions>label {display:flex;align-items:center;gap:10px;cursor:pointer}
+  .buddy-tag-filter .sidebar-category-filters,
+  .buddy-tag-filter .tag-filter-section {border-top:1px solid var(--work-line);padding-block:8px}
+  .buddy-tag-filter .tag-section-heading,
+  .buddy-tag-filter .sidebar-category-filter-heading {display:flex;align-items:center;gap:8px;min-height:32px;
+    padding:0 12px;width:100%;color:var(--work-muted);font-size:12px;line-height:16px;margin:0}
+  .buddy-tag-filter .sidebar-category-filter-heading h2 {margin:0;padding:0;flex:1;font-size:12px;font-weight:500}
+  .buddy-tag-filter .sidebar-category-filter-heading .ui-text-button {gap:4px}
+  .buddy-tag-filter .tag-section-heading {text-align:left;cursor:pointer}
+  .buddy-tag-filter .tag-section-heading>span {flex:1}
+  .buddy-tag-filter .tag-section-heading[aria-expanded=true]>svg {transform:rotate(180deg)}
+  .buddy-tag-filter .tag-section-heading:disabled {opacity:1;cursor:default}
+  .buddy-tag-filter .tag-section-heading:disabled>svg {visibility:hidden}
+  .buddy-tag-filter section>p, .buddy-tag-filter .tag-filter-body>p {margin:4px 12px;
+    font-size:12px;line-height:20px;color:var(--work-muted)}
+  .buddy-tag-filter .tag-filter-row,.buddy-tag-filter .sidebar-category-filter-row {
+    display:flex;align-items:center;gap:10px;min-height:34px;cursor:pointer;
+    padding:0 12px;font-size:13px;color:var(--work-action);border-radius:8px}
+  .buddy-tag-filter .tag-filter-row>span.truncate,.buddy-tag-filter .sidebar-category-filter-row>span.truncate {flex:1;min-width:0}
+  .buddy-tag-filter .tag-filter-row:has(input:checked) {color:var(--work-ink);background:white;box-shadow:0 0 0 1px var(--work-line)}
+  .buddy-tag-filter small {margin-left:auto;color:var(--work-muted);font-size:12px}
+  .wb-sidebar .buddy-tag-filter .sidebar-category-filters {border-top:1px solid var(--work-line);margin:0!important}
+  .wb-sidebar .buddy-tag-filter .sidebar-category-filter-heading {flex-direction:row}
+  .wb-sidebar .buddy-tag-filter .sidebar-category-filter-heading .ui-checkbox-hit {order:1}
+  .wb-sidebar .buddy-tag-filter .sidebar-category-filter-row {min-height:34px;margin:0}
+  .wb-sidebar .buddy-tag-filter .tag-filter-body .ui-input-shell {border-color:var(--work-line);padding-inline:10px}
+  .wb-sidebar .buddy-tag-filter .tag-filter-body .ui-input-content {font-size:12px}
+  .tag-manager .tag-manager-controls {display:flex;align-items:center;gap:8px;margin-bottom:16px;
+    position:sticky;top:0;z-index:1;background:white;padding-bottom:4px}
+  .tag-manager .tag-manager-controls .ui-input-shell {flex:1;min-width:0}
+  .tag-manager .tag-manager-controls>.btn {flex:none;gap:6px;padding-inline:12px}
+  .tag-manager .tag-manager-group {border:1px solid var(--work-line);border-radius:var(--work-control-radius);
+    overflow:hidden;margin-top:12px}
+  .tag-manager .tag-manager-group-title, .tag-manager .tag-manager-row {display:flex;
+    align-items:center;gap:8px;min-height:42px;padding:4px 8px 4px 12px}
+  .tag-manager .tag-manager-group-title {background:var(--work-tint)}
+  .tag-manager .tag-manager-group-title h3 {font-size:13px;font-weight:600}
+  .tag-manager .tag-manager-row {border-top:1px solid var(--work-line)}
+  .tag-manager .tag-manager-row>label {display:flex;flex:1;min-width:0;align-items:center;gap:10px;cursor:pointer}
+  .tag-manager .tag-manager-row>label>span:last-child {max-width:calc(100% - 28px)}
+  .tag-manager .tag-manager-row>span, .tag-manager .tag-manager-group-title>span {font-size:12px;
+    color:var(--work-muted);white-space:nowrap}
+  .tag-manager .tag-manager-empty {font-size:13px;line-height:24px;color:var(--work-muted);text-align:center;padding:12px}
+  .tag-manager .tag-manager-actions {display:flex;align-items:center;margin-left:auto;gap:2px;flex-shrink:0}
+  .tag-manager .tag-manager-actions .icon-btn {color:var(--work-muted)}
+  .tag-manager .tag-manager-actions .icon-btn:hover {color:var(--work-ink)}
+  .tag-manager .tag-manager-actions .icon-btn:disabled {opacity:.3}
+  @media(max-width:767px) {
+    .buddy-tag-filter .sidebar-tag-actions {padding-left:0}
+    .buddy-tag-filter .sidebar-tag-actions>label {gap:0;font-size:14px}
+    .buddy-tag-filter .sidebar-tag-actions .ui-text-button,
+    .buddy-tag-filter .sidebar-category-filter-heading .ui-text-button,
+    .buddy-tag-filter .tag-section-heading {min-height:44px;font-size:14px;min-width:44px}
+    .buddy-tag-filter .tag-filter-row,.buddy-tag-filter .sidebar-category-filter-row,
+    .buddy-tag-filter .sidebar-category-filter-heading {padding-left:0;gap:0;min-height:44px;font-size:14px}
+    .buddy-tag-filter .sidebar-category-filter-heading h2 {font-size:14px}
+    .tag-manager .tag-manager-controls {flex-wrap:wrap}
+    .tag-manager .tag-manager-controls .ui-input-shell {flex:0 0 100%}
+    .tag-manager .tag-manager-controls .btn {flex:1}
+    .tag-manager .tag-manager-row {padding-left:0;padding-right:4px}
+    .tag-manager .tag-manager-row>label {gap:0}
+    .tag-manager .tag-manager-row .ui-checkbox-hit {margin:0}
+    .tag-manager .tag-manager-row .ui-checkbox {min-width:var(--ui-touch-target);min-height:var(--ui-touch-target)}
+    .tag-manager .tag-manager-row>label>span:last-child {max-width:calc(100% - 44px)}
+    .tag-manager .tag-manager-actions .icon-btn {min-width:44px;min-height:44px}
+  }
+}

@@ -138,7 +138,7 @@ async (page) => {
   await detail.waitFor({ state: "hidden" });
   await page.setViewportSize({ width: 1304, height: 880 });
   await page.getByRole("button", { name: /跟进工作台/ }).click();
-  await page.getByRole("tab", { name: "客户分类", exact: true }).click();
+  await page._openCustomerBoard();
   await page.getByRole("button", { name: "示例客户", exact: true }).click();
   await detail.waitFor();
   if (
@@ -167,12 +167,7 @@ async (page) => {
   page._follow.profileFail=false;await edit.getByRole('button',{name:'重试',exact:true}).click();await page.getByText('客户资料已保存',{exact:true}).waitFor();
   if(await edit.getByLabel('地址',{exact:true}).inputValue()!=='统一客户详情回归地址')throw Error('autosave changed draft');
   await page.keyboard.press("Escape");
-  if (
-    (await page
-      .getByRole("tab", { name: "客户分类", exact: true })
-      .getAttribute("aria-selected")) !== "true"
-  )
-    throw Error("close lost original category tab");
+  await page.getByRole("button", { name: "返回跟进线索", exact: true }).waitFor();
   await page.getByRole("button", { name: /保单管理/ }).click();
   await page.getByRole("button", { name: "示例客户", exact: true }).click();
   await detail.getByRole("tab", { name: "保单", exact: true }).waitFor();

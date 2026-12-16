@@ -37,6 +37,8 @@ import {
 import RenewalWorkspace from "./components/RenewalWorkspace";
 import React, { useState, useEffect, useRef } from "react";
 import Sidebar from "./components/Sidebar";
+import { allTagNames, emptyDirectory, remapTags, retagContacts, updateDirectory, type TagChange } from "./services/tagDirectory";
+import { loadTagDirectory, saveTagDirectory } from "./services/tagDirectoryStorage";
 import AuthGate from "./components/AuthGate";
 import { parseInviteCode } from "./services/inviteLinks";
 import AccountDialog, {
@@ -60,7 +62,7 @@ import {
 } from "lucide-react";
 import { ContactList } from "./components/ContactList";
 import FollowUpDashboard from "./components/FollowUpDashboard";
-import PolicyDashboard from "./components/PolicyDashboard"; // New Component
+import type { PolicyTab } from "./components/PolicyDashboard";
 import ImportModal from "./components/ImportModal";
 import MingyaImportModal from "./components/MingyaImportModal";
 import MingyaCaptureDialog, {RESUME_KEY as MINGYA_CAPTURE_RESUME_KEY} from "./components/MingyaCaptureDialog";
@@ -120,7 +122,8 @@ function isMobileLayout() {
   );
 }
 
-function readMobileLocation(): {
+function readAppLocation(): {
+  policyTab: PolicyTab;
   view: MainView;
   customer: CustomerRequest | null;
 } {
@@ -138,13 +141,16 @@ function readMobileLocation(): {
       : "followup";
   return {
     view,
+    policyTab: view === "policies" && url.searchParams.get("policyTab") === "renewals" ? "renewals" : "all",
     customer: customerId ? { id: customerId, tab } : null,
   };
 }
 
-function mobileUrl(view: MainView, customer: CustomerRequest | null) {
+function appUrl(view: MainView, customer: CustomerRequest | null, policyTab: PolicyTab) {
   const url = new URL(window.location.href);
   url.searchParams.set("view", view);
+  if (view === "policies" && policyTab === "renewals") url.searchParams.set("policyTab", "renewals");
+  else url.searchParams.delete("policyTab");
   if (customer) {
     url.searchParams.set("customer", customer.id);
     url.searchParams.set("tab", customer.tab);
@@ -317,12 +323,12 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const [isFwdCaptureOpen, setIsFwdCaptureOpen] = useState(false);
   const [fwdPayload, setFwdPayload] = useState<unknown>(null);
 
+  const [boardOpen, setBoardOpen] = useState(false);
   const [selectedCategories,setSelectedCategories]=useState<Set<string>>(new Set());
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
   const [isLoaded, setIsLoaded] = useState(previewMode);
-  const [currentView, setCurrentView] = useState<MainView>(() =>
-    (isMobileLayout() || import.meta.env.VITE_AUTH_BYPASS === '1') ? readMobileLocation().view : "contacts",
-  );
+  const [currentView, setCurrentView] = useState<MainView>(() => readAppLocation().view);
+  const [policyTab, setPolicyTab] = useState<PolicyTab>(() => readAppLocation().policyTab);
   const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
@@ -334,18 +340,17 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   }, []);
   const [detailPolicyId, setDetailPolicyId] = useState<string | undefined>();
   const [policyScopeId, setPolicyScopeId] = useState<string | null>(null);
-  const changeView = (view: MainView) => {
+  const changeView = (view: MainView, tab: PolicyTab = "all") => {
     setMobileAccountOpen(false);
-    if (view === currentView) return;
+    if (view === currentView && tab === policyTab) return;
     setPolicyScopeId(null);
+    setPolicyTab(tab);
     setCurrentView(view);
-    if (isMobileLayout()) {
-      window.history.pushState(
-        mobileHistoryState(view, null, true),
-        "",
-        mobileUrl(view, null),
-      );
-    }
+    window.history.pushState(
+      mobileHistoryState(view, null, true),
+      "",
+      appUrl(view, null, tab),
+    );
   };
   const openCustomerDetail = (detail: CustomerRequest) => {
     setCustomerDetail(detail);
@@ -353,7 +358,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       window.history.pushState(
         mobileHistoryState(currentView, detail, true),
         "",
-        mobileUrl(currentView, detail),
+        appUrl(currentView, detail, policyTab),
       );
     }
   };
@@ -369,7 +374,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         window.history.replaceState(
           mobileHistoryState(currentView, null, false),
           "",
-          mobileUrl(currentView, null),
+          appUrl(currentView, null, policyTab),
         );
         setCustomerDetail(null);
       }
@@ -403,7 +408,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const [openContactManual, setOpenContactManual] = useState(false);
   const [aiSettingsOpen,setAiSettingsOpen]=useState(false);
   const [customerDetail, setCustomerDetail] = useState<CustomerRequest | null>(
-    () => (isMobileLayout() ? readMobileLocation().customer : null),
+    () => (isMobileLayout() ? readAppLocation().customer : null),
   );
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
   useEffect(() => {
@@ -457,20 +462,20 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   });
 
   useEffect(() => {
-    if (!isMobileLayout()) return;
-    const initial = readMobileLocation();
-    if (!window.history.state?.__mobileApp) {
+    const initial = readAppLocation();
+    if (isMobileLayout() && !window.history.state?.__mobileApp) {
       window.history.replaceState(
         mobileHistoryState(initial.view, initial.customer, false),
         "",
-        mobileUrl(initial.view, initial.customer),
+        appUrl(initial.view, initial.customer, initial.policyTab),
       );
     }
     const syncFromHistory = () => {
-      const next = readMobileLocation();
+      const next = readAppLocation();
       setPolicyScopeId(null);
       setCurrentView(next.view);
-      setCustomerDetail(next.customer);
+      setPolicyTab(next.policyTab);
+      setCustomerDetail(isMobileLayout() ? next.customer : null);
       setIsMobileSidebarOpen(false);
       setAccountOpen(null);
     };
@@ -677,7 +682,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       rememberRenewalSnapshot(saved.renewalData);
       skipImportSyncRef.current = saved.contacts;
       setContacts(saved.contacts);
-      setCurrentView("policies");
+      changeView("policies");
     } finally {
       importSavingRef.current = false;
     }
@@ -759,7 +764,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       rememberRenewalSnapshot(saved.renewalData);
       skipImportSyncRef.current = saved.contacts;
       setContacts(saved.contacts);
-      setCurrentView("policies");
+      changeView("policies");
     } finally {
       importSavingRef.current = false;
     }
@@ -1020,8 +1025,28 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     }
   }, [categories]);
 
-  // Derived State
-  const allTags = Array.from(new Set(contacts.flatMap((c) => c.tags))).sort();
+  const [tagDirectory, setTagDirectory] = useState(emptyDirectory);
+  const [tagState, setTagState] = useState<"loading" | "failed" | "ready">("loading");
+  const [tagRetry, setTagRetry] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setTagState("loading");
+    loadTagDirectory().then(directory => {
+      if (!cancelled) {
+        setTagDirectory(directory);
+        setTagState("ready");
+      }
+    }).catch(() => { if (!cancelled) setTagState("failed"); });
+    return () => { cancelled = true; };
+  }, [tagRetry]);
+  useEffect(() => { if (currentView !== "followups") setBoardOpen(false); }, [currentView]);
+  const allTags = React.useMemo(() => allTagNames(tagDirectory, contacts), [tagDirectory, contacts]);
+  const tagCounts = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const contact of contacts) for (const name of new Set<string>(contact.tags))
+      counts.set(name, (counts.get(name) || 0) + 1);
+    return counts;
+  }, [contacts]);
 
   // --- Actions ---
 
@@ -1501,70 +1526,18 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     });
   };
 
-  const handleRenameTag = (oldTag: string, newTag: string) => {
-    setContacts((prev) =>
-      prev.map((contact) => ({
-        ...contact,
-        tags: contact.tags.map((t) => (t === oldTag ? newTag : t)),
-      })),
-    );
-    if (selectedTags.has(oldTag)) {
-      const newSet = new Set(selectedTags);
-      newSet.delete(oldTag);
-      newSet.add(newTag);
-      setSelectedTags(newSet);
+  const saveTagChange = async (change: TagChange) => {
+    if (tagState !== "ready" || !isLoaded) throw Error("请等待标签加载完成。");
+    const next = updateDirectory(tagDirectory, allTags, change);
+    const updated = retagContacts(contacts, change);
+    if (updated !== contacts) await beforePolicySave();
+    await saveTagDirectory(tagDirectory, next, contacts, updated, applyAutoTags, () => contactsRef.current === contacts);
+    if (updated !== contacts) {
+      skipImportSyncRef.current = updated;
+      setContacts(updated);
     }
-  };
-
-  const handleDeleteTag = (tagToDelete: string) => {
-    setConfirmModal({
-      isOpen: true,
-      title: "删除标签",
-      message: `确定要删除标签 "${tagToDelete}" 吗？此操作将从所有联系人中移除该标签。`,
-      isDestructive: true,
-      onConfirm: () => {
-        setContacts((prev) =>
-          prev.map((contact) => ({
-            ...contact,
-            tags: contact.tags.filter((t) => t !== tagToDelete),
-          })),
-        );
-        if (selectedTags.has(tagToDelete)) {
-          const newSet = new Set(selectedTags);
-          newSet.delete(tagToDelete);
-          setSelectedTags(newSet);
-        }
-        setConfirmModal((prev) => ({ ...prev, isOpen: false }));
-      },
-      onCancel: () => setConfirmModal((prev) => ({ ...prev, isOpen: false })),
-    });
-  };
-
-  const handleBatchDeleteTags = (tagsToDelete: string[]) => {
-    setConfirmModal({
-      isOpen: true,
-      title: "批量删除标签",
-      message: `确定要删除选中的 ${tagsToDelete.length} 个标签吗？此操作将从所有联系人中移除这些标签。`,
-      isDestructive: true,
-      onConfirm: () => {
-        const tagsSet = new Set(tagsToDelete);
-        setContacts((prev) =>
-          prev.map((contact) => ({
-            ...contact,
-            tags: contact.tags.filter((t) => !tagsSet.has(t)),
-          })),
-        );
-
-        setSelectedTags((prev) => {
-          const newSet = new Set(prev);
-          tagsToDelete.forEach((t) => newSet.delete(t));
-          return newSet;
-        });
-
-        setConfirmModal((prev) => ({ ...prev, isOpen: false }));
-      },
-      onCancel: () => setConfirmModal((prev) => ({ ...prev, isOpen: false })),
-    });
+    setTagDirectory(next);
+    setSelectedTags(old => new Set(remapTags([...old], change)));
   };
 
   const handleRemoveTagFromContact = (contactId: string, tag: string) => {
@@ -1789,6 +1762,8 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       case "followups":
         return (
           <FollowupWorkspace
+            boardOpen={boardOpen}
+            onCloseBoard={() => setBoardOpen(false)}
             onDeleteTask={deleteTask}
             onOpenMenu={() => setIsMobileSidebarOpen(true)}
             mobileTitle={`跟进记录 (${contacts.filter((c) => (c.progressHistory && c.progressHistory.length > 0) || c.progress).length})`}
@@ -1799,6 +1774,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             onManageCategories={() => setIsCategoryManagerOpen(true)}
             contacts={filteredByCustomer}
             allContacts={contacts}
+            onOpenRenewals={() => changeView("policies", "renewals")}
             onPolicyContacts={acceptSavedPolicyContacts}
             beforePolicySave={beforePolicySave}
             onImport={openChatImport}
@@ -1840,6 +1816,8 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       case "policies":
         return (
           <RenewalWorkspace
+            policyTab={policyTab}
+            onPolicyTab={(tab) => changeView("policies", tab)}
             scopeContactId={policyScopeId}
             onClearScope={() => setPolicyScopeId(null)}
             importFiles={policyImportFiles}
@@ -1889,9 +1867,12 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           setEditingContact(null);
           setIsModalOpen(true);
         }}
-        onDeleteTag={handleDeleteTag}
-        onRenameTag={handleRenameTag}
-        onBatchDeleteTags={handleBatchDeleteTags}
+        tagDirectory={tagDirectory}
+        tagCounts={tagCounts}
+        tagState={tagState}
+        onSaveTagChange={saveTagChange}
+        onRetryTags={() => setTagRetry(n => n + 1)}
+        onOpenBoard={() => { changeView("followups"); setBoardOpen(true); }}
         onToggleAllTags={handleToggleAllTags}
         totalContacts={contacts.length}
         followUpCount={
@@ -1903,7 +1884,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           ).length
         }
         currentView={currentView}
-        onChangeView={changeView}
+        onChangeView={(view) => { setBoardOpen(false); changeView(view); }}
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
         userEmail={userEmail}
@@ -1930,11 +1911,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
               : currentView === "contacts"
               ? "全部联系人"
               : "保单管理"}
-            {!mobileAccountOpen && (
+            {!mobileAccountOpen && currentView !== "policies" && (
               <span className="buddy-mobile-page-count" aria-label="客户数">
-                {currentView === "contacts"
-                  ? contacts.length
-                  : contacts.filter((c) => c.policies?.some((p) => !excludedPolicyImport(p.status))).length}
+                {contacts.length}
               </span>
             )}
           </span>
@@ -2208,10 +2187,10 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         onManagePolicies={(id) => {
           setIsModalOpen(false);
           setEditingContact(null);
+          changeView("policies");
           setPolicyScopeId(id);
           setSelectedTags(new Set());
           setFollowUpFilter(null);
-          setCurrentView("policies");
         }}
         relatedPolicies={
           editingContact

@@ -40,7 +40,7 @@ async (page) => {
   await page.keyboard.press("Escape");
   await detail.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: /跟进工作台/ }).click();
-  await page.getByRole("tab", { name: "客户分类", exact: true }).click();
+  await page._openCustomerBoard();
   await page.getByRole("button", { name: "管理分类", exact: true }).waitFor();
   const categoryBoard = await page.locator(".category-board-columns").evaluate((board) => {
     const columns = Array.from(board.querySelectorAll(":scope > .category-sortable-column > [data-category-id], :scope > [data-category-id]"));
