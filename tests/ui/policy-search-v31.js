@@ -24,7 +24,7 @@ async page => {
       await field.fill(contact.remarkName);
       await page.getByText(tab==="全部保单"?"暂无符合条件的保单":"暂无符合条件的待续期保单",{exact:true}).waitFor();
       await field.fill(sample.policyNumber);
-      await page.getByText(sample.productName,{exact:true}).first().waitFor();
+      await page.getByText(sample.productName,{exact:true}).filter({visible:true}).first().waitFor();
       await page.getByRole("button",{name:"清除保单搜索",exact:true}).click();
       assert(await field.inputValue()==="","清除保单搜索按钮无效");
       await page.keyboard.press("Escape");
