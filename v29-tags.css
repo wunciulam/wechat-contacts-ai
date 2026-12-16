@@ -69,3 +69,20 @@
     .tag-manager .tag-manager-actions .icon-btn {min-width:44px;min-height:44px}
   }
 }
+
+@layer components {
+  .buddy-tag-filter .sidebar-tag-actions { padding-right:4px; }
+  .buddy-tag-filter .tag-filter-tools { display:flex; align-items:center; gap:4px; }
+  .buddy-tag-filter .tag-filter-tools .icon-btn {
+    display:grid; place-items:center; flex:none; padding:0; width:28px; height:28px;
+    color:var(--work-muted); border-radius:6px;
+  }
+  .buddy-tag-filter .tag-filter-tools .icon-btn:is(:hover,[aria-expanded=true]) {
+    background:white; color:var(--work-ink);
+  }
+  .buddy-tag-filter .tag-filter-tools .icon-btn:disabled { opacity:.4; }
+  .buddy-tag-filter .tag-filter-body>.ui-input-shell { margin:4px 0 8px; }
+  @media (max-width:767px) {
+    .buddy-tag-filter .tag-filter-tools .icon-btn { min-width:44px; min-height:44px; }
+  }
+}

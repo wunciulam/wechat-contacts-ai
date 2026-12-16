@@ -1,9 +1,9 @@
-import React, { useState } from "react";
-import { ChevronDown, ListFilter } from "lucide-react";
+import React, { useId, useRef, useState } from "react";
+import { ChevronDown, ListFilter, Search as SearchIcon, Tags } from "lucide-react";
 import { tagSections, type TagChange, type TagDirectory } from "../services/tagDirectory";
 import { SearchInput } from "./ui/Input";
 import Checkbox from "./ui/Checkbox";
-import Button from "./ui/Button";
+import Button, { IconButton } from "./ui/Button";
 
 export interface FilterProps {
   tags: string[];
@@ -30,6 +30,14 @@ export default function TagFilters({
   const [expanded, setExpanded] = useState(true);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const searchId = useId();
+  function dismissSearch() {
+    setSearchOpen(false);
+    setSearch("");
+    toggle.current?.focus();
+  }
   const query = search.trim().toLowerCase();
   const count = selectedTags.size;
   const sections = tagSections(tagDirectory, tags, query);
@@ -49,12 +57,6 @@ export default function TagFilters({
       </div>
       {expanded && (
         <div className="tag-filter-body">
-          <SearchInput className={desktop ? "input-sm" : ""} placeholder="搜索标签或分组" value={search}
-            onChange={e => setSearch(e.target.value)} onKeyDown={e => {
-              if (e.key === "Escape" && search) {
-                e.preventDefault(); e.stopPropagation(); setSearch("");
-              }
-            }} />
           <div className="sidebar-tag-actions">
             {count > 0 ? (
               <Button variant="text" onClick={clear}>清空筛选</Button>
@@ -64,11 +66,25 @@ export default function TagFilters({
                   onChange={e => onToggleAllTags(e.target.checked)} />全选
               </label>
             )}
-            {tagState === "failed" ?
-              <Button variant="text" onClick={onRetryTags}>重试分组</Button> :
-              <Button variant="text" onClick={onManage} disabled={tagState !== "ready"}>管理标签</Button>}
+            <div className="tag-filter-tools">
+              <IconButton ref={toggle} aria-label="搜索标签或分组" title="搜索标签或分组"
+                aria-expanded={searchOpen} aria-controls={searchOpen ? searchId : undefined}
+                onClick={() => searchOpen ? dismissSearch() : setSearchOpen(true)}>
+                <SearchIcon size={16} aria-hidden />
+              </IconButton>
+              <IconButton aria-label="管理标签" title="管理标签" disabled={tagState !== "ready"} onClick={onManage}>
+                <Tags size={16} aria-hidden />
+              </IconButton>
+            </div>
           </div>
-          {tagState === "failed" && <p role="alert">标签分组读取失败</p>}
+          {searchOpen && <SearchInput id={searchId} autoFocus className={desktop ? "input-sm" : ""}
+            placeholder="搜索标签或分组" value={search} onChange={e => setSearch(e.target.value)}
+            onKeyDown={e => {
+              if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
+              e.preventDefault(); e.stopPropagation(); dismissSearch();
+            }} />}
+          {tagState === "failed" && <p role="alert">标签分组读取失败
+            <Button variant="text" onClick={onRetryTags}>重试分组</Button></p>}
           {query && !sections.length && <p role="status">未找到标签或分组</p>}
 
           {sections.map(group => {

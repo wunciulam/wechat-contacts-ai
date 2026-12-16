@@ -1,5 +1,4 @@
-import { SearchInput } from './ui/Input';
-import { AddMissingContact, ContactDirectory, personMatches } from './ui/ClientPicker';
+import { ContactDirectory } from './ui/ClientPicker';
 import { reminderItems, reminderGroups } from './RenewalReminderPanel';
 import { getRenewalSnapshot, subscribeRenewalSnapshot } from '../services/renewalCache';
 import { mergePolicies, migrate } from '../services/renewal';
@@ -7,7 +6,7 @@ import { isPreviewDataMode } from '../services/previewData';
 import type { ProgressRecord } from '../types';
 import Button, {IconButton} from './ui/Button';
 import {PageHeader} from './PageHeader';
-import {categoryIds,parseBoardCardId,contactNameKey} from '../services/contactIdentity';
+import {categoryIds,parseBoardCardId} from '../services/contactIdentity';
 import React, { useState, useMemo } from 'react';
 import {
   DndContext,
@@ -34,7 +33,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Category, Contact } from '../types';
 import CategoryColumn from './CategoryColumn';
 import ContactCard, { type BoardReminder } from './ContactCard';
-import { Rows3, Settings } from 'lucide-react';
+import { Settings } from 'lucide-react';
 
 // A category moves over slots in the grid. A customer moves between categories,
 // not between other people's cards. Keep all empty lanes valid drop targets.
@@ -50,6 +49,7 @@ const boardCollision: CollisionDetection = (args) => {
 
 interface CategoryBoardProps {
   embedded?: boolean;
+  compact?: boolean;
   contacts: Contact[];
   categories: Category[];
   filterTags: Set<string>;
@@ -73,7 +73,6 @@ interface SortableCategoryColumnProps {
   category: Category;
   contacts: Contact[];
   count: number;
-  query: string;
   reminders: ReadonlyMap<string, BoardReminder>;
   isOver?: boolean;
   isFiltered?: boolean;
@@ -90,7 +89,6 @@ const SortableCategoryColumn: React.FC<SortableCategoryColumnProps> = ({
   category,
   contacts,
   count,
-  query,
   reminders,
   isOver,
   isFiltered,
@@ -126,7 +124,6 @@ const SortableCategoryColumn: React.FC<SortableCategoryColumnProps> = ({
         category={category}
         contacts={contacts}
         count={count}
-        query={query}
         reminders={reminders}
         isOver={isOver}
         isFiltered={isFiltered}
@@ -143,7 +140,7 @@ const SortableCategoryColumn: React.FC<SortableCategoryColumnProps> = ({
   );
 };
 
-const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
+const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false, compact = false,
   contacts,
   categories,
   filterTags,
@@ -162,9 +159,6 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
   onImportAudio,
   onCompleteChatTask,
 }) => {
-  const [query, setQuery] = useState('');
-  const [compact, setCompact] = useState(false);
-  const term = contactNameKey(query);
   const [activeContact, setActiveContact] = useState<Contact | null>(null);
   const [activeCategory, setActiveCategory] = useState<Category | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
@@ -319,23 +313,6 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
         onDragEnd={handleDragEnd}
       >
         <div className="category-board-scroll">
-          <div className="wb-board-tools">
-            <SearchInput aria-label="搜索客户" placeholder="搜索客户" value={query}
-              onChange={e => setQuery(e.target.value)} />
-            <Button variant="plain" className="wb-density" aria-pressed={compact}
-              onClick={() => setCompact(value => !value)}>
-              <Rows3 size={14} aria-hidden="true" />
-              {compact ? '标准显示' : '紧凑显示'}
-            </Button>
-          </div>
-          {term && !filteredContacts.some(c => personMatches(c, term)) && (
-            <div className="px-4 pb-4">
-              <AddMissingContact query={query} onSelect={person => {
-                setQuery("");
-                onContactClick(person);
-              }} />
-            </div>
-          )}
           <div className="category-board-columns">
             <SortableContext
               items={categories.map(category => `category-sort-${category.id}`)}
@@ -347,7 +324,6 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
                   category={category}
                   contacts={contactsByCategory[category.id] || []}
                   count={counts[category.id]}
-                  query={term}
                   reminders={reminders}
                   isOver={overId === `category-sort-${category.id}`}
                   isFiltered={categoryFilter === category.id}
@@ -367,7 +343,6 @@ const CategoryBoard: React.FC<CategoryBoardProps> = ({ embedded = false,
               category={null}
               contacts={contactsByCategory['__uncategorized__'] || []}
               count={counts['__uncategorized__']}
-              query={term}
               reminders={reminders}
               isOver={overId === '__uncategorized__'}
               isFiltered={categoryFilter === '__uncategorized__'}

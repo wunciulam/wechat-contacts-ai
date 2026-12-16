@@ -6,10 +6,12 @@ import Button, {IconButton} from './ui/Button';
 import Tag from './ui/Tag';
 import TagFilters, { type FilterProps } from "./TagFilters";
 import TagManager from "./TagManager";
+import GlobalContactSearch from "./GlobalContactSearch";
 import React, { useState, useRef, useEffect } from 'react';
 import "../v29-tags.css";
 
 interface SidebarProps extends FilterProps {
+  onOpenPerson: (id: string) => void;
   onAddNew: () => void;
   totalContacts: number;
   followUpCount: number;
@@ -40,7 +42,7 @@ const Sidebar: React.FC<SidebarProps> = (props) => {
   const isViewActive = (view: typeof currentView) => currentView === view;
 
   const content=<div className="group/sidebar side-surface relative flex h-full flex-col bg-white">
-        <div className="md:hidden absolute top-4 right-4 z-50">
+        <div className="md:hidden absolute top-2 right-2 z-50">
           <IconButton onClick={onCloseMobile} className="text-gray-500 hover:text-gray-900 transition-colors rounded-md hover:bg-gray-100" aria-label="关闭">
             <X size={22} />
           </IconButton>
@@ -64,6 +66,9 @@ const Sidebar: React.FC<SidebarProps> = (props) => {
             </div>
           )}
         </div>
+
+        <GlobalContactSearch compact={compact} onExpand={() => setIsCollapsed(false)}
+          onOpenPerson={id => { onCloseMobile?.(); props.onOpenPerson(id); }} />
 
         <div className="side-navigation px-3 py-4 flex-1 overflow-y-auto">
           <div className="buddy-first-action">

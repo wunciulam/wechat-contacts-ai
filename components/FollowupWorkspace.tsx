@@ -18,6 +18,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  Rows3,
   Settings2,
   Sparkles,
   UserRoundSearch,
@@ -95,8 +96,9 @@ export default function FollowupWorkspace({
   onOpenCustomer?: (c: Contact, evidenceId?: string) => void;
   boardOpen: boolean;
   onBoardChange: (open: boolean) => void;
-  renderCategories: (open: (c: Contact) => void) => React.ReactNode;
+  renderCategories: (open: (c: Contact) => void, compact: boolean) => React.ReactNode;
 }) {
+  const [compactBoard, setCompactBoard] = useState(false);
   const tabId = React.useId();
   const leadsTab = useRef<HTMLButtonElement>(null);
   const boardTab = useRef<HTMLButtonElement>(null);
@@ -572,6 +574,15 @@ export default function FollowupWorkspace({
             onClick={() => onBoardChange(true)}>跟进看板</Button>
         </div>
         <div className="followup-tabs-tools">
+          {boardOpen && (
+            <Button variant="plain" className="followup-rules-action wb-density"
+              aria-pressed={compactBoard} onClick={() => setCompactBoard(value => !value)}
+              aria-label={compactBoard ? "标准显示" : "紧凑显示"}
+              title={compactBoard ? "标准显示" : "紧凑显示"}>
+              <Rows3 size={16} aria-hidden />
+              <span>{compactBoard ? "标准显示" : "紧凑显示"}</span>
+            </Button>
+          )}
           <Button
             variant="plain"
             className="followup-rules-action"
@@ -587,7 +598,7 @@ export default function FollowupWorkspace({
       </div>
       {boardOpen ? (
         <div className="followup-category-view" role="tabpanel" id={tabId + "-panel"} aria-labelledby={tabId + "-board"}>
-          {renderCategories((c) => open(c))}
+          {renderCategories((c) => open(c), compactBoard)}
         </div>
       ) : (
         <div className="followup-home-content" data-queue={filter} role="tabpanel" id={tabId + "-panel"} aria-labelledby={tabId + "-leads"}>

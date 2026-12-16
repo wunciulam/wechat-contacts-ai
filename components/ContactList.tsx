@@ -4,8 +4,6 @@ import { Check, CheckSquare, ChevronDown, Copy, LayoutGrid, List, Square, Trash2
 import { Contact } from '../types';
 import { notify } from '../services/notifications';
 import Button, { IconButton } from './ui/Button';
-import { SearchInput } from './ui/Input';
-import { AddMissingContact, personMatches } from './ui/ClientPicker';
 import CustomerTags from './CustomerTags';
 import ExpandableText from './ExpandableText';
 import { PageHeader } from './PageHeader';
@@ -128,39 +126,25 @@ export const ContactList: React.FC<ContactListProps> = ({
   onClearTags,
   onBatchUpdateStatus
 }) => {
-  const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [localFollowUpFilter, setLocalFollowUpFilter] = useState<ContactListProps['followUpFilter']>(null);
   const [selectionMode, setSelectionMode] = useState(false);
   const status = followUpFilter || localFollowUpFilter;
   const handleClearFilters = () => {
-    setSearchTerm('');
     onClearTags();
     setLocalFollowUpFilter(null);
   };
 
   const filteredContacts = contacts.filter(contact => {
-    const progressText = contact.progressHistory?.map(p => p.content).join(' ') || contact.progress || '';
-    const dealProductsText = contact.dealProducts?.join(' ') || '';
-    const intentProductsText = contact.intentProducts?.join(' ') || '';
-
-    const matchesSearch =
-      personMatches(contact, searchTerm) ||
-      (contact.wxid && contact.wxid.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (contact.remarkInfo && contact.remarkInfo.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (dealProductsText.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (intentProductsText.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (progressText.toLowerCase().includes(searchTerm.toLowerCase()));
-
     const matchesTag = filterTags.size === 0 || contact.tags.some(tag => filterTags.has(tag));
 
     const matchesFollowUpStatus = status === null || (contact.followUpStatus === 'following' ? 'following' : 'idle') === status;
-    return matchesSearch && matchesTag && matchesFollowUpStatus;
+    return matchesTag && matchesFollowUpStatus;
   });
 
   const allSelected = filteredContacts.length > 0 && filteredContacts.every(c => selectedIds.has(c.id));
 
-  const isEmptyLibrary = !contacts.length && !searchTerm && !filterTags.size && !hasCategoryFilter && !status;
+  const isEmptyLibrary = !contacts.length && !filterTags.size && !hasCategoryFilter && !status;
   const hasSelection = selectedIds.size > 0;
   const visibleSelected = filteredContacts.filter(c => selectedIds.has(c.id)).length;
   const hiddenSelected = selectedIds.size - visibleSelected;
@@ -238,7 +222,6 @@ export const ContactList: React.FC<ContactListProps> = ({
           compactMobile
           className="wb-directory-header"
           mobileShowSelect={!isEmptyLibrary}
-          mobileShowSearch={!isEmptyLibrary}
           title={filterTags.size>0||hasCategoryFilter?"筛选结果":"全部联系人"}
           count={filteredContacts.length}
           actionButton={
@@ -257,11 +240,6 @@ export const ContactList: React.FC<ContactListProps> = ({
                 {allSelected ? <CheckSquare size={16}/> : <Square size={16}/>}
                 {allSelected ? '取消全选' : '全选'}
               </Button>
-            </div>
-          }
-          searchBox={
-            <div className="wb-directory-search">
-              <SearchInput placeholder="搜索联系人…" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
             </div>
           }
           mobileActions={!isEmptyLibrary ? (
@@ -304,10 +282,6 @@ export const ContactList: React.FC<ContactListProps> = ({
           <div className="wb-directory-empty h-full flex flex-col items-center justify-center">
             <User size={24} />
             <p>{isEmptyLibrary ? '暂无联系人' : '没有符合条件的联系人'}</p>
-            <AddMissingContact query={searchTerm} onSelect={person => {
-              handleClearFilters();
-              onEdit(person);
-            }}/>
             {isEmptyLibrary
               ? <span>添加或导入联系人开始使用</span>
               : <Button onClick={handleClearFilters} size="sm">清除筛选</Button>}

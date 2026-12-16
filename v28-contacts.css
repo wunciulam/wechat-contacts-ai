@@ -45,12 +45,6 @@
   }
   .wb-pick-all { height:34px; gap:5px; }
   .wb-directory-filters button:hover, .wb-pick-all:hover {color:var(--work-ink)}
-  .wb-directory-search { width:230px; }
-  .wb-directory-search .ui-input-shell {
-    height:38px; gap:8px; padding-inline:12px;
-    border:1px solid #dfe4eb; border-radius:8px; box-shadow:0 1px 3px #16294606;
-  }
-  .wb-directory-search .ui-input-content { font-size:13px; line-height:20px; }
   .wb-contacts .contact-list-scroll { padding:24px var(--work-gutter) 32px; min-height:0; }
   .wb-directory-empty { gap:12px; color:var(--work-muted); }
   .wb-directory-empty p { font-size:14px; font-weight:500; color:var(--work-action); }
@@ -179,32 +173,20 @@
     .wb-contacts .contact-card-delete:hover { color:#bc3b37; }
     .wb-contacts :is(.contact-card,.table-row):not(:hover,:focus-within) .contact-card-delete { opacity:0; }
   }
-  @container directory (min-width:768px) and (max-width:940px) {
+  @container directory (max-width:940px) {
     .wb-directory-tools, .wb-directory-filters { gap:12px; }
-    .wb-directory-search { width:170px; }
   }
   @media(min-width:768px) {
-    @container directory (max-width:798px) {
-      .wb-contacts .wb-directory-header { padding-block:12px 0!important; gap:0; }
-      .wb-directory-header .page-header-tools { width:100%; justify-content:space-between; gap:8px; }
-      .wb-directory-tools, .wb-directory-filters { gap:10px; }
-      .wb-directory-filters button { height:52px; }
-      .wb-directory-search { width:160px; }
-    }
     @container directory (max-width:720px) {
       .wb-contacts .contact-card-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .wb-directory-header .page-header-tools { flex-wrap:nowrap; }
-      .wb-directory-header .page-header-search { flex:1; min-width:0; }
-      .wb-directory-search { width:100%; }
       .wb-directory-table :is(th,td):nth-child(3),
       .wb-directory-table :is(th,td):nth-child(5) { display:none; }
       .wb-directory-table :is(th,td):nth-child(2) { width:28%; }
     }
   }
   @media(max-width:767px) {
-    .wb-contacts .wb-directory-header.page-header-compact-mobile { padding:8px 16px 0 !important; }
+    .wb-contacts .wb-directory-header.page-header-compact-mobile { display:none; }
     .wb-mobile-filters { padding-inline:16px; }
-    .wb-directory-search .ui-input-shell { padding-inline:8px; }
     .wb-mobile-filters .wb-directory-filters { justify-content:space-between; gap:8px; }
     .wb-mobile-filters .wb-directory-filters button { height:44px; min-width:44px; font-size:14px; }
     .wb-contacts .contact-card { padding:8px 16px 12px; }

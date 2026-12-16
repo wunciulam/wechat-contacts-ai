@@ -14,7 +14,6 @@ interface CategoryColumnProps {
   category: Category | null;
   contacts: Contact[];
   count: number;
-  query: string;
   reminders: ReadonlyMap<string, BoardReminder>;
   isOver?: boolean;
   isFiltered?: boolean;
@@ -33,7 +32,6 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
   category,
   contacts,
   count,
-  query,
   reminders,
   isOver,
   isFiltered,
@@ -58,8 +56,6 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
   });
 
   const name = isUncategorized ? '未分类' : category!.name;
-  // Keep the full membership for add/duplicate checks while the view is narrowed.
-  const visible = query ? contacts.filter(contact => personMatches(contact, query)) : contacts;
 
   const targetCategoryId=isUncategorized?'__uncategorized__':category!.id;
   const perform=async(work:()=>void|Promise<void>)=>{if(saving)return;setSaving(true);setError('');try{await work();setIsAdding(false);setSearchQuery('');}catch(e){setError(e instanceof Error?e.message:'分类未保存，请重试。');}finally{setSaving(false);}};
@@ -91,7 +87,7 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
           title={name} onClick={onFilterClick}>
           <span className="wb-dot" aria-hidden="true" />
           <span className="truncate">{name}</span>
-          <span className="wb-lane-count" title="当前筛选下跟进中的客户数">{query ? visible.length : count}</span>
+          <span className="wb-lane-count" title="当前筛选下跟进中的客户数">{count}</span>
         </Button>
         {dragHandleProps && (
           <IconButton {...dragHandleProps} className="wb-lane-handle" title="拖拽排序栏目" aria-label="拖拽排序栏目">
@@ -156,13 +152,13 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
       {error&&<p role="alert" className="px-3 py-2 text-xs text-danger-600">{error}</p>}
       <div className="wb-lane-list">
         <SortableContext
-          items={visible.map(c => boardCardId(c.id,targetCategoryId))}
+          items={contacts.map(c => boardCardId(c.id,targetCategoryId))}
           strategy={verticalListSortingStrategy}
         >
-          {visible.length === 0 ? (
-            <p className="wb-lane-empty">{query ? '没有匹配的客户' : '暂无联系人'}</p>
+          {contacts.length === 0 ? (
+            <p className="wb-lane-empty">暂无联系人</p>
           ) : (
-            visible.map(contact => (
+            contacts.map(contact => (
               <ContactCard
                 key={contact.id}
                 contact={contact}

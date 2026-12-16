@@ -354,7 +354,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const openCustomerDetail = (detail: CustomerRequest) => {
     setCustomerDetail(detail);
     if (isMobileLayout()) {
-      window.history.pushState(
+      // A search result replaces the open drawer, not the page beneath it.
+      const replaceDrawer = isMobileSidebarOpen && window.history.state?.__mobileDialogStack?.length;
+      window.history[replaceDrawer ? "replaceState" : "pushState"](
         mobileHistoryState(currentView, detail, true),
         "",
         appUrl(currentView, detail, policyTab),
@@ -1811,8 +1813,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
               acceptSavedFollowup(saved);
               return saved;
             }}
-            renderCategories={(open) => (
+            renderCategories={(open, compact) => (
               <CategoryBoard
+                compact={compact}
                 embedded
                 contacts={filteredByCustomer}
                 categories={categories}
@@ -1874,6 +1877,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       <GlobalNotifications/>
       {categoryDeleteIds&&<CategoryDeleteDialog categories={categories.filter(c=>categoryDeleteIds.includes(c.id))} count={contacts.filter(c=>categoryIds(c).some(id=>categoryDeleteIds.includes(id))).length} onClose={()=>setCategoryDeleteIds(null)} onDelete={()=>deleteCategories(categoryDeleteIds)}/>}
       <Sidebar
+        onOpenPerson={id => openCustomerDetail({ id, tab: "profile" })}
         tags={allTags}
         selectedTags={selectedTags}
         onSelectTag={handleToggleTag}

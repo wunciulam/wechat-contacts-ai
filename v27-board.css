@@ -7,22 +7,12 @@
     padding:24px var(--work-gutter,28px) 32px;
     scroll-padding-block:18px;
   }
-  .wb-board-tools, .wb-board .category-board-columns {
+  .wb-board .category-board-columns {
     width:100%; max-width:1484px; margin-inline:auto;
   }
-  .wb-board-tools {
-    display:flex; gap:16px; align-items:center; justify-content:space-between;
-    margin-bottom:18px;
-  }
-  .wb-board-tools .ui-input-shell {
-    max-width:230px; height:34px; gap:10px;
-    border:1px solid #dfe4eb; border-radius:8px;
-    font-size:13px; padding-inline:10px; box-shadow:0 1px 3px #16294606;
-  }
-  .wb-board-tools .ui-input-content { line-height:20px; font-size:13px; }
-  .wb-board-tools .wb-density {
-    flex:none; display:flex; align-items:center; gap:6px; min-height:34px;
-    font-size:13px; color:#353a41; cursor:pointer;
+  @media (max-width:1100px) {
+    .wb-toolbar .followup-tabs-tools .wb-density { min-width:32px; justify-content:center; }
+    .wb-density>span { display:none; }
   }
   .wb-density[aria-pressed=true] { color:#17181a; font-weight:550; }
   .wb-board .category-board-columns {
@@ -144,19 +134,17 @@
   @media (max-width:767px), (pointer:coarse) {
     .wb-lane-head .icon-btn, .wb-tile-head .icon-btn,
     .wb-lane-label, .wb-tile-customer, .wb-tile-remove,
-    .wb-board-tools .wb-density, .wb-board-tools .ui-input-shell,
+    .wb-toolbar .followup-tabs-tools .wb-density,
     .wb-tile .expandable-text-block:has([data-expanded=false])>.ui-text-button {
       min-width:44px; min-height:44px;
     }
     .wb-tile .expandable-text-block:has([data-expanded=false])>.ui-text-button { margin-block:-6px; }
-    .wb-board-tools .wb-density { font-size:13px; }
     .wb-board .wb-lane-head { height:52px; }
     .wb-tile { padding:8px 14px 14px; gap:8px; }
     .wb-tile-customer, .wb-tile .expandable-text { font-size:14px; }
     .wb-tile-head .wb-tile-grip { color:#717c8c; }
   }
   @media (max-width:767px) {
-    .wb-board-tools { margin-bottom:12px; gap:12px; }
     .wb-board .category-board-columns { grid-template-columns:minmax(0,1fr); gap:12px; }
     .wb-board .wb-lane-list { overflow:visible; max-height:none; }
   }

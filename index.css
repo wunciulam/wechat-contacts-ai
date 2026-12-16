@@ -1959,7 +1959,6 @@ select.input { padding-right: 32px; }
     .buddy-auth-text-action {min-height:44px;font-size:14px;}
 
     /* 导航抽屉与手机账号页 */
-    .sidebar-brand-slogan {display:none;}
     .ui-navigation-drawer .p-4.flex.items-center {min-height:64px;}
     .ui-popover {font-size:16px;}
     .sidebar-tag-actions {opacity:1 !important;}
@@ -2648,7 +2647,6 @@ select.input { padding-right: 32px; }
     .followup-workspace .followup-renewal-due {gap:2px;}
     .followup-workspace .followup-renewal-pay{gap:2px 6px;}
     body:has(.followup-workspace) [class~="group/sidebar"]{background:#f7f9fc;}
-    body:has(.followup-workspace) [class~="group/sidebar"] .sidebar-brand-slogan{display:none;}
     body:has(.followup-workspace) [class~="group/sidebar"] .text-sm{font-size:13px;font-weight:400;}
     body:has(.followup-workspace) [class~="group/sidebar"] .bg-gray-100{background:white;box-shadow:0 1px 4px #1323390c;}
   }
