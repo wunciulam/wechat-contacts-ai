@@ -361,8 +361,7 @@
   .policy-batch-desktop {
     display:none !important;
   }
-  .mobile-contact-actions-dialog,
-  .mobile-task-actions-dialog {
+  .mobile-contact-actions-dialog {
     position:fixed !important;
     inset:auto 0 0 0 !important;
     width:100% !important;
@@ -371,12 +370,10 @@
     border:0 !important;
     border-radius:16px 16px 0 0 !important;
   }
-  .mobile-contact-actions-dialog>div,
-  .mobile-task-actions-dialog>div {
+  .mobile-contact-actions-dialog>div {
     max-height:min(480px,82dvh) !important;
   }
-  .mobile-contact-actions-body,
-  .mobile-task-actions-body {
+  .mobile-contact-actions-body {
     padding:8px 12px 12px !important;
   }
   .mobile-contact-actions {
@@ -848,11 +845,21 @@
     font-size:13px;
     color:var(--color-danger-600);
   }
-  .mobile-task-action-buttons {
+  .workspace-dialog-footer>.mobile-task-action-buttons {
     display:grid;
     grid-template-columns:1fr 1fr;
     gap:8px;
-    padding:2px 4px calc(4px + env(safe-area-inset-bottom));
+  }
+  .mobile-task-action-buttons .btn-primary{grid-column:1/-1;}
+  input.result-completion[type=checkbox]{
+    width:44px;height:44px;appearance:none;display:grid;place-items:center;margin-inline:-12px;
+  }
+  input.result-completion::before{
+    content:"";width:16px;height:16px;border:1px solid #c8ced6;border-radius:4px;
+  }
+  input.result-completion:checked::before{background:#171717;border-color:#171717;}
+  input.result-completion:checked::after{
+    content:"";position:absolute;width:9px;height:5px;border:solid white;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg);
   }
   .category-board-scroll {
     padding:16px !important;
@@ -1389,6 +1396,22 @@ select.input { padding-right: 32px; }
   .followup-lead>p {font-size:12px;line-height:18px;color:#737373;margin-top:6px;overflow-wrap:anywhere;}
   .followup-lead-action {margin-top:6px;}
   .followup-empty {font-size:12px;color:#737373;padding:20px 0;}
+  .followup-renewal-list {display:flex;flex-direction:column;max-height:480px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+  .followup-renewal-group {border-top:1px solid #e5e5e5;padding-top:6px;}
+  .followup-renewal-group:first-child {border-top:0;padding-top:0;}
+  .followup-renewal-group-head {display:flex;align-items:center;gap:8px;padding:8px 0 4px;}
+  .followup-renewal-group-head .followup-renewal-name {padding:0;text-align:left;}
+  .followup-renewal-name strong {font-size:16px;line-height:22px;font-weight:600;color:#171717;overflow-wrap:anywhere;}
+  .followup-renewal-group-head>span {font-size:12px;line-height:16px;color:#737373;white-space:nowrap;}
+  .followup-renewal-row {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(140px,.75fr) minmax(160px,.85fr) max-content;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #f5f5f5;}
+  .followup-renewal-product {font-size:14px;line-height:20px;color:#171717;overflow-wrap:anywhere;min-width:0;}
+  .followup-renewal-due {display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .followup-renewal-due>small,.followup-renewal-pay>small {font-size:12px;line-height:16px;color:#737373;}
+  .followup-renewal-pay {display:flex;flex-direction:column;gap:4px;min-width:0;text-align:right;}
+  .followup-renewal-pay strong {font-size:14px;line-height:20px;font-weight:500;color:#171717;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+  .followup-renewal-channel {font-size:12px;line-height:16px;color:#737373;overflow-wrap:anywhere;}
+  .followup-renewal-action {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;}
+  .followup-renewal-error {display:flex;align-items:center;gap:12px;}
   .followup-success {display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border:1px solid #e5e5e5;border-radius:6px;font-size:12px;}
   .followup-success>span {flex:1;}
   .followup-success>svg {color:#007a55;flex-shrink:0;}
@@ -2465,5 +2488,197 @@ select.input { padding-right: 32px; }
   }
 }
 
+  }
+}
+
+/* 续费提醒：手机改为逐条卡片，操作放在信息下方，日期与金额换行显示。 */
+@layer components {
+  @media (max-width: 767px) {
+    .followup-renewal-list {max-height:none;overflow-y:visible;}
+    .followup-renewal-group-head {padding-top:10px;}
+    .followup-renewal-row {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "main"
+        "due"
+        "pay"
+        "action";
+      gap: 6px;
+      align-items: start;
+      padding: 10px 0;
+    }
+    .followup-renewal-product {grid-area: main;}
+    .followup-renewal-due {
+      grid-area: due;
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .followup-renewal-pay {
+      grid-area: pay;
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      text-align: left;
+    }
+    .followup-renewal-action {grid-area: action;margin-top:2px;}
+    .followup-renewal-action .btn {flex:1;min-width:0;}
+    .followup-renewal-sms {color:#404040;}
+  }
+}
+
+/* Workbench: keep the original controls, responsive breakpoints and AI treatment. */
+@layer components {
+  .followup-workspace,.followup-detail-dialog {
+    --work-line:#e6e9ee;
+    --work-muted:#666e7b;
+    font-family:var(--font-sans);
+  }
+  .followup-workspace {container:work / inline-size;}
+  .followup-workspace .followup-home-content {background:#f8f9fb;scroll-padding-block:16px;}
+  .followup-workspace .followup-panel,.followup-workspace .followup-stat {
+    border-color:var(--work-line);border-radius:12px;box-shadow:0 2px 5px #16294604;
+  }
+  .followup-workspace .followup-stat[aria-pressed=true]{border-color:#292c31;}
+  .followup-tabs [role=tablist]{gap:20px;}
+  .followup-workspace .followup-tabs [role=tab] {
+    padding-inline:0;color:var(--work-muted);border-radius:0;background:transparent;
+    border-bottom:2px solid transparent;font-weight:400;font-size:15px;
+  }
+  .followup-workspace .followup-tabs [role=tab][aria-selected=true] {border-color:#181a1e;color:#17181a;font-weight:600;}
+  .followup-workspace .followup-stat {display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:4px;padding:12px 16px;min-height:62px;}
+  .followup-workspace .followup-stat>div{display:contents;}
+  .followup-workspace .followup-stat svg{order:-2;width:30px;height:30px;padding:7px;border-radius:9px;background:#fff0ef;color:#c94e4e;margin:0 6px 0 0;}
+  .followup-workspace .followup-stat:nth-child(2) svg{background:#eaf2ff;color:#416dc0;}
+  .followup-workspace .followup-stat:nth-child(3) svg{background:#e5f7f1;color:#288b73;}
+  .followup-workspace .followup-stat:nth-child(4) svg{background:#f5edfe;color:#8755af;}
+  .followup-workspace .followup-stat small{order:-1;margin:0;font-size:13px;color:#424750;}
+  .followup-workspace .followup-stat strong{font-size:19px;font-weight:550;}
+  .followup-avatar{border-radius:50%;background:#eaf1ff;color:#4269aa;}
+  .followup-avatar[data-tone="1"]{background:#e6f6ef;color:#277962;}
+  .followup-avatar[data-tone="2"]{background:#f3edfb;color:#815cad;}
+  .followup-lead-columns>.followup-panel:only-child{grid-column:1/-1;}
+  .followup-workspace .followup-renewal-action .btn{white-space:nowrap;}
+  @media(min-width:768px){
+    .followup-workspace .followup-task-actions{width:auto;gap:2px;}
+    .followup-task-row .followup-task-actions :is(.followup-task-edit,.followup-date-icon,.followup-task-delete){position:static;transform:none;opacity:1;color:#727985;}
+    .followup-task-row .followup-task-date{min-width:84px;align-items:flex-end;}
+    .followup-task-row .followup-task-actions svg{width:15px;height:15px;}
+    .followup-workspace .followup-task-row{gap:10px;grid-template-columns:16px 96px minmax(0,1fr) max-content;border-color:var(--work-line);padding:10px 0;}
+    .followup-workspace .followup-task-customer strong,.followup-workspace .followup-lead-name strong,.followup-workspace .followup-renewal-name strong{font-size:14px;font-weight:500;}
+    .followup-workspace .followup-task-copy .followup-task-title{font-size:13px;line-height:20px;}
+    .followup-workspace .followup-module-heading h3{font-size:14px;font-weight:600;color:#24272c;}
+    .followup-workspace .followup-module-heading{min-height:32px;gap:8px;}
+    .followup-workspace .followup-lead-columns{height:auto;align-items:start;}
+    .followup-workspace .followup-lead-columns>.followup-panel{max-height:520px;}
+    .followup-workspace .followup-lead-list{max-height:440px;}
+    .followup-workspace .followup-lead{border-color:var(--work-line);}
+    .followup-workspace .followup-desktop-actions .btn{font-size:13px;gap:6px;border-radius:8px;}
+    .followup-workspace .followup-tabs{padding:0 24px;}
+    .followup-workspace .followup-tabs [role=tab]{height:48px;}
+    .followup-workspace .followup-tabs-tools{font-size:13px;}
+    .followup-detail-dialog .followup-detail-grid{grid-template-columns:minmax(320px,42%) minmax(0,1fr);gap:28px;}
+    .followup-detail-dialog .followup-history-copy p{font-size:13px;line-height:22px;}
+    .followup-detail-dialog .followup-ai-judgment h3{font-size:15px;}
+    .followup-detail-dialog .followup-ai-action>p{font-size:13px;line-height:21px;}
+    .followup-workspace .followup-renewal-row{grid-template-columns:1fr auto;gap:6px 12px;padding:10px 0;}
+    .followup-renewal-product{grid-column:1/-1;}
+    .followup-renewal-action{grid-column:1/-1;}
+    .followup-workspace .followup-renewal-action .btn{font-size:12px;min-height:28px;padding-inline:10px;}
+    .followup-workspace .followup-renewal-list{max-height:380px;}
+    .followup-renewal .followup-renewal-group-head{padding-block:8px;}
+    .followup-renewal-pay{display:grid;grid-template-columns:auto auto;align-items:center;gap:4px 8px;}
+    .followup-renewal-channel{grid-column:1/-1;}
+  }
+  @container work (min-width:948px){
+    .followup-home-content[data-queue=all]{
+      display:grid;grid-template-columns:minmax(0,1.65fr) minmax(345px,1fr);
+      align-content:start;align-items:start;grid-auto-rows:max-content;
+    }
+    .followup-home-content[data-queue=all]>*{grid-column:1/-1;}
+    .followup-home-content[data-queue=all]>.followup-now,
+    .followup-home-content[data-queue=all]>.followup-future,
+    .followup-home-content[data-queue=all]>details{grid-column:1;}
+    .followup-home-content[data-queue=all]>.followup-renewal{grid-column:2;grid-row:2/span 2;}
+    .followup-home-content[data-queue=all]:has(> [role=alert])>.followup-renewal{grid-row:3/span 2;}
+    .followup-workspace .followup-task-row{grid-template-columns:16px 94px minmax(0,1fr) max-content;}
+  }
+  @media(max-width:767px){
+    .followup-workspace .followup-stat{padding:8px 10px;min-height:56px;gap:3px;}
+    .followup-workspace .followup-stat svg{height:24px;width:24px;padding:5px;margin-right:2px;}
+    .followup-workspace .followup-stat strong{font-size:17px;}
+    .followup-workspace .followup-tabs [role=tab]{font-size:15px;min-height:44px;}
+    .followup-workspace .followup-home-content{gap:12px;}
+    .followup-home-content>.followup-panel{flex:none;}
+    .followup-workspace .followup-panel{padding:12px;}
+    .followup-workspace .followup-renewal-group-head .followup-renewal-name{min-height:44px;min-width:44px;}
+    .followup-workspace .followup-renewal-action .btn{padding-inline:4px;font-size:13px;}
+    .followup-workspace .followup-renewal-list{overscroll-behavior:auto;}
+  }
+}
+@layer components {
+  .followup-home-content .queue-jump{display:none;}
+  .followup-workspace .followup-category-view [data-category-id] {
+    background:linear-gradient(color-mix(in srgb,var(--board-accent) 8%,white),#f8f9fb 150px);
+    border:1px solid var(--work-line);border-radius:12px;
+  }
+  .followup-workspace .followup-category-view [data-category-id]>div:first-child>div>div:first-child>div[style]{
+    background:transparent!important;color:color-mix(in srgb,var(--board-accent) 65%,#171717)!important;width:20px;
+  }
+  .followup-category-view [data-category-id] .border-l-2{border-left:0;}
+  .followup-renewal-action .btn:first-child{color:#17181a;font-weight:500;background:#f4f6f9;}
+  @media(min-width:768px){
+    .followup-detail-dialog .followup-customer-task{flex-direction:column;gap:2px;}
+    .followup-detail-dialog .followup-task-actions{align-self:flex-end;gap:2px;}
+    .followup-detail-dialog .followup-task-actions .followup-task-date,
+    .followup-detail-dialog .followup-task-actions time{order:1;}
+    .followup-detail-dialog .followup-task-actions :is(.followup-task-edit,.followup-task-delete,.followup-date-icon){
+      position:static;transform:none;color:var(--work-muted);
+    }
+    .followup-detail-dialog .followup-task-actions svg{width:15px;height:15px;}
+    .followup-workspace .followup-renewal-list{max-height:min(480px,58vh);overscroll-behavior:auto;}
+    .followup-workspace .followup-renewal-group-head{padding:6px 0;}
+    .followup-workspace .followup-renewal-row{padding:8px 0;gap:5px 8px;}
+    .followup-workspace .followup-renewal-product{font-size:13px;}
+    .followup-workspace .followup-renewal-pay strong{font-size:13px;}
+    .followup-workspace .followup-renewal-action{gap:8px;}
+    .followup-workspace .followup-renewal-action .btn{flex:1;}
+    .followup-workspace .followup-renewal-due {gap:2px;}
+    .followup-workspace .followup-renewal-pay{gap:2px 6px;}
+    body:has(.followup-workspace) [class~="group/sidebar"]{background:#f7f9fc;}
+    body:has(.followup-workspace) [class~="group/sidebar"] .sidebar-brand-slogan{display:none;}
+    body:has(.followup-workspace) [class~="group/sidebar"] .text-sm{font-size:13px;font-weight:400;}
+    body:has(.followup-workspace) [class~="group/sidebar"] .bg-gray-100{background:white;box-shadow:0 1px 4px #1323390c;}
+  }
+  @container work (min-width:970px){
+    .followup-workspace-header {position:absolute;right:0;top:0;height:68px;border:0;}
+    .followup-workspace-header .page-header-title{position:absolute;width:1px;height:1px;clip-path:inset(50%);}
+    .followup-workspace-header .followup-page-header{justify-content:end;padding:0 24px 0 0;height:68px;}
+    .followup-workspace .followup-tabs{justify-content:start;gap:22px;min-height:68px;}
+    .followup-workspace .followup-tabs-tools{margin:0;flex-direction:row-reverse;}
+    .followup-workspace .followup-tabs-tools small{white-space:normal;max-width:172px;}
+    .followup-workspace .followup-tabs [role=tab]{height:38px;}
+    .followup-workspace .followup-tabs-tools .followup-rules-action{font-size:12px;}
+    .followup-workspace .followup-desktop-actions .btn{padding-inline:10px;}
+  }
+  @container work (max-width:947px){
+    .followup-home-content .queue-jump{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;font-size:13px;color:#404854;}
+    .followup-home-content .followup-renewal .followup-module-heading{flex-wrap:wrap;}
+  }
+  @media(max-width:767px){
+    .followup-workspace .followup-stats .followup-stat{min-height:56px!important;padding:8px 10px!important;}
+     .followup-detail-dialog .followup-customer-task label{min-height:44px;}
+    .followup-ai-todo-actions>.ui-text-button{min-width:44px;}
+    .followup-customer-task label>input[type=checkbox]{
+      width:44px;height:44px;appearance:none;display:grid;place-items:center;margin-inline:-12px;
+    }
+    .followup-customer-task label>input[type=checkbox]::before{
+      content:"";width:16px;height:16px;border:1px solid #c8ced6;border-radius:4px;
+    }
+    .followup-category-view [data-category-id] .icon-btn{color:#606976;}
+    .followup-workspace .followup-renewal .followup-module-heading h3{min-width:68px;}
+    .followup-workspace .followup-renewal-group-head{padding-block:0;}
   }
 }

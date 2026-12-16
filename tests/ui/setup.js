@@ -207,7 +207,32 @@ async (page) => {
     }
     if (req.method() === "PATCH" && type === "eq.contacts") s.contacts = b.data;
     if (req.method() === "PATCH" && type === "eq.categories") s.categories = b.data;
-    if(req.method()==="POST"&&Array.isArray(b)){for(const item of b)if(item.data_type==="categories")s.categories=item.data;}
+    if(req.method()==="POST"&&Array.isArray(b)){for(const item of b){if(item.data_type==="categories")s.categories=item.data;if(item.data_type==="contacts")s.contacts=item.data;if(item.data_type==="renewal_v1")s.renewal=item.data;}}
+    if (u.pathname.endsWith("/rpc/mark_policy_installment_v1")) {
+      const policy = s.renewal.policies.find((p) => p.id === b.p_policy_id) ||
+        s.contacts.flatMap((c) => c.policies || []).find((p) => p.id === b.p_policy_id);
+      if (!policy) return route.fulfill({ status: 409, json: { message: "保单已变化，请刷新后重试" } });
+      const payments = structuredClone(policy.payments || []);
+      let renewed = Boolean(policy.renewed);
+      if (b.p_kind === "renewal") renewed = b.p_target === true;
+      else {
+        let payment = payments.find((p) => p.date === b.p_date);
+        if (!payment) {
+          payment = { date: b.p_date, amount: b.p_seed?.amount || "", status: "未缴费" };
+          payments.push(payment);
+        }
+        if (b.p_kind === "contact") payment.contactedAt = "2026-11-23T04:00:00.000Z";
+        else {
+          payment.status = b.p_target;
+          payment.confirmedAt = "2026-11-23T04:00:00.000Z";
+          if (b.p_target === "已缴费") payment.paidAt = "2026-11-23";
+        }
+      }
+      const apply = (p) => p.id === policy.id ? { ...p, payments, renewed } : p;
+      s.renewal.policies = s.renewal.policies.map(apply);
+      s.contacts = s.contacts.map((c) => ({ ...c, policies: (c.policies || []).map(apply) }));
+      return route.fulfill({ json: { payments, renewed } });
+    }
     if (req.method() === "POST" && Array.isArray(b))
       return route.fulfill({
         json: b

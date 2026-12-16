@@ -70,6 +70,7 @@ function policy(
   premium: string,
   dueDate: string,
   paymentStatus = "未缴费",
+  bank?: { bank: string; account: string },
 ): Policy {
   return {
     id,
@@ -81,6 +82,8 @@ function policy(
     status: "正式保单",
     applicant: contact.remarkName,
     insured: contact.remarkName,
+    paymentBank: bank?.bank,
+    paymentAccount: bank?.account,
     paymentYears: "20年",
     paymentFrequency: "期交-年",
     coveragePeriod: "终身",
@@ -241,6 +244,8 @@ export function createPreviewContacts(): Contact[] {
           "示例养老",
           "30000",
           "2026-12-10",
+          "未缴费",
+          { bank: "招商银行", account: "6222 8800 1234 5678" },
         ),
       ],
       progressHistory: [

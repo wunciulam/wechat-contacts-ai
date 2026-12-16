@@ -209,13 +209,41 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
             save(nextData);
             return send(res, 200, saved);
           }
+          if (url.pathname.endsWith('/rpc/mark_policy_installment_v1')) {
+            const policies = (nextData.renewal_v1 as import('../services/renewal').RenewalData).policies;
+            const policy = policies.find(p => p.id === body.p_policy_id);
+            const conflict = () => send(res, 409, {message:'保单已变化，请刷新后重试'});
+            if (!policy) return conflict();
+            if (body.p_kind === 'renewal') {
+              if (Boolean(policy.renewed) !== body.p_expected) return conflict();
+              policy.renewed = body.p_target;
+            } else {
+              const existing = policy.payments.find(p => p.date === body.p_date);
+              if (!body.p_date || !isDeepStrictEqual(existing ?? null, body.p_expected)) return conflict();
+              const payment = existing ?? { ...body.p_seed, date:body.p_date, status:'未缴费' };
+              if (!existing) policy.payments.push(payment);
+              const now = new Date().toISOString();
+              if (body.p_kind === 'contact') payment.contactedAt = now;
+              else {
+                payment.status = body.p_target;
+                payment.confirmedAt = now;
+                payment.paidAt = payment.status === '已缴费' ? chinaDate() : undefined;
+              }
+            }
+            for (const c of nextData.contacts as Contact[]) {
+              const linked = c.policies?.find(p => p.id === policy.id);
+              if (linked) Object.assign(linked,{payments:policy.payments, renewed:policy.renewed});
+            }
+            save(nextData);
+            return send(res,200,{payments:policy.payments,renewed:Boolean(policy.renewed)});
+          }
           if (url.pathname === '/rest/v1/app_data') {
             for (const entry of Array.isArray(body) ? body : [body]) {
               const key = entry.data_type || type;
               nextData[key] = entry.data;
             }
             save(nextData);
-            return send(res, 200, []);
+            return send(res, 200, (Array.isArray(body)?body:[body]).map(entry=>row(entry.data_type || type)));
           }
           return send(res, 404, { message: '本地预览未提供此操作。' });
         } catch (error) {

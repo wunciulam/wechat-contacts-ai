@@ -160,6 +160,10 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("mobile future section visibility and type hierarchy", "followup-future-mobile.js");
   await run("fixture reset", "setup.js");
+  await run("workbench renewal reminders and copy", "renewal-reminders.js");
+  await run("fixture reset", "setup.js");
+  await run("workbench section navigation", "workbench-navigation.js");
+  await run("fixture reset", "setup.js");
   await run("mobile redesign flow", "mobile-redesign.js");
   await run("fixture reset", "setup.js");
   await run("desktop layout preservation", "desktop-redesign-check.js");

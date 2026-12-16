@@ -35,7 +35,7 @@ import {
 import ExpandableText from "./ExpandableText";
 export function FollowupAvatar({ contact }: { contact: Contact }) {
   return (
-    <span aria-hidden="true" className="followup-avatar">
+    <span aria-hidden="true" className="followup-avatar" data-tone={contact.id.charCodeAt(contact.id.length - 1) % 3}>
       {(contact.remarkName || contact.nickname || "?").slice(0, 1)}
     </span>
   );

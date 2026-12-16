@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => {
     const chatPreview = mode === 'chat-local';
     return {
       base: '/',
+      ...(chatPreview ? {cacheDir: '.tmp/vite-cache'} : {}),
       server: {
         port: chatPreview ? CHAT_PREVIEW_PORT : 3000,
         host: chatPreview ? '127.0.0.1' : '0.0.0.0',

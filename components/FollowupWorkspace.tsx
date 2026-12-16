@@ -47,6 +47,7 @@ import {
   type BundleSave,
 } from "./FollowupDialogs";
 import ExpandableText from "./ExpandableText";
+import RenewalReminderPanel from "./RenewalReminderPanel";
 import FollowupCustomerPanel, {
   FollowupAvatar,
   FollowupTaskDate,
@@ -69,8 +70,14 @@ export default function FollowupWorkspace({
   onOpenAiSettings,
   onOpenMenu,
   mobileTitle,
+  allContacts,
+  onPolicyContacts,
+  beforePolicySave,
 }: {
   contacts: Contact[];
+  allContacts: Contact[];
+  onPolicyContacts: (contacts: Contact[]) => void;
+  beforePolicySave?: () => Promise<unknown>;
   onDeleteTask:DeleteTask;
   onSave: BundleSave;
   onImport: (id?: string) => void;
@@ -463,6 +470,14 @@ export default function FollowupWorkspace({
       </div>
     </article>
   );
+  const queueStart = useRef<HTMLElement>(null);
+  const reminders = useRef<HTMLElement>(null);
+  const jumpTo = (section: HTMLElement | null) => {
+    if (!section) return;
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start", behavior:
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  };
   const countCards = [
     {
       key: "overdue",
@@ -510,20 +525,19 @@ export default function FollowupWorkspace({
           actionButton={
             <>
               <div className="followup-desktop-actions hidden md:flex items-center gap-2">
-              <Button size="sm" onClick={onOpenAiSettings}>AI 设置</Button>
-              <Button size="sm" onClick={() => onImportAudio()}>
+              <Button variant="ghost" onClick={onOpenAiSettings}><Sparkles size={15}/>AI 设置</Button>
+              <Button variant="ghost" onClick={() => onImportAudio()}><Mic size={15}/>
                 导入录音
               </Button>
-              <Button size="sm" onClick={() => onImport()}>
+              <Button variant="ghost" onClick={() => onImport()}><MessageSquare size={15}/>
                 导入聊天
               </Button>
               <Button
-                size="sm"
                 variant={newData ? "primary" : "secondary"}
                 disabled={busy || !!analyzing}
                 onClick={refresh}
               >
-                {busy ? "更新中…" : "更新线索"}
+                <RotateCcw size={15}/>{busy ? "更新中…" : "更新线索"}
               </Button>
               </div>
               <div className="followup-mobile-actions flex md:hidden items-center">
@@ -577,7 +591,7 @@ export default function FollowupWorkspace({
           {renderCategories((c) => open(c))}
         </div>
       ) : (
-        <div className="followup-home-content">
+        <div className="followup-home-content" data-queue={filter}>
           {error && (
             <p role="alert" className="text-sm text-danger-600">
               {error}{onOpenAiSettings&&<Button variant="text" onClick={onOpenAiSettings}>AI 设置</Button>}
@@ -616,10 +630,15 @@ export default function FollowupWorkspace({
             </div>
           )}
           {["all", "today", "overdue"].includes(filter) && (
-            <section className="followup-panel">
+            <section className="followup-panel followup-now" ref={queueStart} tabIndex={-1}>
               <div className="followup-module-heading">
                 <ListTodo size={16} />
                 <h3>现在要处理</h3>
+                {filter === "all" && (
+                  <Button variant="plain" className="queue-jump" onClick={() => jumpTo(reminders.current)}>
+                    续费提醒 <ChevronDown size={16} />
+                  </Button>
+                )}
               </div>
               {(filter === "overdue"
                 ? overdue
@@ -638,6 +657,17 @@ export default function FollowupWorkspace({
                 <Button className="followup-empty-mobile-action md:hidden" onClick={onOpenMenu}>添加或导入客户</Button>
               </div>}
             </section>
+          )}
+          {filter === "all" && (
+            <RenewalReminderPanel
+              sectionRef={reminders}
+              onBackToTasks={() => jumpTo(queueStart.current)}
+              contacts={contacts}
+              allContacts={allContacts}
+              onContacts={onPolicyContacts}
+              beforeSave={beforePolicySave}
+              onOpenCustomer={(contact) => open(contact)}
+            />
           )}
           {filter === "all" && buckets.future.length > 0 && (
             <section className="followup-panel followup-future">
@@ -762,10 +792,9 @@ export default function FollowupWorkspace({
       {taskMenu && (
         <WorkspaceDialog
           title="待办操作"
+          mobileFullscreen
+          mobileBack
           subtitle={taskMenu.contact.remarkName || taskMenu.contact.nickname}
-          compact
-          className="mobile-task-actions-dialog"
-          bodyClassName="mobile-task-actions-body"
           closeDisabled={taskMenuBusy}
           onClose={() => {
             if (!taskMenuBusy) setTaskMenu(null);
@@ -789,7 +818,7 @@ export default function FollowupWorkspace({
               {taskMenuError}
             </p>
           )}
-          <div className="mobile-task-action-buttons">
+          <WorkspaceDialogFooter className="mobile-task-action-buttons">
             <Button
               variant="primary"
               disabled={
@@ -820,7 +849,7 @@ export default function FollowupWorkspace({
             >
               删除待办
             </Button>
-          </div>
+          </WorkspaceDialogFooter>
         </WorkspaceDialog>
       )}
       {taskDelete && (

@@ -1,0 +1,229 @@
+{
+  "fullRun": [
+    "fixture load",
+    "desktop date/select/keyboard",
+    "fixture reset",
+    "shared component system",
+    "fixture reset",
+    "mobile modal/scroll/drawer",
+    "search alignment and filtering",
+    "fixture reset",
+    "follow-up failure/retry",
+    "fixture reset",
+    "settings menu and separate account dialogs",
+    "fixture reset",
+    "account gate, login and logout",
+    "fixture reset",
+    "invite code and linked registration",
+    "fixture reset",
+    "business entry regression",
+    "Mingya automatic capture and install guide",
+    "fixture reset",
+    "FWD automatic capture and install guide",
+    "FWD import footer layout",
+    "FWD import bulk merge",
+    "FWD import stale page resync",
+    "fixture reset",
+    "mobile compact page headers",
+    "fixture reset",
+    "mobile AI icon, quick add, filters and sheet footer",
+    "fixture reset",
+    "full mobile preview data",
+    "fixture reset",
+    "mobile future section visibility and type hierarchy",
+    "fixture reset",
+    "workbench renewal reminders and copy",
+    "fixture reset",
+    "workbench section navigation",
+    "fixture reset",
+    "mobile redesign flow",
+    "fixture reset",
+    "desktop layout preservation",
+    "fixture reset",
+    "density and customer search",
+    "fixture reset",
+    "contact basic information",
+    "fixture reset",
+    "chat OCR, evidence, archive and tasks",
+    "fixture reset",
+    "paste chat screenshots",
+    "fixture reset",
+    "unified customer profile/followup/policies",
+    "fixture reset",
+    "AI configuration and connected analysis",
+    "fixture reset",
+    "AI generated todo list",
+    "fixture reset",
+    "vision tiles, retry and full-bubble review",
+    "fixture reset",
+    "timeline, colors, date and motion",
+    "fixture reset",
+    "AI evidence long-text collapse",
+    "fixture reset",
+    "record edit/delete, zoom, marquee and partial drafts",
+    "fixture reset",
+    "customer category filters, task deletion and simplified import",
+    "fixture reset",
+    "profile autosave, shared selection and original dialog",
+    "fixture reset",
+    "global notices, category deletion and breathing motion",
+    "fixture reset",
+    "recording import, segmentation and neutral summary",
+    "fixture reset",
+    "MOV and MP4 recording import and playback",
+    "fixture reset",
+    "long record fold by overflow",
+    "fixture reset",
+    "contact card record fold",
+    "fixture reset",
+    "profile wheel scrolling and long-text collapse",
+    "component acceptance"
+  ],
+  "finalBrowserChecks": [
+    "PASS fixture load",
+    "PASS chat-followup.js",
+    "PASS fixture load",
+    "PASS customer-detail.js",
+    "PASS fixture load",
+    "PASS workbench-navigation.js",
+    "PASS fixture load",
+    "PASS renewal-reminders.js"
+  ],
+  "mobile": [
+    {
+      "name": "home",
+      "issues": [
+        {
+          "rule": "条款6 hover改tap",
+          "severity": "warn"
+        }
+      ]
+    },
+    {
+      "name": "board",
+      "issues": [
+        {
+          "rule": "条款6 hover改tap",
+          "severity": "warn"
+        }
+      ]
+    },
+    {
+      "name": "renewal",
+      "issues": [
+        {
+          "rule": "条款6 hover改tap",
+          "severity": "warn"
+        }
+      ]
+    },
+    {
+      "name": "detail",
+      "issues": [
+        {
+          "rule": "条款4 底部固定操作条",
+          "severity": "info"
+        },
+        {
+          "rule": "条款6 hover改tap",
+          "severity": "warn"
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "issues": [
+        {
+          "rule": "条款4 底部固定操作条",
+          "severity": "info"
+        },
+        {
+          "rule": "条款6 hover改tap",
+          "severity": "warn"
+        }
+      ]
+    },
+    {
+      "name": "policy",
+      "issues": [
+        {
+          "rule": "条款4 底部固定操作条",
+          "severity": "info"
+        },
+        {
+          "rule": "条款6 hover改tap",
+          "severity": "warn"
+        }
+      ]
+    },
+    {
+      "name": "schedule",
+      "issues": [
+        {
+          "rule": "条款4 底部固定操作条",
+          "severity": "info"
+        },
+        {
+          "rule": "条款4 底部固定操作条",
+          "severity": "info"
+        },
+        {
+          "rule": "条款6 hover改tap",
+          "severity": "warn"
+        }
+      ]
+    },
+    {
+      "name": "result",
+      "issues": [
+        {
+          "rule": "条款4 底部固定操作条",
+          "severity": "info"
+        },
+        {
+          "rule": "条款6 hover改tap",
+          "severity": "warn"
+        }
+      ]
+    },
+    {
+      "name": "rules",
+      "issues": [
+        {
+          "rule": "条款4 底部固定操作条",
+          "severity": "info"
+        },
+        {
+          "rule": "条款6 hover改tap",
+          "severity": "warn"
+        }
+      ]
+    },
+    {
+      "name": "more",
+      "issues": [
+        {
+          "rule": "条款4 底部固定操作条",
+          "severity": "info"
+        },
+        {
+          "rule": "条款6 hover改tap",
+          "severity": "warn"
+        }
+      ]
+    },
+    {
+      "name": "manager",
+      "issues": [
+        {
+          "rule": "条款4 底部固定操作条",
+          "severity": "info"
+        },
+        {
+          "rule": "条款6 hover改tap",
+          "severity": "warn"
+        }
+      ]
+    }
+  ]
+}

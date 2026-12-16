@@ -75,6 +75,7 @@ const CategoryColumn: React.FC<CategoryColumnProps> = ({
 
   return (
     <div
+      style={{ "--board-accent": category?.color || "#98a2b3" } as React.CSSProperties}
       data-category-id={isUncategorized?'__uncategorized__':category?.id}
       className={`w-72 h-full min-h-0 shrink-0 flex flex-col bg-gray-50 rounded-xl transition-colors ${
         isOver || isDropOver ? 'ring-2 ring-gray-900 ring-offset-2' : ''

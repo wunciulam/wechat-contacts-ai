@@ -27,9 +27,13 @@ export function paymentStatus(policy: ManagedPolicy) {
   return '下次缴费待确认';
 }
 
-export function PaymentDate({ date, estimated }: { date: string; estimated?: boolean }) {
+export function PaymentDate({ date, estimated, kind = 'payment' }: { date: string; estimated?: boolean; kind?: 'payment' | 'renewal' }) {
   const days = Math.round((Date.parse(date + 'T00:00:00+08:00') - Date.parse(today() + 'T00:00:00+08:00')) / 86400000);
-  const label = days < 0 ? `逾期 ${-days} 天` : days === 0 ? '今天缴费' : `剩余 ${days} 天`;
+  const label = days < 0
+    ? (kind === 'renewal' ? `已到期 ${-days} 天` : `逾期 ${-days} 天`)
+    : days === 0
+      ? (kind === 'renewal' ? '今天到期' : '今天缴费')
+      : `剩余 ${days} 天`;
   return <div className="flex flex-wrap items-center gap-2 text-sm">
     <span className="whitespace-nowrap tabular-nums">{date}</span>
     {estimated && <span className="text-xs text-gray-500">预计</span>}

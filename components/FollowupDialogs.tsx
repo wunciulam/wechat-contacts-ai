@@ -125,6 +125,7 @@ export function FollowupResultDialog({
           <label className="flex gap-2 items-center text-sm">
             <input
               type="checkbox"
+              className="result-completion"
               checked={complete}
               onChange={(e) => setComplete(e.target.checked)}
             />

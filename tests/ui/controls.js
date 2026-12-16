@@ -29,10 +29,27 @@ async (page) => {
   await status.click();
   await page.getByRole("option", { name: "待生效", exact: true }).click();
   if ((await status.innerText()) !== "待生效") throw Error("select value");
-  await page.waitForTimeout(150);
-  await date.focus();
+  // A real click dismisses any closing select popover before the keyboard opens the calendar.
+  await date.click();
   await page.keyboard.press("ArrowDown");
+  const keyboardCalendar = page.getByRole("dialog", {
+    name: "选择日期",
+    exact: true,
+  });
+  await keyboardCalendar.waitFor();
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector(".ui-calendar [data-active='true']")
+        ?.getAttribute("data-date") === "2026-11-23",
+  );
   await page.keyboard.press("ArrowRight");
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector(".ui-calendar [data-active='true']")
+        ?.getAttribute("data-date") === "2026-11-24",
+  );
   const keyboardState = await page.evaluate(() => ({
     tag: document.activeElement?.tagName,
     id: document.activeElement?.id,
@@ -41,10 +58,16 @@ async (page) => {
     active: document.querySelector(".ui-calendar [data-active='true']")?.getAttribute("data-date"),
   }));
   await page.keyboard.press("Enter");
-  if ((await date.inputValue()) !== "2026-11-24")
+  let committed = "";
+  for (let attempt = 0; attempt < 40; attempt++) {
+    committed = await date.inputValue();
+    if (committed === "2026-11-24") break;
+    await page.waitForTimeout(25);
+  }
+  if (committed !== "2026-11-24")
     throw Error(
       "calendar keyboard did not commit: " +
-        JSON.stringify({ value: await date.inputValue(), keyboardState }),
+        JSON.stringify({ value: committed, keyboardState }),
     );
   await popup.click();
   await page.getByRole("button", { name: "选择年月", exact: true }).click();

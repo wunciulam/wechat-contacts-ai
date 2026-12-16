@@ -321,7 +321,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
   const [isLoaded, setIsLoaded] = useState(previewMode);
   const [currentView, setCurrentView] = useState<MainView>(() =>
-    isMobileLayout() ? readMobileLocation().view : "contacts",
+    (isMobileLayout() || import.meta.env.VITE_AUTH_BYPASS === '1') ? readMobileLocation().view : "contacts",
   );
   const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
   useEffect(() => {
@@ -1798,6 +1798,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             }
             onManageCategories={() => setIsCategoryManagerOpen(true)}
             contacts={filteredByCustomer}
+            allContacts={contacts}
+            onPolicyContacts={acceptSavedPolicyContacts}
+            beforePolicySave={beforePolicySave}
             onImport={openChatImport}
             onImportAudio={openAudioImport}
             onEdit={(contact) => {
