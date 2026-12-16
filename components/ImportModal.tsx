@@ -1041,7 +1041,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                       onClick={() =>
                         setFormData({ ...formData, followUpStatus: "idle" })
                       }
-                      aria-pressed={!formData.followUpStatus || formData.followUpStatus === "idle"}
+                      aria-pressed={formData.followUpStatus !== "following"}
                       variant="plain"
                     >
                       暂未跟进

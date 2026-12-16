@@ -12,7 +12,6 @@ Page({
     loading: false,
     statusText: {
       following: '跟进中',
-      contacted: '已沟通',
       idle: '暂未跟进'
     }
   },
@@ -73,7 +72,7 @@ Page({
 
     // 状态筛选
     if (statusFilter) {
-      filtered = filtered.filter(c => (c.followUpStatus || 'idle') === statusFilter)
+      filtered = filtered.filter(c => (c.followUpStatus === 'following' ? 'following' : 'idle') === statusFilter)
     }
 
     this.setData({ filteredContacts: filtered })

@@ -55,13 +55,6 @@
       </view>
       <view
         class="status-item"
-        :class="{ active: followUpFilter === 'contacted' }"
-        @click="setFollowUpFilter('contacted')"
-      >
-        <text>已沟通</text>
-      </view>
-      <view
-        class="status-item"
         :class="{ active: followUpFilter === 'idle' }"
         @click="setFollowUpFilter('idle')"
       >
@@ -99,7 +92,7 @@
           <view class="contact-info">
             <view class="contact-header">
               <text class="contact-name">{{ contact.remarkName || contact.nickname || '未命名' }}</text>
-              <view class="status-badge" :class="contact.followUpStatus || 'idle'">
+              <view class="status-badge" :class="contact.followUpStatus === 'following' ? 'following' : 'idle'">
                 <text>{{ getStatusText(contact.followUpStatus) }}</text>
               </view>
             </view>
@@ -196,7 +189,6 @@ const displayContacts = computed(() => {
 const getStatusText = (status?: string) => {
   const statusMap: Record<string, string> = {
     'following': '跟进中',
-    'contacted': '已沟通',
     'idle': '暂未跟进'
   };
   return statusMap[status || 'idle'] || '暂未跟进';
@@ -214,7 +206,7 @@ const toggleTag = (tag: string) => {
   store.toggleTag(tag);
 };
 
-const setFollowUpFilter = (filter: 'idle' | 'following' | 'contacted' | null) => {
+const setFollowUpFilter = (filter: 'idle' | 'following' | null) => {
   store.followUpFilter = filter;
 };
 

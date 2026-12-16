@@ -16,7 +16,7 @@ import { categoryIds, contactKey, contactNameKey } from '../services/contactIden
 import { CHAT_STAGES, isChatDate, parseChatAnalysis } from '../services/chatAnalysis';
 import { MAX_TRANSCRIPT_LENGTH } from '../services/chatTranscript';
 
-export const CHAT_PREVIEW_PORT = 4184; // Keep the v30 sample workspace separate from earlier previews.
+export const CHAT_PREVIEW_PORT = 4185; // Keep the v31 sample workspace separate from earlier previews.
 export const CHAT_PREVIEW_URL = `http://127.0.0.1:${CHAT_PREVIEW_PORT}`;
 export const CHAT_PREVIEW_APP_ID = 'followup-workbench-local';
 

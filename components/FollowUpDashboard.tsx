@@ -2,19 +2,19 @@ import Button, {IconButton} from './ui/Button';
 import type {FollowUpSave} from '../types';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Contact, ProgressRecord } from '../types';
-import { Plus, Calendar, Clock, CheckCircle2, CircleDashed, Edit2, Trash2, ArrowRight, CheckSquare, Square, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Calendar, Clock, Edit2, Trash2, ArrowRight, CheckSquare, Square, ChevronDown, ChevronUp } from 'lucide-react';
 import { QuickFollowUpForm } from './QuickFollowUpForm';
 import { PageHeader } from './PageHeader';
 
 interface FollowUpDashboardProps {
   contacts: Contact[];
   filterTags: Set<string>;
-  followUpFilter: 'idle' | 'following' | 'contacted' | null;
+  followUpFilter: 'idle' | 'following' | null;
   onAddProgress: (contactId?: string) => void;
   onEditContact: (contact: Contact) => void;
   onDeleteProgress: (contactId: string, progressId: string) => void;
   onToggleProgress: (contactId: string, progressId: string) => void;
-  onUpdateStatus: (contactId: string, newStatus: 'following' | 'contacted' | 'idle') => void;
+  onUpdateStatus: (contactId: string, newStatus: 'following' | 'idle') => void;
   onSaveQuickFollowUp: FollowUpSave;
   onEditProgressRecord?: (contactId: string, record: ProgressRecord) => void;
 }
@@ -22,7 +22,6 @@ interface FollowUpDashboardProps {
 const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
   contacts, filterTags, followUpFilter, onAddProgress, onEditContact, onDeleteProgress, onToggleProgress, onUpdateStatus, onSaveQuickFollowUp, onEditProgressRecord
 }) => {
-  const [activeTab, setActiveTab] = useState<'following' | 'contacted'>('following');
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<Set<string>>(new Set());
   const dashboardRef = useRef<HTMLDivElement>(null);
 
@@ -45,26 +44,10 @@ const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
     });
   };
 
-  const counts = useMemo(() => {
-    const following = contacts.filter(c => c.followUpStatus === 'following').length;
-    const contacted = contacts.filter(c => c.followUpStatus === 'contacted').length;
-    return { following, contacted };
-  }, [contacts]);
-
   const visibleContacts = useMemo(() => {
     return contacts.filter(c => {
-      // 跟进状态筛选：如果 followUpFilter 不为 null，优先使用 followUpFilter；否则使用 activeTab
-      let matchesFollowUpStatus = true;
-      if (followUpFilter !== null) {
-        matchesFollowUpStatus = c.followUpStatus === followUpFilter;
-      } else {
-        // 使用 activeTab 过滤
-        const status = c.followUpStatus || 'idle';
-        const isFollowing = status === 'following';
-        const isContacted = status === 'contacted';
-        matchesFollowUpStatus = activeTab === 'following' ? isFollowing : isContacted;
-      }
-
+      const status = c.followUpStatus === 'following' ? 'following' : 'idle';
+      const matchesFollowUpStatus = status === (followUpFilter ?? 'following');
       const matchesTag = filterTags.size === 0 || c.tags.some(tag => filterTags.has(tag));
       return matchesFollowUpStatus && matchesTag;
     }).sort((a, b) => {
@@ -72,12 +55,7 @@ const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
       const timeB = b.lastDate ? new Date(b.lastDate).getTime() : 0;
       return (isNaN(timeB) ? 0 : timeB) - (isNaN(timeA) ? 0 : timeA);
     });
-  }, [contacts, activeTab, filterTags, followUpFilter]);
-
-  const handleSetIdle = (e: React.MouseEvent, contactId: string) => {
-    e.stopPropagation();
-    onUpdateStatus(contactId, 'idle');
-  };
+  }, [contacts, filterTags, followUpFilter]);
 
   const groupRecordsByDate = (records: ProgressRecord[]) => {
     const groups: { [date: string]: ProgressRecord[] } = {};
@@ -93,7 +71,7 @@ const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
     <div ref={dashboardRef} className="flex-1 h-full w-full overflow-hidden flex flex-col bg-white relative">
       <div className="sticky top-0 z-20 shrink-0 bg-white border-b border-gray-100">
         <PageHeader
-          title={activeTab === 'following' ? '跟进中' : '已沟通'}
+          title={followUpFilter === 'idle' ? '暂未跟进' : '跟进中'}
           count={visibleContacts.length}
           actionButton={
             <Button
@@ -104,16 +82,6 @@ const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
             </Button>
           }
         />
-        <div className="px-5 pb-4">
-          <div className="flex p-0.5 bg-gray-100 rounded-md w-fit">
-            <Button onClick={() => setActiveTab('following')} className={`px-4 py-1.5 rounded text-sm font-medium flex items-center gap-2 transition-colors ${activeTab === 'following' ? 'bg-white text-gray-900' : 'text-gray-500 hover:text-gray-700'}`} variant="plain">
-              <CircleDashed size={14} />跟进中 <span className="opacity-50 text-xs">{counts.following}</span>
-            </Button>
-            <Button onClick={() => setActiveTab('contacted')} className={`px-4 py-1.5 rounded text-sm font-medium flex items-center gap-2 transition-colors ${activeTab === 'contacted' ? 'bg-white text-gray-900' : 'text-gray-500 hover:text-gray-700'}`} variant="plain">
-              <CheckCircle2 size={14} />已沟通 <span className="opacity-50 text-xs">{counts.contacted}</span>
-            </Button>
-          </div>
-        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 md:p-6 pb-64 custom-scrollbar">
@@ -147,26 +115,22 @@ const FollowUpDashboard: React.FC<FollowUpDashboardProps> = ({
                       </div>
                     </div>
                     <div className="flex items-center gap-1 md:gap-2" onClick={e => e.stopPropagation()}>
-                      <Button
-                        onClick={() => onUpdateStatus(contact.id, activeTab === 'following' ? 'contacted' : 'following')}
-                        className="text-xs font-medium px-2 md:px-3 py-1 md:py-1.5 rounded-md bg-white border border-gray-200 hover:border-gray-300 transition-colors flex items-center gap-1 md:gap-1.5 text-gray-700" variant="plain"
-                      >
-                        {activeTab === 'following' ? <CheckCircle2 size={12} className="text-gray-500 md:w-[14px] md:h-[14px]" strokeWidth={2.5} /> : <Clock size={12} className="text-gray-500 md:w-[14px] md:h-[14px]" strokeWidth={2.5} />}
-                        {activeTab === 'following' ? '移到已沟通' : '重新开始跟进'}
-                      </Button>
+                      {contact.followUpStatus !== 'following' && (
+                        <Button variant="secondary" size="sm" onClick={() => onUpdateStatus(contact.id, 'following')}>
+                          开始跟进
+                        </Button>
+                      )}
                       <Button
                         onClick={() => onAddProgress(contact.id)}
                         className=" font-medium text-white bg-gray-900 hover:bg-gray-800  md:  md: rounded-md transition-colors flex items-center gap-1" variant="primary"
                       >
                         <Plus size={12} className="md:w-[14px] md:h-[14px]" strokeWidth={2.5} />写记录
                       </Button>
-                      <IconButton
-                        onClick={(e) => handleSetIdle(e, contact.id)}
-                        className="text-gray-300 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
-                        title="设为暂未跟进" aria-label="设为暂未跟进"
-                      >
-                        <Trash2 size={14} className="md:w-[16px] md:h-[16px]" />
-                      </IconButton>
+                      {contact.followUpStatus === 'following' && (
+                        <Button variant="secondary" size="sm" onClick={() => onUpdateStatus(contact.id, 'idle')}>
+                          暂停跟进
+                        </Button>
+                      )}
                     </div>
                   </div>
                   <div className="p-3 md:p-4 bg-white space-y-4">

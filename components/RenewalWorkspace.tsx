@@ -546,10 +546,7 @@ export default function RenewalWorkspace({
     if (filter !== "all" && type !== filter) return false;
     if (scope && scope.id !== policy.applicantId && scope.id !== policy.insuredId) return false;
     if (!query) return true;
-    const holder = visible.get(policy.applicantId || "");
-    const insured = visible.get(policy.insuredId || "");
-    return [policy.applicant, policy.insured, policy.productName, policy.policyNumber,
-      holder?.nickname, holder?.remarkName, insured?.nickname, insured?.remarkName]
+    return [policy.productName, policy.policyNumber]
       .some(value => String(value ?? "").toLowerCase().includes(query));
   });
   const remainingLabel = (p: ManagedPolicy) => {

@@ -47,11 +47,6 @@
           data-status="following"
         >跟进中</view>
         <view
-          class="filter-item {{statusFilter === 'contacted' ? 'active' : ''}}"
-          bindtap="filterByStatus"
-          data-status="contacted"
-        >已沟通</view>
-        <view
           class="filter-item {{statusFilter === 'idle' ? 'active' : ''}}"
           bindtap="filterByStatus"
           data-status="idle"
@@ -66,8 +61,8 @@
       <view class="contact-main">
         <view class="contact-header">
           <text class="contact-name">{{item.remarkName || item.nickname || '未命名'}}</text>
-          <view class="status-tag {{item.followUpStatus || 'idle'}}">
-            {{statusText[item.followUpStatus || 'idle']}}
+          <view class="status-tag {{item.followUpStatus === 'following' ? 'following' : 'idle'}}">
+            {{statusText[item.followUpStatus === 'following' ? 'following' : 'idle']}}
           </view>
         </view>
 

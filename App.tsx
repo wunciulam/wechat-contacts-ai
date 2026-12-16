@@ -387,7 +387,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
   // 跟进状态筛选
   const [followUpFilter, setFollowUpFilter] = useState<
-    "idle" | "following" | "contacted" | null
+    "idle" | "following" | null
   >(null);
 
   // 类目状态

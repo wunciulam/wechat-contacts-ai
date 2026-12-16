@@ -34,7 +34,7 @@ export function ModuleAcceptancePage() {
   const [selected, setSelected] = useState<number[]>([]);
   const [expanded, setExpanded] = useState<number[]>([1]);
   const [dialog, setDialog] = useState('');
-  const [columns, setColumns] = useState(['待联系','本周跟进','已沟通']);
+  const [columns, setColumns] = useState(['待联系','本周跟进','后续安排']);
   const [movingColumn, setMovingColumn] = useState('');
   const [dragged, setDragged] = useState<number | null>(null);
   const [paid, setPaid] = useState<string[]>([]);

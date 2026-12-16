@@ -14,7 +14,6 @@ import '../v28-contacts.css';
 
 const FOLLOW_UP_STATUS = [
   { value: 'following', label: '跟进中' },
-  { value: 'contacted', label: '已沟通' },
   { value: 'idle', label: '暂未跟进' }
 ] as const;
 
@@ -24,7 +23,7 @@ interface ContactListProps {
   onDelete: (id: string) => void;
   filterTags: Set<string>;
   hasCategoryFilter?:boolean;
-  followUpFilter: 'idle' | 'following' | 'contacted' | null;
+  followUpFilter: 'idle' | 'following' | null;
   selectedIds: Set<string>;
   onToggleSelect: (id: string) => void;
   onSelectAll: (ids: string[]) => void;
@@ -34,8 +33,8 @@ interface ContactListProps {
   onBatchDelete: () => void;
   onRemoveTagFromContact: (contactId: string, tag: string) => void;
   onClearTags: () => void;
-  onUpdateStatus?: (contactId: string, newStatus: 'following' | 'contacted' | 'idle') => void;
-  onBatchUpdateStatus?: (ids: string[], newStatus: 'following' | 'contacted' | 'idle') => void;
+  onUpdateStatus?: (contactId: string, newStatus: 'following' | 'idle') => void;
+  onBatchUpdateStatus?: (ids: string[], newStatus: 'following' | 'idle') => void;
 }
 
 
@@ -155,7 +154,7 @@ export const ContactList: React.FC<ContactListProps> = ({
 
     const matchesTag = filterTags.size === 0 || contact.tags.some(tag => filterTags.has(tag));
 
-    const matchesFollowUpStatus = status === null || contact.followUpStatus === status;
+    const matchesFollowUpStatus = status === null || (contact.followUpStatus === 'following' ? 'following' : 'idle') === status;
     return matchesSearch && matchesTag && matchesFollowUpStatus;
   });
 

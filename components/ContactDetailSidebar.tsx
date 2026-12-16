@@ -10,7 +10,7 @@ interface ContactDetailSidebarProps {
   onDelete: (id: string) => void;
   onAddProgress: (contactId: string) => void;
   onDeleteProgress: (contactId: string, progressId: string) => void;
-  onUpdateStatus: (contactId: string, newStatus: 'idle' | 'following' | 'contacted') => void;
+  onUpdateStatus: (contactId: string, newStatus: 'idle' | 'following') => void;
   onAddToFollowing: (contactId: string) => void;
   onRemoveTag: (contactId: string, tag: string) => void;
   showAddToFollowing?: boolean;
@@ -187,14 +187,10 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
                 <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${
                   contact.followUpStatus === 'following' 
                     ? 'bg-gray-900 text-white' 
-                    : contact.followUpStatus === 'contacted'
-                    ? 'bg-gray-100 text-gray-700'
                     : 'bg-gray-50 text-gray-400'
                 }`}>
                   {contact.followUpStatus === 'following' ? (
                     <><Clock size={12} /> 跟进中</>
-                  ) : contact.followUpStatus === 'contacted' ? (
-                    <><CheckCircle2 size={12} /> 已沟通</>
                   ) : (
                     <><CircleDashed size={12} /> 暂未跟进</>
                   )}
@@ -213,19 +209,9 @@ const ContactDetailSidebar: React.FC<ContactDetailSidebarProps> = ({
                     跟进中
                   </button>
                   <button
-                    onClick={() => onUpdateStatus(contact.id, 'contacted')}
-                    className={`text-xs px-2 py-1 rounded transition-colors ${
-                      contact.followUpStatus === 'contacted'
-                        ? 'bg-gray-900 text-white'
-                        : 'text-gray-400 hover:text-gray-900 hover:bg-gray-100'
-                    }`}
-                  >
-                    已沟通
-                  </button>
-                  <button
                     onClick={() => onUpdateStatus(contact.id, 'idle')}
                     className={`text-xs px-2 py-1 rounded transition-colors ${
-                      !contact.followUpStatus || contact.followUpStatus === 'idle'
+                      contact.followUpStatus !== 'following'
                         ? 'bg-gray-900 text-white'
                         : 'text-gray-400 hover:text-gray-900 hover:bg-gray-100'
                     }`}

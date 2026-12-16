@@ -13,6 +13,7 @@ import {
 } from "../services/renewal";
 
 import React, { useState, useMemo } from "react";
+import * as Popover from "@radix-ui/react-popover";
 import { Contact, Policy } from "../types";
 import {
   ArrowLeft,
@@ -26,7 +27,7 @@ import {
   X,
   Bell,
   MoreHorizontal,
-  Settings, History,
+  Settings, History, Search as SearchGlyph,
 } from "lucide-react";
 import { PageHeader } from "./PageHeader";
 
@@ -49,7 +50,7 @@ interface PolicyDashboardProps {
   onImport?: () => void;
   reminderCount?: number;
   filterTags: Set<string>;
-  followUpFilter: "idle" | "following" | "contacted" | null;
+  followUpFilter: "idle" | "following" | null;
   onEditContact: (contact: Contact) => void;
   onAddPolicy: () => void;
   onBatchDeleteContacts?: (ids: string[]) => void;
@@ -234,7 +235,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
     }
 
     if (followUpFilter !== null) {
-      result = result.filter((c) => c.followUpStatus === followUpFilter);
+      result = result.filter((c) => (c.followUpStatus === "following" ? "following" : "idle") === followUpFilter);
     }
 
     return result;
@@ -245,16 +246,12 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
     if (searchTerm && searchTerm.trim()) {
       const lower = searchTerm.trim().toLowerCase();
       result = result.filter((c) => {
-        const matchesContact =
-          (c.remarkName && c.remarkName.toLowerCase().includes(lower)) ||
-          (c.nickname && c.nickname.toLowerCase().includes(lower)) ||
-          (c.phoneNumber && String(c.phoneNumber).includes(lower));
         const matchesPolicy = c.policies?.some(
           (p) =>
             (p.policyNumber && String(p.policyNumber).toLowerCase().includes(lower)) ||
             (p.productName && String(p.productName).toLowerCase().includes(lower)),
         );
-        return matchesContact || matchesPolicy;
+        return matchesPolicy;
       });
     }
 
@@ -312,6 +309,34 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
     };
   };
 
+  const activePolicySearch = showRenewals ? renewalSearch : searchTerm;
+  const setActivePolicySearch = (value: string) => showRenewals ? onRenewalSearch?.(value) : setSearchTerm(value);
+  const canSearchPolicies = Boolean(activePolicySearch || (showRenewals ? reminderCount : customersWithPolicies.length));
+  const policySearchButton = () => canSearchPolicies && (
+    <Popover.Root key={policyTab}>
+      <Popover.Trigger asChild>
+        <IconButton aria-label="搜索保单" title={activePolicySearch ? "搜索保单（已筛选）" : "搜索保单"}
+          className={activePolicySearch ? "bg-gray-100 text-gray-900" : ""}>
+          <SearchGlyph size={18} />
+        </IconButton>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content aria-label="搜索保单" align="end" sideOffset={8} collisionPadding={12}
+          className="ui-popover z-[60] flex w-[min(320px,calc(100vw-24px))] items-center gap-2 rounded-lg border border-gray-200 bg-white p-2 shadow-lg"
+          onOpenAutoFocus={event => {
+            const input = event.currentTarget instanceof HTMLElement ? event.currentTarget.querySelector("input") : null;
+            if (input) { event.preventDefault(); input.focus(); }
+          }}>
+          <SearchInput type="text" aria-label="搜索保单号、险种" placeholder="搜索保单号、险种…"
+            value={activePolicySearch} onChange={event => setActivePolicySearch(event.target.value)} />
+          {activePolicySearch && <IconButton aria-label="清除保单搜索" title="清除保单搜索" onClick={() => {
+            setActivePolicySearch("");
+          }}><X size={16} /></IconButton>}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+
   return (
     <div className={`flex-1 h-full w-full overflow-hidden flex flex-col bg-white relative ${embedded ? "wb-policy-embedded" : "wb-policy-page"}`}>
       {!embedded && (
@@ -320,14 +345,13 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             className="wb-policies-toolbar"
             compactMobile
             mobileShowSelect={!showRenewals && filteredContactsWithPolicies.length > 0}
-            mobileShowSearch={showRenewals ? reminderCount > 0 || !!renewalSearch.trim() :
-              filteredContactsWithPolicies.length > 0 || !!searchTerm.trim()}
             title="保单管理"
             selectedCount={showRenewals ? 0 : selectedIds.size}
             allSelected={allSelected}
             onSelectAll={showRenewals ? undefined : handleSelectAll}
             actionButton={
               <div className="wb-policy-actions flex gap-2 flex-wrap">
+                {policySearchButton()}
                 {scopeContactId && onClearScope && (
                   <Button
                     className=""
@@ -349,6 +373,7 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
             }
             mobileActions={
               <>
+                {policySearchButton()}
                 {scopeContactId && onClearScope && (
                   <IconButton aria-label="取消客户限定" onClick={onClearScope}><ArrowLeft size={20} /></IconButton>
                 )}
@@ -386,16 +411,6 @@ const PolicyDashboard: React.FC<PolicyDashboardProps> = ({
                   <Plus size={20} />
                 </IconButton>
               </>
-            }
-            searchBox={
-              <div className="relative w-full sm:w-72">
-                <SearchInput
-                  type="text"
-                  placeholder={showRenewals ? "搜索客户、保单号、产品…" : "搜索客户、保单号、险种…"}
-                  value={showRenewals ? renewalSearch : searchTerm}
-                  onChange={(e) => showRenewals ? onRenewalSearch?.(e.target.value) : setSearchTerm(e.target.value)}
-                />
-              </div>
             }
           />
         </div>
