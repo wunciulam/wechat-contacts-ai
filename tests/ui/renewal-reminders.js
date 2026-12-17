@@ -126,6 +126,19 @@ async (page) => {
   await page.goBack();
   await panel.getByText("6 份待处理", { exact: true }).waitFor();
 
+  const workbenchURL=page.url();
+  await overview.click();
+  await panel.and(page.locator('[data-renewal-scope="all"]')).waitFor();
+  assert(await overview.getAttribute("aria-pressed")==="true" && page.url()===workbenchURL,
+    "续期概览应在工作台内选中筛选");
+  await secondGroup.getByText("3 份保单",{exact:true}).waitFor();
+  assert(await panel.locator(".followup-renewal-row").count()===6,"工作台完整筛选不应截断第六份保单");
+  assert(await panel.locator(".followup-renewal-list").evaluate(el=>getComputedStyle(el).maxHeight==="none"),"完整筛选不应在小框内滚动");
+  await page.screenshot({animations:"disabled",path:"output/ui-regression/workbench-renewals-filtered-desktop.png"});
+  await overview.click();
+  await panel.and(page.locator('[data-renewal-scope="preview"]')).waitFor();
+  assert(await panel.locator(".followup-renewal-row").count()===5,"关闭筛选应恢复五份预览");
+
   const products = firstGroup.locator("button.followup-renewal-product");
   assert(await products.count() === 3, "应按保单提供三个明细入口");
   assert(await firstGroup.locator(".followup-renewal-pay").count() === 0, "桌面默认收起保费明细");
@@ -199,6 +212,8 @@ async (page) => {
   await contacted.waitFor();
   assert(await contacted.isDisabled(), "已联系按钮应进入已记录状态");
 
+  await overview.click();
+  await panel.and(page.locator('[data-renewal-scope="all"]')).waitFor();
   const paidButton = panel.getByRole("button", {
     name: /标记 示例客户 安心住院医疗保险 已续费/,
   });
@@ -210,6 +225,11 @@ async (page) => {
   });
   await page.getByText("已记录续费", { exact: true }).waitFor();
   await firstGroup.getByText("2 份保单", { exact: true }).waitFor();
+  assert(await panel.locator(".followup-renewal-row").count()===5 && await overview.getAttribute("aria-pressed")==="true",
+    "确认续费后当前完整筛选没有同步更新");
+  await page.getByRole("button",{name:"返回全部",exact:true}).click();
+  await panel.and(page.locator('[data-renewal-scope="preview"]')).waitFor();
+  await panel.getByText("5 份待处理",{exact:true}).waitFor();
 
   await panel
     .getByRole("button", { name: "示例客户", exact: true })
@@ -273,7 +293,7 @@ async (page) => {
     passed: true,
     reminders: 6,
     groups: 2,
-    preview: 5, fullQueue: 6,
+    preview: 5, fullQueue: 6, workbenchFilter: true,
     cardChannel: "招商银行 尾号 5678",
     smsChannel: "短信链接续期",
     expiryDays: 8,

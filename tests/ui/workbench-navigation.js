@@ -67,13 +67,27 @@ async (page) => {
   const renewalCard = overview.getByRole("button",{name:/续期提醒/});
   if (await overview.getByText("今日待办",{exact:true}).count()) throw Error("今日待办概览仍存在");
   await overview.getByRole("button",{name:/逾期待办/}).click();
+  const base = page.url();
   await renewalCard.click();
-  await page.waitForFunction(()=>document.activeElement?.matches(".followup-renewal"));
-  if (await home.getAttribute("data-queue") !== "all") throw Error("续期概览未退出其他筛选");
+  const full = reminders.and(home.locator('[data-renewal-scope="all"]'));
+  await full.waitFor();
+  await full.getByText("近30天没有需要处理的续费",{exact:true}).waitFor();
+  if (await home.getAttribute("data-queue") !== "renewals" ||
+      await renewalCard.getAttribute("aria-pressed") !== "true" ||
+      await now.count() || await home.locator(".followup-lead-columns").count() || page.url() !== base)
+    throw Error("续期筛选与其他概览不一致");
+  await home.getByRole("button",{name:"返回全部",exact:true}).click();
+  await now.waitFor();
   const mobileMetrics = [];
   for (const width of [375,390]) {
     await page.setViewportSize({width,height:width===375?812:844});
     await renewalCard.click();
+    await full.waitFor();
+    if (await renewalCard.getAttribute("aria-pressed") !== "true" || await now.count())
+      throw Error("手机续期筛选未生效");
+    await renewalCard.click();
+    await now.waitFor();
+    await now.getByRole("button",{name:"续费提醒",exact:true}).click();
     await page.waitForFunction(()=>document.activeElement?.matches(".followup-renewal"));
     await reminders.getByRole("button",{name:"回到待办"}).click();
     await page.waitForFunction(()=>document.activeElement?.matches(".followup-now"));
@@ -86,5 +100,5 @@ async (page) => {
     mobileMetrics.push(measurement);
   }
   await page.setViewportSize({width:1304,height:880});
-  return {passed:true,metrics,mobileMetrics};
+  return {passed:true,metrics,mobileMetrics,zeroRenewalsClears:true};
 }

@@ -148,6 +148,7 @@ export function useWorkbenchRenewals(contacts: Contact[], asOf: string) {
 
 export default function RenewalReminderPanel({
   id,
+  full,
   renewals,
   contacts,
   allContacts,
@@ -159,6 +160,7 @@ export default function RenewalReminderPanel({
   onOpenRenewals,
 }: {
   id: string;
+  full: boolean;
   renewals: ReturnType<typeof useWorkbenchRenewals>;
   contacts: Contact[];
   allContacts: Contact[];
@@ -192,15 +194,15 @@ export default function RenewalReminderPanel({
   );
 
   const groups = useMemo(() => {
-    const preview = new Set(items.slice(0, PREVIEW_LIMIT));
+    const preview = full ? null : new Set(items.slice(0, PREVIEW_LIMIT));
     return reminderGroups(items, contacts)
       .map(group => ({
         ...group,
         total: group.items.length,
-        items: group.items.filter(item => preview.has(item)),
+        items: preview ? group.items.filter(item => preview.has(item)) : group.items,
       }))
       .filter(group => group.items.length);
-  }, [items, contacts]);
+  }, [items, contacts, full]);
   async function copyReminder(item: DueItem) {
     const policy = item.policy;
     const applicant = allContacts.find(c => c.id === policy.applicantId);
@@ -240,6 +242,7 @@ export default function RenewalReminderPanel({
     <section
       id={id}
       className="followup-panel followup-renewal"
+      data-renewal-scope={full ? "all" : "preview"}
       aria-labelledby={headingId}
       ref={sectionRef}
       tabIndex={-1}
@@ -249,13 +252,15 @@ export default function RenewalReminderPanel({
         <h3 id={headingId}>续费提醒</h3>
         {items.length ? <span className="wb-count">{items.length}<small className="sr-only"> 份待处理</small></span> : null}
         <small className="wb-horizon">30 天内，含逾期</small>
-        <Button variant="plain" className="wb-renewal-link" onClick={onOpenRenewals}
-          aria-label={`查看全部待续期保单，共 ${items.length} 份`}>
-          查看全部 <ChevronRight size={14} aria-hidden />
-        </Button>
-        <Button variant="plain" className="queue-jump" onClick={onBackToTasks}>
-          回到待办 <ChevronUp size={16} />
-        </Button>
+        {!full && <>
+          <Button variant="plain" className="wb-renewal-link" onClick={onOpenRenewals}
+            aria-label={`查看全部待续期保单，共 ${items.length} 份`}>
+            查看全部 <ChevronRight size={14} aria-hidden />
+          </Button>
+          <Button variant="plain" className="queue-jump" onClick={onBackToTasks}>
+            回到待办 <ChevronUp size={16} />
+          </Button>
+        </>}
       </div>
       {items.length ? (
         <div className="followup-renewal-list">

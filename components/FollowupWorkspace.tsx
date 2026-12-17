@@ -494,19 +494,12 @@ export default function FollowupWorkspace({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
   };
-  const revealRenewal = useRef(false);
   const jumpToRenewal = () => {
     const panel = reminders.current, queue = queueStart.current;
     if (!panel || !queue) return;
     const sticky = panel.getBoundingClientRect().left > queue.getBoundingClientRect().left + 1;
     jumpTo(panel, sticky ? queue : panel);
   };
-  React.useLayoutEffect(() => {
-    if (filter === "all" && !boardOpen && revealRenewal.current) {
-      revealRenewal.current = false;
-      jumpToRenewal();
-    }
-  }, [filter, boardOpen]);
   const countCards = [
     {
       key: "overdue",
@@ -637,14 +630,8 @@ export default function FollowupWorkspace({
                 key={key}
                 variant="plain"
                 className="followup-stat"
-                aria-pressed={key === "renewals" ? undefined : filter === key}
-                aria-controls={key === "renewals" && filter === "all" ? tabId + "-renewals" : undefined}
-                onClick={() => {
-                  if (key !== "renewals") { setFilter(filter === key ? "all" : key); return; }
-                  if (filter === "all") { jumpToRenewal(); return; }
-                  revealRenewal.current = true;
-                  setFilter("all");
-                }}
+                aria-pressed={filter === key}
+                onClick={() => setFilter(filter === key ? "all" : key)}
               >
                 <div>
                   <strong>
@@ -665,9 +652,9 @@ export default function FollowupWorkspace({
               </Button>
             </div>
           )}
-          {["all", "overdue"].includes(filter) && (
+          {["all", "overdue", "renewals"].includes(filter) && (
             <div className="wb-queue-pair">
-            <section className="followup-panel followup-now" aria-label="最近要做的事情" ref={queueStart} tabIndex={-1}>
+            {filter !== "renewals" && <section className="followup-panel followup-now" aria-label="最近要做的事情" ref={queueStart} tabIndex={-1}>
               <div className="followup-module-heading wb-task-heading">
                 <ListTodo size={16} aria-hidden />
                 <h3>最近要做的事情</h3>
@@ -704,10 +691,11 @@ export default function FollowupWorkspace({
                   {!standaloneReady && !standaloneError ? "正在读取待办…" : "暂无未设日期的待办"}
                 </p>}
               </section>}
-            </section>
-          {filter === "all" && (
+            </section>}
+          {(filter === "all" || filter === "renewals") && (
             <RenewalReminderPanel
               id={tabId + "-renewals"}
+              full={filter === "renewals"}
               renewals={renewals}
               sectionRef={reminders}
               onOpenRenewals={onOpenRenewals}

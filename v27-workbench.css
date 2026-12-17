@@ -226,6 +226,12 @@
     .followup-workspace .followup-renewal-error{padding:0 var(--work-pad)}
   }
   .wb-queue-pair{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:var(--work-gap);flex:none}
+  .followup-workspace .wb-queue-pair>.followup-renewal[data-renewal-scope=all]{
+    position:static;z-index:auto
+  }
+  .followup-workspace .followup-renewal[data-renewal-scope=all]>.followup-renewal-list{
+    max-height:none;overflow:visible
+  }
   @container work (min-width:840px){
     .followup-workspace .followup-home-content[data-queue=all]{
       /* Both rows resolve this against the very same content box and gutter. */
