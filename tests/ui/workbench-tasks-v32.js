@@ -21,6 +21,7 @@ async (page) => {
   const undated = page.getByRole("region",{name:"自定义待办",exact:true});
   await open();
   await checkbox(dated,"跨月也在同一组").waitFor();
+  await checkbox(dated,"详情直接完成").waitFor(); // 今日的任务保留在待办里。
   await checkbox(undated,"联系客户的未定日期任务").waitFor();
   assert(!await page.getByText(/^(现在要处理|之后有安排)$/).count(),"obsolete task groups still rendered");
   assert(!await page.locator(".followup-lead").getByRole("button",{name:"自定义待办"}).count(),"duplicate lead action");

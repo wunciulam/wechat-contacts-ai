@@ -101,6 +101,8 @@ async (page) => {
   const panel = page.locator(".followup-renewal");
   await panel.waitFor();
   await panel.getByText("6 份待处理", { exact: true }).waitFor();
+  const overview = page.locator(".followup-stats").getByRole("button", {name:/续期提醒/});
+  await overview.getByText("6",{exact:true}).waitFor();
 
   const groups = panel.locator(".followup-renewal-group");
   assert((await groups.count()) === 2, "应把同一客户的保单归纳为两组");
@@ -202,6 +204,7 @@ async (page) => {
   });
   await paidButton.click();
   await panel.getByText("5 份待处理", { exact: true }).waitFor();
+  await overview.getByText("5",{exact:true}).waitFor();
   await panel.getByText("安心住院医疗保险", { exact: true }).waitFor({
     state: "hidden",
   });

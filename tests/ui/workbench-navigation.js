@@ -39,31 +39,52 @@ async (page) => {
     const leads = cards(".followup-lead-columns>.followup-panel");
     const same = (arr, key) => Math.max(...arr.map(r=>r[key])) - Math.min(...arr.map(r=>r[key])) <= 1;
     const pair = rect(".followup-now");
+    const renewal = rect(".followup-renewal");
     const side = rect(".wb-sidebar");
+    const coords = ({left,right,top,width,height}) => ({left,right,top,width,height});
     return {
       width: innerWidth, side: side.width, firstX: pair.x, start: pair.y, taskWidth: pair.width,
       canvas: getComputedStyle(q(".followup-home-content")).backgroundColor,
       sidebar: getComputedStyle(q(".wb-sidebar .side-surface")).backgroundColor,
-      gap: rect(".followup-renewal").x - pair.right,
+      gap: renewal.left - pair.right,
+      task: coords(pair), renewal: coords(renewal), leads: leads.map(coords),
       aligned: stats.length === 4 && leads.length === 3 &&
-        same(stats,"top") && same(stats,"width") && same(leads,"top") && same(leads,"width") &&
+        same(stats,"top") && same(stats,"width") && same(leads,"top") &&
+        same([pair,renewal],"top") && same(leads.slice(0,2),"width") &&
         same([stats[0],pair,leads[0],rect(".followup-tabs [role=tab]")],"left") &&
-        same([stats[3],rect(".followup-renewal"),leads[2]],"right"),
+        same([pair,leads[1]],"right") && same([renewal,leads[2]],"left") &&
+        same([stats[3],renewal,leads[2]],"right") && same([renewal,leads[2]],"width"),
+      singleBorder: getComputedStyle(q(".followup-renewal")).borderTopWidth === "1px" &&
+        !q(".followup-renewal > .followup-panel"),
     };
   });
   if (metrics.width !== 1304 || metrics.side !== 196 || metrics.firstX !== 224 ||
       metrics.start !== 169 || Math.abs(metrics.taskWidth - 655)>1 ||
-      Math.abs(metrics.gap - 16)>1 || !metrics.aligned ||
+      Math.abs(metrics.gap - 16)>1 || !metrics.aligned || !metrics.singleBorder ||
       metrics.canvas !== "rgb(255, 255, 255)" || metrics.sidebar !== "rgb(247, 249, 252)")
     throw Error("v25 工作台结构、对齐或底色偏离基线：" + JSON.stringify(metrics));
+  const overview = home.locator(".followup-stats");
+  const renewalCard = overview.getByRole("button",{name:/续期提醒/});
+  if (await overview.getByText("今日待办",{exact:true}).count()) throw Error("今日待办概览仍存在");
+  await overview.getByRole("button",{name:/逾期待办/}).click();
+  await renewalCard.click();
+  await page.waitForFunction(()=>document.activeElement?.matches(".followup-renewal"));
+  if (await home.getAttribute("data-queue") !== "all") throw Error("续期概览未退出其他筛选");
+  const mobileMetrics = [];
   for (const width of [375,390]) {
     await page.setViewportSize({width,height:width===375?812:844});
-    await now.getByRole("button",{name:"续费提醒"}).click();
+    await renewalCard.click();
     await page.waitForFunction(()=>document.activeElement?.matches(".followup-renewal"));
     await reminders.getByRole("button",{name:"回到待办"}).click();
     await page.waitForFunction(()=>document.activeElement?.matches(".followup-now"));
-    if(await home.evaluate(el=>el.scrollWidth>el.clientWidth+1)) throw Error("手机工作台横向溢出");
+    const measurement = await home.evaluate(el=>({
+      viewport: innerWidth, width: el.clientWidth, scrollWidth: el.scrollWidth, documentWidth: document.documentElement.scrollWidth,
+      columns: getComputedStyle(el.querySelector(".wb-queue-pair")).gridTemplateColumns,
+    }));
+    if(measurement.scrollWidth>measurement.width+1 || measurement.documentWidth>width ||
+        measurement.columns.trim().split(/\s+/).length !== 1) throw Error("手机工作台横向溢出或未堆叠");
+    mobileMetrics.push(measurement);
   }
   await page.setViewportSize({width:1304,height:880});
-  return {passed:true,metrics};
+  return {passed:true,metrics,mobileMetrics};
 }

@@ -93,7 +93,62 @@ function targetOf(item: DueItem): ReminderActionTarget {
   };
 }
 
+// One projection drives the overview and the panel, including after payment,
+// retry and customer filtering.
+export function useWorkbenchRenewals(contacts: Contact[], asOf: string) {
+  const [snapshotPolicies, setSnapshotPolicies] = useState<ManagedPolicy[] | null>(
+    () => isPreviewDataMode() ? null : getRenewalSnapshot()?.policies ?? null
+  );
+  const [loading, setLoading] = useState(() => !snapshotPolicies && !isPreviewDataMode());
+  const [syncFailed, setSyncFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (isPreviewDataMode()) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    const apply = (policies: ManagedPolicy[]) => {
+      if (!active) return;
+      setSnapshotPolicies(policies);
+      setSyncFailed(false);
+      setLoading(false);
+    };
+    const unsubscribe = subscribeRenewalSnapshot((data) =>
+      apply(data.policies),
+    );
+    setLoading(!getRenewalSnapshot() || retry > 0);
+    setSyncFailed(false);
+    loadRenewalSnapshot(retry > 0)
+      .then((data) => apply(data.policies))
+      .catch(() => {
+        if (!active) return;
+        setSyncFailed(true);
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [retry]);
+
+  const policies = useMemo(() => {
+    const visible = new Set(contacts.map((contact) => contact.id));
+    const fromSnapshot = (snapshotPolicies || []).filter(
+      (policy) =>
+        visible.has(policy.applicantId || "") ||
+        visible.has(policy.insuredId || ""),
+    );
+    return mergePolicies(fromSnapshot, migrate(contacts));
+  }, [snapshotPolicies, contacts]);
+
+  const items = useMemo(() => reminderItems(policies, asOf), [policies, asOf]);
+  return { items, loading, syncFailed, retrySync: () => setRetry(value => value + 1) };
+}
+
 export default function RenewalReminderPanel({
+  id,
+  renewals,
   contacts,
   allContacts,
   onPolicyPatch,
@@ -103,6 +158,8 @@ export default function RenewalReminderPanel({
   onBackToTasks,
   onOpenRenewals,
 }: {
+  id: string;
+  renewals: ReturnType<typeof useWorkbenchRenewals>;
   contacts: Contact[];
   allContacts: Contact[];
   onPolicyPatch: (patch: SavedPolicyPatch) => void;
@@ -121,47 +178,11 @@ export default function RenewalReminderPanel({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  const cached = getRenewalSnapshot();
-  const [snapshotPolicies, setSnapshotPolicies] = useState<
-    ManagedPolicy[] | null
-  >(cached?.policies ?? null);
-  const [loading, setLoading] = useState(!cached && !isPreviewDataMode());
-  const [syncFailed, setSyncFailed] = useState(false);
-  const [retry, setRetry] = useState(0);
+  const { items, loading, syncFailed, retrySync } = renewals;
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const saving = useRef(new Map<string, "contact" | "paid">());
   const [pending, setPending] = useState(saving.current);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (isPreviewDataMode()) {
-      setLoading(false);
-      return;
-    }
-    let active = true;
-    const apply = (policies: ManagedPolicy[]) => {
-      if (!active) return;
-      setSnapshotPolicies(policies);
-      setSyncFailed(false);
-      setLoading(false);
-    };
-    const unsubscribe = subscribeRenewalSnapshot((data) =>
-      apply(data.policies),
-    );
-    setLoading(!cached || retry > 0);
-    setSyncFailed(false);
-    loadRenewalSnapshot(retry > 0)
-      .then((data) => apply(data.policies))
-      .catch(() => {
-        if (!active) return;
-        setSyncFailed(true);
-        setLoading(false);
-      });
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [retry]);
 
   useEffect(
     () => () => {
@@ -170,17 +191,6 @@ export default function RenewalReminderPanel({
     [],
   );
 
-  const policies = useMemo(() => {
-    const visible = new Set(contacts.map((contact) => contact.id));
-    const fromSnapshot = (snapshotPolicies || []).filter(
-      (policy) =>
-        visible.has(policy.applicantId || "") ||
-        visible.has(policy.insuredId || ""),
-    );
-    return mergePolicies(fromSnapshot, migrate(contacts));
-  }, [snapshotPolicies, contacts]);
-
-  const items = useMemo(() => reminderItems(policies), [policies]);
   const groups = useMemo(() => {
     const preview = new Set(items.slice(0, PREVIEW_LIMIT));
     return reminderGroups(items, contacts)
@@ -228,6 +238,7 @@ export default function RenewalReminderPanel({
 
   return (
     <section
+      id={id}
       className="followup-panel followup-renewal"
       aria-labelledby={headingId}
       ref={sectionRef}
@@ -392,7 +403,7 @@ export default function RenewalReminderPanel({
       ) : syncFailed ? (
         <div className="followup-renewal-error">
           <p className="followup-empty">续费数据未同步</p>
-          <Button variant="text" onClick={() => setRetry((value) => value + 1)}>
+          <Button variant="text" onClick={retrySync}>
             重试
           </Button>
         </div>

@@ -227,10 +227,22 @@
   }
   .wb-queue-pair{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:var(--work-gap);flex:none}
   @container work (min-width:840px){
-    .followup-workspace .followup-home-content[data-queue=all]{display:flex;align-items:stretch;flex-direction:column}
+    .followup-workspace .followup-home-content[data-queue=all]{
+      /* Both rows resolve this against the very same content box and gutter. */
+      --wb-right-track: max(324px, calc((100% - var(--work-gap)) / 2.72));
+      display:flex;align-items:stretch;flex-direction:column
+    }
     .followup-workspace .followup-home-content[data-queue=all]>.wb-queue-pair{
-      display:grid;grid-template-columns:minmax(0,1.72fr) minmax(324px,1fr);
-      align-content:start;align-items:start;grid-auto-rows:max-content}
+      display:grid;grid-template-columns:minmax(0,1fr) var(--wb-right-track);
+      align-content:start;align-items:start;grid-auto-rows:max-content
+    }
+    .followup-workspace .followup-home-content[data-queue=all]>.followup-lead-columns{
+      grid-template-columns:repeat(2,minmax(0,1fr)) var(--wb-right-track);
+      align-items:start
+    }
+    .followup-workspace .followup-home-content[data-queue=all]>:is(.wb-queue-pair,.followup-lead-columns)>.followup-panel{
+      margin:0;min-width:0;align-self:start
+    }
     .followup-workspace .wb-queue-pair>.followup-renewal{position:sticky;top:0;z-index:1}
     .followup-workspace .wb-queue-pair .queue-jump{display:none}
   }
@@ -253,6 +265,9 @@
     .followup-workspace .followup-stat small{font-size:12px}
     .followup-workspace .followup-stat strong{font-size:16px}
     .followup-workspace .followup-lead-columns{grid-template-columns:1fr}
+  }
+  @container work (max-width:839px){
+    .followup-workspace .followup-home-content[data-queue=all]>.followup-lead-columns{grid-template-columns:minmax(0,1fr)}
   }
   @media(max-width:767px){
     .followup-workspace .wb-toolbar .followup-tabs{align-items:center}

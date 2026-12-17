@@ -9,11 +9,12 @@ import { loadStandaloneTasks, mutateStandaloneTasks, type StandaloneTaskMutation
 import "../v32-tasks.css";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Bell,
   CalendarDays,
   Check,
   ChevronDown,
   ChevronRight,
-  Clock, CalendarCheck2, CalendarClock, MessagesSquare, Phone, FileText, ArrowUpRight, RefreshCw,
+  Clock, CalendarClock, MessagesSquare, Phone, FileText, ArrowUpRight, RefreshCw,
   ListTodo,
   Mic,
   Menu,
@@ -53,7 +54,7 @@ import {
   type BundleSave,
 } from "./FollowupDialogs";
 import ExpandableText from "./ExpandableText";
-import RenewalReminderPanel from "./RenewalReminderPanel";
+import RenewalReminderPanel, { useWorkbenchRenewals } from "./RenewalReminderPanel";
 import {WorkbenchAvatar} from "./WorkbenchAvatar";
 import FollowupCustomerPanel, {
   FollowupTaskDate,
@@ -162,9 +163,9 @@ export default function FollowupWorkspace({
       a.task.date.localeCompare(b.task.date) || a.task.id.localeCompare(b.task.id));
   const undated = queue.filter(({ task }) => !isChatDate(task.date));
   const leads = leadGroups(contacts, rules, today),
-    overdue = dated.filter(({task}) => task.date < today),
-    todayTasks = dated.filter(({task}) => task.date === today);
-  const visibleDated = filter === "overdue" ? overdue : filter === "today" ? todayTasks : dated;
+    overdue = dated.filter(({task}) => task.date < today);
+  const visibleDated = filter === "overdue" ? overdue : dated;
+  const renewals = useWorkbenchRenewals(contacts, today);
   useEffect(() => {
     let live = true;
     setStandaloneReady(false);
@@ -482,17 +483,30 @@ export default function FollowupWorkspace({
   );
   const queueStart = useRef<HTMLElement>(null);
   const reminders = useRef<HTMLElement>(null);
-  const jumpTo = (section: HTMLElement | null) => {
+  const jumpTo = (section: HTMLElement | null, anchor = section) => {
     if (!section) return;
     section.focus({ preventScroll: true });
     // Move only the workspace scrollport; document-level scrollIntoView can
     // pull fixed phone headers and bottom navigation out of the viewport.
     const viewport = section.closest<HTMLElement>(".followup-home-content");
-    if (viewport) viewport.scrollTo({
-      top: viewport.scrollTop + section.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 12,
+    if (viewport && anchor) viewport.scrollTo({
+      top: viewport.scrollTop + anchor.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 12,
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
   };
+  const revealRenewal = useRef(false);
+  const jumpToRenewal = () => {
+    const panel = reminders.current, queue = queueStart.current;
+    if (!panel || !queue) return;
+    const sticky = panel.getBoundingClientRect().left > queue.getBoundingClientRect().left + 1;
+    jumpTo(panel, sticky ? queue : panel);
+  };
+  React.useLayoutEffect(() => {
+    if (filter === "all" && !boardOpen && revealRenewal.current) {
+      revealRenewal.current = false;
+      jumpToRenewal();
+    }
+  }, [filter, boardOpen]);
   const countCards = [
     {
       key: "overdue",
@@ -502,11 +516,11 @@ export default function FollowupWorkspace({
       Icon: Clock,
     },
     {
-      key: "today",
-      count: todayTasks.length,
-      unit: "项",
-      label: "今日待办",
-      Icon: CalendarCheck2,
+      key: "renewals",
+      count: renewals.items.length || (!(renewals.loading || renewals.syncFailed) ? 0 : "—"),
+      unit: "份",
+      label: "续期提醒",
+      Icon: Bell,
     },
     {
       key: "follow",
@@ -623,15 +637,21 @@ export default function FollowupWorkspace({
                 key={key}
                 variant="plain"
                 className="followup-stat"
-                aria-pressed={filter === key}
-                onClick={() => setFilter(filter === key ? "all" : key)}
+                aria-pressed={key === "renewals" ? undefined : filter === key}
+                aria-controls={key === "renewals" && filter === "all" ? tabId + "-renewals" : undefined}
+                onClick={() => {
+                  if (key !== "renewals") { setFilter(filter === key ? "all" : key); return; }
+                  if (filter === "all") { jumpToRenewal(); return; }
+                  revealRenewal.current = true;
+                  setFilter("all");
+                }}
               >
                 <div>
                   <strong>
                     {count}
                   </strong>
                   <span className="sr-only">{unit}</span>
-                  <Icon size={18} />
+                  <Icon size={18} aria-hidden />
                 </div>
                 <small>{label}</small>
               </Button>
@@ -645,7 +665,7 @@ export default function FollowupWorkspace({
               </Button>
             </div>
           )}
-          {["all", "today", "overdue"].includes(filter) && (
+          {["all", "overdue"].includes(filter) && (
             <div className="wb-queue-pair">
             <section className="followup-panel followup-now" aria-label="最近要做的事情" ref={queueStart} tabIndex={-1}>
               <div className="followup-module-heading wb-task-heading">
@@ -657,7 +677,7 @@ export default function FollowupWorkspace({
                       onClick={() => setCreateTask(true)}>
                       <Plus size={15} aria-hidden />新建待办
                     </Button>
-                    <Button variant="plain" className="queue-jump" onClick={() => jumpTo(reminders.current)}>
+                    <Button variant="plain" className="queue-jump" onClick={jumpToRenewal}>
                       续费提醒 <ChevronDown size={16} />
                     </Button>
                   </>
@@ -672,7 +692,7 @@ export default function FollowupWorkspace({
                   <h4 id={tabId + "-dated"}>待办</h4><span className="wb-count">{visibleDated.length}</span>
                 </div>
                 {visibleDated.map(taskRow)}
-                {!visibleDated.length && <p className="followup-empty wb-task-empty">{filter === "today" ? "今天没有待办" : filter === "overdue" ? "没有逾期待办" : "暂无有日期的待办"}</p>}
+                {!visibleDated.length && <p className="followup-empty wb-task-empty">{filter === "overdue" ? "没有逾期待办" : "暂无有日期的待办"}</p>}
               </section>
               {filter === "all" && <section className="wb-task-group" aria-labelledby={tabId + "-undated"}>
                 <div className="wb-task-group-heading">
@@ -687,6 +707,8 @@ export default function FollowupWorkspace({
             </section>
           {filter === "all" && (
             <RenewalReminderPanel
+              id={tabId + "-renewals"}
+              renewals={renewals}
               sectionRef={reminders}
               onOpenRenewals={onOpenRenewals}
               onBackToTasks={() => jumpTo(queueStart.current)}
