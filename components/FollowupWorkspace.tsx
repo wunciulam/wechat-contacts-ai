@@ -1,3 +1,4 @@
+import BuddyEmptyState from "./BuddyEmptyState";
 import { resolveSpaceId } from "../services/appSpace";
 import {notify} from '../services/notifications';
 import FollowupTaskDelete,{type DeleteTask} from './FollowupTaskDelete';
@@ -731,46 +732,51 @@ export default function FollowupWorkspace({
           {["all", "follow", "reactivate"].includes(filter) && (
             <div className="followup-lead-columns">
               {(filter === "all" || filter === "follow") && (
-                <section className={`followup-panel ${!leads.follow.length && filter === "all" ? "followup-panel-empty-mobile" : ""}`}>
+                <section className="followup-panel wb-lead-panel" data-lead="follow">
                   <div className="followup-module-heading">
                     <Sparkles size={16} />
                     <h3>值得跟进</h3>
                     <span className="wb-count">{leads.follow.length}<small className="sr-only"> 人</small></span>
                   </div>
-                  <div className="followup-lead-list">
+                  <div className="followup-lead-list" tabIndex={leads.follow.length ? 0 : undefined}>
                     {leads.follow.map((c) => leadCard(c, "follow"))}
                     {!leads.follow.length && (
-                      <p className="followup-empty">暂无有依据的跟进线索</p>
+                      <BuddyEmptyState scene="follow" title="暂无跟进线索"
+                        description={`满 ${rules.unanswered} 天未见后续 · 到约定日`}
+                        details={`有沟通依据、还没安排对应待办的线索会出现在这里。客户提问满 ${rules.unanswered} 天未见后续，或已到约定日期时提醒。`} />
                     )}
                   </div>
                 </section>
               )}
               {(filter === "all" || filter === "reactivate") && (
-                <section className={`followup-panel ${!leads.activate.length && filter === "all" ? "followup-panel-empty-mobile" : ""}`}>
+                <section className="followup-panel wb-lead-panel" data-lead="activate">
                   <div className="followup-module-heading">
                     <RefreshCw size={16} />
                     <h3>可以激活</h3>
                     <span className="wb-count">{leads.activate.length}<small className="sr-only"> 人</small></span>
                   </div>
-                  <div className="followup-lead-list">
+                  <div className="followup-lead-list" tabIndex={leads.activate.length ? 0 : undefined}>
                     {leads.activate.map((c) => leadCard(c, "reactivate"))}
                     {!leads.activate.length && (
-                      <p className="followup-empty">暂无符合条件的激活线索</p>
+                      <BuddyEmptyState scene="activate" title="暂无激活线索" description="有重新沟通意向"
+                        details="有原记录可核对的激活意向或回访约定，且还没安排对应待办时，会在这里提醒。" />
                     )}
                   </div>
                 </section>
               )}
               {filter === "all" && (
-                <section className={`followup-panel ${!leads.check.length && filter === "all" ? "followup-panel-empty-mobile" : ""}`}>
+                <section className="followup-panel wb-lead-panel" data-lead="check">
                   <div className="followup-module-heading">
                     <UserRoundSearch size={16} />
                     <h3>长期未联系，待检查</h3>
                     <span className="wb-count">{leads.check.length}<small className="sr-only"> 人</small></span>
                   </div>
-                  <div className="followup-lead-list">
+                  <div className="followup-lead-list" tabIndex={leads.check.length ? 0 : undefined}>
                     {leads.check.map((c) => leadCard(c, "check"))}
                     {!leads.check.length && (
-                      <p className="followup-empty">暂无待检查客户</p>
+                      <BuddyEmptyState scene="check" title="暂无待检查客户"
+                        description={`一般 ${rules.following} 天 · 暂缓 ${rules.paused} 天`}
+                        details={`距上次有效沟通满 ${rules.following} 天可提醒检查；处于暂缓阶段的客户按 ${rules.paused} 天计算。`} />
                     )}
                   </div>
                 </section>

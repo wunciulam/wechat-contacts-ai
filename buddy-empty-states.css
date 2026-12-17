@@ -1,0 +1,51 @@
+/* An empty state and its real list use the same frame. Illustrations are decorative. */
+@layer components {
+  .buddy-empty-state {
+    box-sizing:border-box; min-width:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:8px; padding:16px; text-align:center;
+  }
+  .buddy-empty-art { display:block; flex:none; width:94px; height:auto; max-width:100%; }
+  .buddy-empty-copy { display:grid; gap:5px; min-width:0; max-width:34ch; }
+  .buddy-empty-title { margin:0; color:#242830; font-size:14px; line-height:21px; font-weight:550; }
+  .buddy-empty-description {
+    margin:0; color:#606b7a; font-size:12px; line-height:19px;
+    overflow-wrap:anywhere; text-wrap:pretty;
+  }
+  .followup-workspace .followup-lead-columns>.wb-lead-panel { --wb-lead-viewport:208px; }
+  .followup-workspace .followup-lead-columns>.wb-lead-panel>.followup-lead-list {
+    flex:none; block-size:var(--wb-lead-viewport); min-block-size:var(--wb-lead-viewport);
+    max-block-size:var(--wb-lead-viewport); overflow-y:auto; scrollbar-width:thin;
+  }
+  .followup-lead-list>.buddy-empty-state { min-block-size:100%; padding:12px 16px; }
+  .followup-lead-list>.buddy-empty-state .buddy-empty-copy { max-width:22em; }
+  .followup-workspace .followup-lead-action .wb-lead-schedule { flex:none; margin-inline-start:auto; }
+  .workspace-dialog.wb-add-import { max-width:min(900px, calc(100vw - 32px))!important; }
+  .workspace-dialog.wb-add-import > div:first-child { block-size:min(560px,90dvh); max-block-size:90dvh; }
+  .wb-add-import .wb-import-nav { flex-shrink:0; }
+  .wb-add-import [data-import-mode=capture] > fieldset {
+    min-block-size:100%; display:flex; flex-direction:column; justify-content:center; gap:12px;
+  }
+  .wb-add-import .wb-capture-step { display:block; justify-items:normal; }
+  .wb-add-import .wb-capture-step .buddy-empty-state {
+    inline-size:min(100%,440px); margin-inline:auto; gap:12px; padding:32px 16px 24px;
+  }
+  .wb-add-import .wb-capture-step .buddy-empty-art { width:120px; }
+  .wb-add-import .wb-capture-step .buddy-empty-copy { max-width:23em; gap:4px; }
+  .wb-add-import .wb-capture-step .buddy-empty-title {
+    color:var(--work-ink,#242830); font-size:17px; line-height:24px; font-weight:600;
+  }
+  .wb-add-import .wb-capture-step .buddy-empty-description { font-size:13px; line-height:22px; }
+  .wb-add-import .wb-capture-step .btn { margin-block-start:4px; }
+  .wb-policy-dialog .wb-import-history {
+    block-size:min(224px,52dvh); overflow-y:auto; scrollbar-width:thin;
+  }
+  .wb-import-history>.buddy-empty-state { min-block-size:100%; }
+  @media (max-width:767px) {
+    .followup-workspace .followup-lead-columns>.wb-lead-panel { --wb-lead-viewport:212px; }
+    .workspace-dialog.wb-add-import { max-width:none!important; }
+    .workspace-dialog.wb-add-import > div:first-child { block-size:100dvh; max-block-size:100dvh; }
+    .wb-add-import .wb-capture-step .buddy-empty-art { width:110px; }
+    .wb-add-import .wb-capture-step .buddy-empty-state { gap:12px; }
+  }
+}

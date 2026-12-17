@@ -1,3 +1,4 @@
+import BuddyEmptyState from "./BuddyEmptyState";
 import {notify} from '../services/notifications';
 import { WorkbenchAvatar } from './WorkbenchAvatar';
 import TokenInput from './ui/TokenInput';
@@ -802,10 +803,10 @@ const ImportModal: React.FC<ImportModalProps> = ({
   return (
     <Shell
       title={initialData ? "编辑联系人资料" : "添加 / 导入"}
-      size={!initialData && (activeTab === "policies" || activeTab === "fwd") ? "import" : "contact"}
+      size="contact"
       onClose={requestClose}
       closeDisabled={profileBusy || historyBusy}
-      className="wb-contact-editor"
+      className={`wb-contact-editor ${!initialData ? "wb-add-import" : ""}`}
       bodyClassName="min-h-0 flex flex-1 flex-col overflow-hidden p-0"
     >
       {!initialData && (
@@ -835,6 +836,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
       )}
       <div
         data-contact-scroll
+        data-import-mode={!initialData && activeTab !== "manual" ? "capture" : undefined}
         className={
           embedded
             ? "min-h-0"
@@ -851,22 +853,22 @@ const ImportModal: React.FC<ImportModalProps> = ({
 
           {activeTab === "policies" && onMingyaImport && (
             <section className="wb-capture-step">
-              <p>登录明亚并进入保单页，助手会读取当前账号的保单。采集完成后，回到保宝预览。</p>
-              <Button
-                type="button"
-                className=""
-                onClick={onMingyaImport}
-                variant="primary"
-              >
-                <Shield size={16} />
-                打开明亚并采集
-              </Button>
+              <BuddyEmptyState scene="mingya" title="明亚保单" description="登录后采集"
+                details="登录明亚并进入保单页，助手会读取当前账号的保单。完成后回到保宝预览。">
+                <Button type="button" onClick={onMingyaImport} variant="primary">
+                  <Shield size={16} aria-hidden />打开明亚并采集
+                </Button>
+              </BuddyEmptyState>
             </section>
           )}
           {activeTab === "fwd" && onFwdImport && (
             <section className="wb-capture-step">
-              <p>登录 FWD 并进入正式保单查询页，助手会读取当前账号的投保人保单。采集完成后，回到保宝预览。</p>
-              <Button type="button" className="" onClick={onFwdImport} variant="primary"><Upload size={16} />打开 FWD 并采集</Button>
+              <BuddyEmptyState scene="fwd" title="富卫保单" description="登录后采集"
+                details="登录 FWD 并进入正式保单查询页，助手会读取当前账号的投保人保单。完成后回到保宝预览。">
+                <Button type="button" onClick={onFwdImport} variant="primary">
+                  <Upload size={16} aria-hidden />打开 FWD 并采集
+                </Button>
+              </BuddyEmptyState>
             </section>
           )}
           {activeTab === "manual" && (

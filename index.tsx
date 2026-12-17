@@ -4,6 +4,7 @@ import './index.css';
 import './v27-workbench.css';
 import './v27-detail.css';
 import './v27-board.css';
+import './buddy-empty-states.css';
 import './v28-shell.css';
 import './v28-accounts.css';
 import App from './App';

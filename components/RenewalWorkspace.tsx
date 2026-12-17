@@ -1,3 +1,4 @@
+import BuddyEmptyState from "./BuddyEmptyState";
 import Button from "./ui/Button";
 import Input from "./ui/Input";
 import Select from "./ui/Select";
@@ -714,6 +715,7 @@ export default function RenewalWorkspace({
           }
           compact={
             modal === "settings" ||
+            modal === "history" ||
             modal.startsWith("paid:") ||
             modal === "renewed"
           }
@@ -748,8 +750,9 @@ export default function RenewalWorkspace({
             </p>
           )}
           {modal === "history" && (
-            <div className="wb-renewal-records">
-              {!data.imports.length && <p className="wb-renewal-empty">暂无导入记录</p>}
+            <div className="wb-renewal-records wb-import-history" tabIndex={data.imports.length ? 0 : undefined}>
+              {!data.imports.length && <BuddyEmptyState scene="history" title="暂无导入记录"
+                description="导入后可查" />}
               {data.imports.map((entry, i) => (
                 <div key={i} className="wb-renewal-history">
                   <p>{new Date(entry.at).toLocaleString()} · {entry.count} 条原始记录</p>
