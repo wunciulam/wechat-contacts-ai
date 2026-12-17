@@ -158,7 +158,7 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("full mobile preview data", "mock-data-preview.js");
   await run("fixture reset", "setup.js");
-  await run("mobile future section visibility and type hierarchy", "followup-future-mobile.js");
+  await run("mobile task-group visibility and type hierarchy", "followup-future-mobile.js");
   await run("fixture reset", "setup.js");
   await run("workbench renewal reminders and copy", "renewal-reminders.js");
   await run("fixture reset", "setup.js");
@@ -220,6 +220,8 @@ function command(args) {
   await run("inline contact creation across person pickers", "people-create.js");
   await run("fixture reset", "setup.js");
   await run("multiple custom tasks on one lead", "lead-tasks.js");
+  await run("fixture reset", "setup.js");
+  await run("standalone to-dos and optional follow-up", "workbench-tasks-v32.js");
   await run("fixture reset", "setup.js");
   await run("retired status remains discoverable without a separate filter", "followup-status-v31.js");
   await run("fixture reset", "setup.js");

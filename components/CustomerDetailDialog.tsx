@@ -3,6 +3,7 @@ import {applyProfileDraft} from '../services/customerProfileMutation';
 import React, { useEffect, useRef, useState } from "react";
 import type { Category, Contact, ProgressRecord } from "../types";
 import FollowupCustomerPanel from "./FollowupCustomerPanel";
+import FollowupTaskCompletion, { completeCustomerTask } from "./FollowupTaskCompletion";
 import {
   FollowupResultDialog,
   FollowupScheduleDialog,
@@ -13,8 +14,7 @@ import { revision, tasks } from "../services/followupDomain";
 import { categoryIds } from "../services/contactIdentity";
 import ImportModal from "./ImportModal";
 import Select from "./ui/Select";
-import FollowupRecordDialog,{type MutateHistory} from "./FollowupRecordDialog";
-import Button from "./ui/Button";
+import FollowupRecordDialog from "./FollowupRecordDialog";
 export type CustomerTab = "followup" | "profile" | "policies";
 export type CustomerRequest = {
   id: string;
@@ -37,7 +37,7 @@ export default function CustomerDetailDialog({
   renderPolicies,
   onMutateHistory,
 }: {
-  onMutateHistory:MutateHistory;
+  onMutateHistory: (kind: "edit" | "delete", record: ProgressRecord, expected: ProgressRecord) => Promise<Contact>;
   key?: string;
   contact: Contact;
   initialTab: CustomerTab;
@@ -61,10 +61,9 @@ export default function CustomerDetailDialog({
       text: string;
       source?: string;
     } | null>(null),
-    [notice, setNoticeState] = useState(""),
-    [undoId, setUndoId] = useState<string | null>(null);
-  const [noticeVersion,bumpNotice]=useState(0);
-  const setNotice=(text:string)=>{setNoticeState(text);if(text)bumpNotice(v=>v+1);};
+    [completingId, setCompletingId] = useState<string>(),
+    [completion, setCompletion] = useState<{ task: ProgressRecord; recorded: boolean } | null>(null),
+    [completionError, setCompletionError] = useState("");
   const [profileSnapshot, setProfileSnapshot] = useState(contact),
     [profileVersion, setProfileVersion] = useState(0),
     [profileNotice,setProfileNotice]=useState(""),
@@ -77,6 +76,7 @@ export default function CustomerDetailDialog({
   }, []);
   const guard = async () =>
     !statusBusy &&
+    !completing.current &&
     (tab !== "profile" ||
       !canLeaveProfile.current ||
       await canLeaveProfile.current());
@@ -110,45 +110,24 @@ export default function CustomerDetailDialog({
   }
   const live = useRef(contact),
     analysisRunning = useRef(false),
-    undoRunning = useRef(false);
+    completing = useRef(false);
   live.current = contact;
-  const [undoBusy, setUndoBusy] = useState(false),
-    [undoError, setUndoError] = useState("");
-  useEffect(() => {
-    if (!notice || undoBusy || undoError) return;
-    const timer = setTimeout(() => {
-      setNotice("");
-      setUndoId(null);
-    }, 12000);
-    return () => clearTimeout(timer);
-  }, [notice, undoBusy, undoError]);
-  async function undo() {
-    if (undoRunning.current || !undoId) return;
-    const task = live.current.progressHistory?.find((r) => r.id === undoId);
-    if (!task) return;
-    undoRunning.current = true;
-    setUndoBusy(true);
-    setUndoError("");
+  async function complete(task: ProgressRecord) {
+    if (completing.current) return;
+    completing.current = true;
+    setCompletingId(task.id);
+    setCompletionError("");
     try {
-      await onSave(contact.id, {
-        writes: [
-          {
-            record: { ...task, completed: false, completedAt: undefined },
-            expected: task,
-          },
-        ],
-      });
-      setNotice("");
-      setUndoId(null);
+      const saved = await completeCustomerTask(onSave, contact.id, task);
+      if (!saved) throw Error("未收到完成确认，请刷新核对。");
+      setCompletion({ task: saved, recorded: false });
     } catch (e) {
-      setUndoError(e instanceof Error ? e.message : "撤销失败，请重试。");throw e;
+      setCompletionError(e instanceof Error ? e.message : "待办未完成，请重试。");
     } finally {
-      undoRunning.current = false;
-      setUndoBusy(false);
+      completing.current = false;
+      setCompletingId(undefined);
     }
   }
-  const undoRef=useRef(undo);undoRef.current=undo;
-  useEffect(()=>{if(notice)notify(notice,{id:"customer-result",action:undoId?{label:"撤销完成",run:()=>undoRef.current()}:undefined});},[notice,undoId,noticeVersion]);
   async function analyze() {
     if (analysisRunning.current) return;
     analysisRunning.current = true;
@@ -218,13 +197,26 @@ export default function CustomerDetailDialog({
         onHistoryEdit={record=>setHistoryAction({record,mode:"edit"})}
         onHistoryDelete={record=>setHistoryAction({record,mode:"delete"})}
         onWrite={() => setResult({})}
-        onResult={(task) => setResult({ task })}
+        onComplete={complete}
+        completingId={completingId}
+        completion={<>
+          {completionError && <p className="text-sm text-danger-600" role="alert">{completionError}</p>}
+          {completion && <div key={completion.task.id}><FollowupTaskCompletion
+            task={completion.task}
+            onRecord={completion.recorded ? undefined : () => setResult({ task: completion.task })}
+            onUndo={async () => {
+              const task = completion.task;
+              await onSave(contact.id, { writes: [{ record: { ...task, completed: false, completedAt: undefined }, expected: task }] });
+            }}
+            onDismiss={() => setCompletion(null)}
+          /></div>}
+        </>}
         onSchedule={arranged}
         onAnalyze={analyze}
         onSave={onSave}
         analyzing={analyzing}
         evidenceRecordId={evidenceId}
-        closeDisabled={statusBusy}
+        closeDisabled={statusBusy || Boolean(completingId)}
         onOpenAiSettings={onOpenAiSettings}
         followupStatusControl={
           <div className="customer-followup-status" data-active={contact.followUpStatus === "following"}>
@@ -245,17 +237,17 @@ export default function CustomerDetailDialog({
           </div>
         }
       />
-      {historyAction&&<FollowupRecordDialog record={historyAction.record} mode={historyAction.mode} onMutate={onMutateHistory} onClose={()=>setHistoryAction(null)} onSaved={()=>{setNotice(historyAction.mode==="delete"?"记录已删除":"记录已更新");setUndoId(null);setHistoryAction(null);}}/>}
+      {historyAction&&<FollowupRecordDialog record={historyAction.record} mode={historyAction.mode} onMutate={onMutateHistory} onClose={()=>setHistoryAction(null)} onSaved={()=>{notify(historyAction.mode==="delete"?"记录已删除":"记录已更新",{id:"customer-result"});setHistoryAction(null);}}/>}
       {result && (
         <FollowupResultDialog
           contact={contact}
           task={result.task}
           onSave={onSave}
           onClose={() => setResult(null)}
-          onSaved={(_c, id) => {
+          onSaved={() => {
+            if (result.task) setCompletion(current => current?.task.id === result.task?.id ? { ...current, recorded: true } : current);
             setResult(null);
-            setNotice(id ? "结果已保存，待办已完成" : "结果已保存");
-            setUndoId(id || null);
+            notify("跟进已记录", {id:"customer-result"});
           }}
         />
       )}

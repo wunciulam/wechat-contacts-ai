@@ -22,7 +22,7 @@ export default function FollowupRecordDialog({
 }: {
   record: ProgressRecord;
   mode: "edit" | "delete";
-  onMutate: MutateHistory;
+  onMutate: (...args: Parameters<MutateHistory>) => Promise<unknown>;
   onClose: () => void;
   onSaved: () => void;
 }) {

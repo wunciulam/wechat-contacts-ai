@@ -118,7 +118,9 @@ export default function FollowupCustomerPanel({
   onImport,
   onImportAudio,
   onWrite,
-  onResult,
+  onComplete,
+  completingId,
+  completion,
   onSchedule,
   onAnalyze,
   onSave,
@@ -147,7 +149,9 @@ export default function FollowupCustomerPanel({
   onImport: () => void;
   onImportAudio?: () => void;
   onWrite: () => void;
-  onResult: (task: ProgressRecord) => void;
+  onComplete: (task: ProgressRecord) => void;
+  completingId?: string;
+  completion?: React.ReactNode;
   onSchedule: (text: string, source?: string) => void;
   onAnalyze: () => Promise<void>;
   onSave: BundleSave;
@@ -558,6 +562,7 @@ export default function FollowupCustomerPanel({
                       <Plus size={14} />自定义待办
                     </Button>
                   </div>
+                  {completion}
                   {pending.map((task) => (
                     <div
                       id={"pending-" + task.id}
@@ -568,7 +573,8 @@ export default function FollowupCustomerPanel({
                         <input
                           type="checkbox"
                           checked={false}
-                          onChange={() => onResult(task)}
+                          disabled={completingId === task.id}
+                          onChange={() => onComplete(task)}
                           aria-label={"完成待办：" + task.content}
                         />
                         <span>{task.content}</span>

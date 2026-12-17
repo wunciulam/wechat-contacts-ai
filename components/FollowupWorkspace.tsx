@@ -3,10 +3,13 @@ import { resolveSpaceId } from "../services/appSpace";
 import {notify} from '../services/notifications';
 import FollowupTaskDelete,{type DeleteTask} from './FollowupTaskDelete';
 import FollowupRecordDialog from "./FollowupRecordDialog";
+import FollowupTaskCompletion, { completeCustomerTask } from "./FollowupTaskCompletion";
+import StandaloneTaskDialog from "./StandaloneTaskDialog";
+import { loadStandaloneTasks, mutateStandaloneTasks, type StandaloneTaskMutation } from "../services/standaloneTasks";
+import "../v32-tasks.css";
 import React, { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
-  CalendarRange,
   Check,
   ChevronDown,
   ChevronRight,
@@ -22,12 +25,12 @@ import {
   Rows3,
   Settings2,
   Sparkles,
+  Trash2,
   UserRoundSearch,
 } from "lucide-react";
 import type { Contact, ProgressRecord, FollowupRules } from "../types";
 import {
   DEFAULT_RULES,
-  taskBuckets,
   leadGroups,
   notes,
   tasks,
@@ -56,6 +59,7 @@ import FollowupCustomerPanel, {
   FollowupTaskDate,
 } from "./FollowupCustomerPanel";
 type TaskEntry = { contactId: string; task: ProgressRecord };
+type QueueTask = { contact?: Contact; task: ProgressRecord };
 const isMobileLayout = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(max-width: 767px)").matches;
@@ -104,7 +108,6 @@ export default function FollowupWorkspace({
   const leadsTab = useRef<HTMLButtonElement>(null);
   const boardTab = useRef<HTMLButtonElement>(null);
   const [filter, setFilter] = useState("all"),
-    [future, setFuture] = useState(isMobileLayout),
     [openNotes, setOpenNotes] = useState<Set<string>>(() => new Set()),
     [rules, setRules] = useState<FollowupRules>(DEFAULT_RULES),
     [showRules, setShowRules] = useState(false);
@@ -123,33 +126,56 @@ export default function FollowupWorkspace({
     [snoozeDate, setSnoozeDate] = useState(() => addDays(chinaDate(), 7)),
     [snoozeBusy, setSnoozeBusy] = useState(false),
     [snoozeError, setSnoozeError] = useState(""),
-    [taskMenu, setTaskMenu] = useState<TaskEntry | null>(null),
+    [taskMenu, setTaskMenu] = useState<QueueTask | null>(null),
     [taskMenuDate, setTaskMenuDate] = useState(""),
     [taskMenuBusy, setTaskMenuBusy] = useState(false),
     [taskMenuError, setTaskMenuError] = useState(""),
-    [taskDelete, setTaskDelete] = useState<TaskEntry | null>(null),
-    [taskEdit, setTaskEdit] = useState<TaskEntry | null>(null);
+    [taskDelete, setTaskDelete] = useState<QueueTask | null>(null),
+    [taskEdit, setTaskEdit] = useState<QueueTask | null>(null);
+  const [standalone, setStandalone] = useState<ProgressRecord[]>([]);
+  const [standaloneReady, setStandaloneReady] = useState(false);
+  const [standaloneError, setStandaloneError] = useState("");
+  const [standaloneReload, setStandaloneReload] = useState(0);
+  const [createTask, setCreateTask] = useState(false);
+  const [completion, setCompletion] = useState<QueueTask | null>(null);
+  const [recordedCompletion, setRecordedCompletion] = useState("");
+  const personalWrite = useRef(false);
+  const [completing, setCompleting] = useState("");
+  const completingRef = useRef(false);
+  const taskKey = ({contact, task}: QueueTask) => (contact ? contact.id : "personal") + ":" + task.id;
   const [analyzing, setAnalyzing] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessageState] = useState(""),
-    [undo, setUndo] = useState<{ contactId: string; taskId: string } | null>(
-      null,
-    ),
     [today, setToday] = useState(chinaDate),
     [lastUpdate, setLastUpdate] = useState("");
   const [messageVersion,bumpMessage]=useState(0);
   const setMessage=(text:string)=>{setMessageState(text);if(text)bumpMessage(v=>v+1);};
   const live = useRef(contacts);
   live.current = contacts;
-  const busyRef = useRef(false),
-    noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const buckets = taskBuckets(contacts, today),
-    leads = leadGroups(contacts, rules, today),
-    overdue = buckets.now.filter((x) => x.task.date < today),
-    todayTasks = buckets.now.filter((x) => x.task.date === today),
-    futureSoon = buckets.future.filter((x) => x.task.date <= addDays(today, 7)),
-    futureLater = buckets.future.filter((x) => x.task.date > addDays(today, 7));
+  const busyRef = useRef(false);
+  const queue: QueueTask[] = [
+    ...contacts.flatMap(contact => tasks(contact).map(task => ({ contact, task }))),
+    ...standalone.filter(task => !task.completed).map(task => ({ task })),
+  ];
+  const dated = queue.filter(({ task }) => isChatDate(task.date)).sort((a, b) =>
+      a.task.date.localeCompare(b.task.date) || a.task.id.localeCompare(b.task.id));
+  const undated = queue.filter(({ task }) => !isChatDate(task.date));
+  const leads = leadGroups(contacts, rules, today),
+    overdue = dated.filter(({task}) => task.date < today),
+    todayTasks = dated.filter(({task}) => task.date === today);
+  const visibleDated = filter === "overdue" ? overdue : filter === "today" ? todayTasks : dated;
+  useEffect(() => {
+    let live = true;
+    setStandaloneReady(false);
+    setStandaloneError("");
+    void loadStandaloneTasks().then(records => {
+      if (live) { setStandalone(records); setStandaloneReady(true); }
+    }).catch(e => {
+      if (live) setStandaloneError(e instanceof Error ? e.message : "自定义待办未读取，请重试。");
+    });
+    return () => { live = false; };
+  }, [standaloneReload]);
   const selected = contacts.find((c) => c.id === customerId),
     newData = contacts.some(
       (c) =>
@@ -158,10 +184,7 @@ export default function FollowupWorkspace({
     );
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 767px)");
-    const handleChange = () => {
-      setPhone(mobile.matches);
-      setFuture(mobile.matches);
-    };
+    const handleChange = () => setPhone(mobile.matches);
     handleChange();
     mobile.addEventListener("change", handleChange);
     return () => mobile.removeEventListener("change", handleChange);
@@ -181,7 +204,6 @@ export default function FollowupWorkspace({
       .catch(() => {});
     return () => {
       clearInterval(timer);
-      if (noticeTimer.current) clearTimeout(noticeTimer.current);
     };
   }, []);
   async function refreshOne(c: Contact, signal?: AbortSignal) {
@@ -286,7 +308,7 @@ export default function FollowupWorkspace({
     setEvidenceId(id);
     setCustomerId(c.id);
   }
-  function scheduleFor(c: Contact, text?: string, source?: string) {
+  function scheduleFor(c: Contact, text?: string, source?: string, title?: string) {
     const action = text ?? c.followupAnalysis?.nextAction ?? "";
     const old = tasks(c).find(t => t.content === action);
     if (old) {
@@ -296,42 +318,65 @@ export default function FollowupWorkspace({
     setSchedule({
       contactId: c.id,
       text: action,
+      title,
       source: source || c.followupAnalysis?.evidence[0]?.recordId || notes(c)[0]?.id,
     });
   }
-  function saved(c: Contact, taskId?: string) {
+  function saved() {
+    if (result && completion) setRecordedCompletion(taskKey(completion));
     setResult(null);
     setManual(null);
-    setMessage(taskId ? "结果已保存，待办已完成" : "结果已保存到跟进历史");
-    setUndo(taskId ? { contactId: c.id, taskId } : null);
-    if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    noticeTimer.current = setTimeout(() => {
-      setMessage("");
-      setUndo(null);
-    }, 12000);
+    setMessage("结果已保存到跟进历史");
   }
-  async function undoTask() {
-    if (!undo) return;
-    const c = live.current.find((c) => c.id === undo.contactId),
-      task = c?.progressHistory?.find((r) => r.id === undo.taskId);
-    if (!c || !task) return;
+  useEffect(() => {
+    if (message) notify(message, { id: "workspace-result" });
+  }, [message, messageVersion]);
+
+  async function mutatePersonal(mutation: StandaloneTaskMutation) {
+    if (personalWrite.current) throw Error("正在保存另一项待办，请稍后重试。");
+    personalWrite.current = true;
     try {
-      await onSave(c.id, {
-        writes: [
-          {
-            record: { ...task, completed: false, completedAt: undefined },
-            expected: task,
-          },
-        ],
-      });
-      setUndo(null);
-      setMessage("已恢复待办，沟通历史保留。");
+      const next = await mutateStandaloneTasks(mutation);
+      setStandalone(next);
+      return next;
+    } finally { personalWrite.current = false; }
+  }
+  async function changeTask(entry: QueueTask, record: ProgressRecord) {
+    if (entry.contact) {
+      return (await onSave(entry.contact.id, { writes: [{ record, expected: entry.task }] }))
+        .progressHistory?.find(task => task.id === record.id);
+    }
+    const next = await mutatePersonal({ kind: "write", record, expected: entry.task });
+    return next.find(task => task.id === record.id);
+  }
+  async function completeTask(entry: QueueTask) {
+    if (completingRef.current) return;
+    completingRef.current = true;
+    setCompleting(taskKey(entry));
+    try {
+      const done = entry.contact
+        ? await completeCustomerTask(onSave, entry.contact.id, entry.task)
+        : await changeTask(entry, { ...entry.task, completed: true, completedAt: new Date().toISOString() });
+      if (!done?.completed) throw Error("未收到待办完成确认，请刷新核对。");
+      setRecordedCompletion("");
+      setCompletion({ ...entry, task: done });
     } catch (e) {
-      throw e;
+      notify(e instanceof Error ? e.message : "待办未完成，请重试。", { tone: "error" });
+    } finally {
+      completingRef.current = false;
+      setCompleting("");
     }
   }
-  const undoRef=useRef(undoTask);undoRef.current=undoTask;
-  useEffect(()=>{if(message)notify(message,{id:"workspace-result",action:undo?{label:"撤销完成",run:()=>undoRef.current()}:undefined});},[message,undo,messageVersion]);
+  async function deleteTask(entry: QueueTask) {
+    if (entry.contact) return onDeleteTask(entry.contact.id, entry.task);
+    await mutatePersonal({ kind: "delete", expected: entry.task });
+  }
+  const completionNotice = completion && <FollowupTaskCompletion key={taskKey(completion)}
+    task={completion.task}
+    onRecord={completion.contact && recordedCompletion !== taskKey(completion) ? () => setResult({ contactId: completion.contact!.id, task: completion.task }) : undefined}
+    onUndo={async () => {
+      await changeTask(completion, { ...completion.task, completed: false, completedAt: undefined });
+    }} onDismiss={() => setCompletion(null)} />;
   async function saveTaskMenuDate() {
     if (
       !taskMenu ||
@@ -343,14 +388,7 @@ export default function FollowupWorkspace({
     setTaskMenuBusy(true);
     setTaskMenuError("");
     try {
-      await onSave(taskMenu.contact.id, {
-        writes: [
-          {
-            record: { ...taskMenu.task, date: taskMenuDate },
-            expected: taskMenu.task,
-          },
-        ],
-      });
+      await changeTask(taskMenu, { ...taskMenu.task, date: taskMenuDate });
       setTaskMenu(null);
       setMessage("待办日期已更新");
     } catch (e) {
@@ -361,38 +399,31 @@ export default function FollowupWorkspace({
       setTaskMenuBusy(false);
     }
   }
-  const taskRow = ({
-    contact,
-    task,
-  }: {
-    contact: Contact;
-    task: ProgressRecord;
-  }) => {
-    const note = notes(contact)[0];
-    const id = contact.id + ":" + task.id;
+  const taskRow = (entry: QueueTask) => {
+    const { contact, task } = entry;
+    const note = contact ? notes(contact)[0] : undefined;
+    const id = taskKey(entry);
     const show = openNotes.has(id);
     const Channel = note?.channel === "phone" ? Phone : note?.channel === "wechat" ? MessagesSquare
       : note?.channel === "meeting" ? CalendarDays : FileText;
     return (
-    <div key={id} className="followup-task-row">
+    <div key={id} className="followup-task-row" data-personal={!contact}>
       <label className="followup-task-check">
-        <input
-          type="checkbox"
-          checked={false}
+        <input type="checkbox" checked={false}
           aria-label={"完成待办：" + task.content}
-          onChange={() => setResult({ contactId: contact.id, task })}
-        />
+          disabled={completing === id} onChange={() => void completeTask(entry)} />
       </label>
-      <Button
-        variant="plain"
-        className="followup-task-customer"
-        onClick={() => open(contact)}
-      >
-        <WorkbenchAvatar name={contact.remarkName || contact.nickname || "?"} />
-        <strong>{contact.remarkName || contact.nickname}</strong>
-      </Button>
+      {contact ? (
+        <Button variant="plain" className="followup-task-customer" onClick={() => open(contact)}>
+          <WorkbenchAvatar name={contact.remarkName || contact.nickname || "?"} />
+          <strong>{contact.remarkName || contact.nickname}</strong>
+        </Button>
+      ) : <div className="followup-task-customer wb-task-personal">
+        <span className="wb-task-personal-icon"><ListTodo size={14} aria-hidden /></span>
+        <span>个人事项</span>
+      </div>}
       <div className="followup-task-copy">
-        <Button variant="plain" className="wb-channel" title={show ? "收起沟通记录" : "看最近一次沟通"}
+        {contact && <Button variant="plain" className="wb-channel" title={show ? "收起沟通记录" : "看最近一次沟通"}
           aria-label={(show ? "收起沟通记录：" : "查看最近沟通：") + task.content}
           aria-expanded={show} onClick={() => setOpenNotes(before => {
             const next = new Set(before);
@@ -400,47 +431,29 @@ export default function FollowupWorkspace({
             return next;
           })}>
           <Channel size={14} aria-hidden="true" />
-        </Button>
-        <ExpandableText
-          text={task.content}
-          lines={2}
-          className="followup-task-title"
-        />
-        {(phone || show) && <div className="wb-task-note">
+        </Button>}
+        <ExpandableText text={task.content} lines={2} className="followup-task-title" />
+        {contact && (phone || show) && <div className="wb-task-note">
           <ExpandableText text={note?.content || "尚无沟通记录"} lines={2} />
         </div>}
       </div>
-      <time className="followup-task-mobile-date" dateTime={task.date}>
-        {task.date || "待安排日期"}
-      </time>
-      <div className="followup-task-actions"><FollowupTaskDate
-        task={task}
-        onDate={(date) =>
-          onSave(contact.id, {
-            writes: [{ record: { ...task, date }, expected: task }],
-          }).then(() => {})
-        }
-      /><IconButton
-        className="followup-task-edit"
-        aria-label={`编辑待办：${task.content}`}
-        title="编辑待办"
-        onClick={() => setTaskEdit({ contact, task })}
-      >
-        <Pencil size={18} />
-      </IconButton><FollowupTaskDelete contactId={contact.id} task={task} onDelete={onDeleteTask}/></div>
-      <IconButton
-        className="followup-task-more"
-        aria-label={`${task.content}的更多操作`}
-        onClick={() => {
-          setTaskMenu({ contact, task });
-          setTaskMenuDate(task.date);
-          setTaskMenuError("");
-        }}
-      >
-        <MoreHorizontal size={20} />
-      </IconButton>
+      {isChatDate(task.date) ? <time className="followup-task-mobile-date" dateTime={task.date}>{task.date}</time>
+        : <span className="followup-task-mobile-date">未设日期</span>}
+      <div className="followup-task-actions">
+        <FollowupTaskDate task={task} onDate={date => changeTask(entry, { ...task, date }).then(() => {})} />
+        <IconButton className="followup-task-edit" aria-label={`编辑待办：${task.content}`} title="编辑待办"
+          onClick={() => setTaskEdit(entry)}><Pencil size={18} /></IconButton>
+        {contact ? <FollowupTaskDelete contactId={contact.id} task={task} onDelete={onDeleteTask} />
+          : <IconButton className="followup-task-delete" aria-label={`删除待办：${task.content}`} title="删除待办"
+            onClick={() => setTaskDelete(entry)}><Trash2 size={18} /></IconButton>}
+      </div>
+      <IconButton className="followup-task-more" aria-label={`${task.content}的更多操作`} onClick={() => {
+        setTaskMenu(entry);
+        setTaskMenuDate(task.date);
+        setTaskMenuError("");
+      }}><MoreHorizontal size={20} /></IconButton>
     </div>
-  );
+    );
   };
   const leadCard = (c: Contact, type: "follow" | "reactivate" | "check") => (
     <article key={c.id} className="followup-lead">
@@ -461,13 +474,9 @@ export default function FollowupWorkspace({
         text={type === "check" ? (lastEffective(c, today) ? "上次联系 " + lastEffective(c, today) : "待核对联系约定")
           : c.followupAnalysis?.nextAction || "待确认下一步"}/>
       <div className="followup-lead-action">
-        <Button variant="text" className="inline-flex items-center gap-1"
-          onClick={() => scheduleFor(c, "", type === "check" ? notes(c)[0]?.id : c.followupAnalysis?.evidence[0]?.recordId)}>
-          <Plus size={14} />自定义待办
-        </Button>
-        {type !== "check" && c.followupAnalysis?.nextAction && (
-          <Button variant="text" onClick={() => scheduleFor(c)}>安排跟进</Button>
-        )}
+        <Button variant="text" onClick={() =>
+          type === "check" ? scheduleFor(c, "", notes(c)[0]?.id, "安排跟进") : scheduleFor(c, undefined, undefined, "安排跟进")
+        }>安排跟进</Button>
       </div>
     </article>
   );
@@ -638,82 +647,43 @@ export default function FollowupWorkspace({
           )}
           {["all", "today", "overdue"].includes(filter) && (
             <div className="wb-queue-pair">
-            <section className="followup-panel followup-now" ref={queueStart} tabIndex={-1}>
-              <div className="followup-module-heading">
-                <ListTodo size={16} />
-                <h3>现在要处理</h3>
-                <time className="wb-today" dateTime={today}>
-                  {new Intl.DateTimeFormat("zh-CN", { month:"numeric", day:"numeric", weekday:"short", timeZone:"Asia/Shanghai" })
-                    .format(new Date(today + "T12:00:00+08:00")).replace("/", " 月 ").replace("周", " 日　周")}
-                </time>
+            <section className="followup-panel followup-now" aria-label="最近要做的事情" ref={queueStart} tabIndex={-1}>
+              <div className="followup-module-heading wb-task-heading">
+                <ListTodo size={16} aria-hidden />
+                <h3>最近要做的事情</h3>
                 {filter === "all" && (
-                  <Button variant="plain" className="queue-jump" onClick={() => jumpTo(reminders.current)}>
-                    续费提醒 <ChevronDown size={16} />
-                  </Button>
+                  <>
+                    <Button variant="text" className="wb-custom-add" disabled={!standaloneReady}
+                      onClick={() => setCreateTask(true)}>
+                      <Plus size={15} aria-hidden />新建待办
+                    </Button>
+                    <Button variant="plain" className="queue-jump" onClick={() => jumpTo(reminders.current)}>
+                      续费提醒 <ChevronDown size={16} />
+                    </Button>
+                  </>
                 )}
               </div>
-              {(filter === "overdue"
-                ? overdue
-                : filter === "today"
-                  ? todayTasks
-                  : buckets.now
-              ).map(taskRow)}
-              {!(
-                filter === "overdue"
-                  ? overdue
-                  : filter === "today"
-                    ? todayTasks
-                    : buckets.now
-              ).length && <div className="followup-empty-block">
-                <p className="followup-empty">暂无需要处理的任务</p>
-                <Button className="followup-empty-mobile-action md:hidden" onClick={onOpenMenu}>添加或导入客户</Button>
+              {completionNotice}
+              {standaloneError && <div className="wb-task-storage-error">
+                <p role="alert">{standaloneError}</p><Button variant="text" onClick={() => setStandaloneReload(n => n + 1)}>重试</Button>
               </div>}
-          {filter === "all" && buckets.future.length > 0 && (
-            <section className="followup-future">
-              <Button
-                variant="plain"
-                className="followup-future-toggle"
-                aria-expanded={future}
-                onClick={() => setFuture(!future)}
-              >
-                <CalendarRange size={16} />
-                <span>之后有安排</span><b className="wb-count wb-fold-count">{buckets.future.length}</b>
-                <small>
-                  <span className="wb-phone-count">{buckets.future.length} 项，</span>{"最近 "}
-                  {buckets.future[0].task.date === addDays(today, 1)
-                    ? "明天"
-                    : buckets.future[0].task.date}
-                </small>
-                <ChevronDown size={16} />
-              </Button>
-              {future && (
-                <div>
-                  <h4 className="text-xs text-gray-500 py-3">未来7天</h4>
-                  {futureSoon.map(taskRow)}
-                  {!futureSoon.length && (
-                    <p className="followup-empty">未来7天暂无安排</p>
-                  )}
-                  {futureLater.length > 0 && (
-                    <details open>
-                      <summary className="text-xs text-gray-500 py-3 cursor-pointer">
-                        更晚 {futureLater.length} 项
-                      </summary>
-                      {futureLater.map(taskRow)}
-                    </details>
-                  )}
+              <section className="wb-task-group" aria-labelledby={tabId + "-dated"}>
+                <div className="wb-task-group-heading">
+                  <h4 id={tabId + "-dated"}>待办</h4><span className="wb-count">{visibleDated.length}</span>
                 </div>
-              )}
-            </section>
-          )}
-          {filter === "all" && buckets.undated.length > 0 && (
-            <details className="wb-undated">
-              <summary>
-                <CalendarClock size={15}/>待安排日期 <b className="wb-count">{buckets.undated.length}</b>
-                <ChevronDown size={15}/>
-              </summary>
-              {buckets.undated.map(taskRow)}
-            </details>
-          )}
+                {visibleDated.map(taskRow)}
+                {!visibleDated.length && <p className="followup-empty wb-task-empty">{filter === "today" ? "今天没有待办" : filter === "overdue" ? "没有逾期待办" : "暂无有日期的待办"}</p>}
+              </section>
+              {filter === "all" && <section className="wb-task-group" aria-labelledby={tabId + "-undated"}>
+                <div className="wb-task-group-heading">
+                  <CalendarClock size={15} aria-hidden />
+                  <h4 id={tabId + "-undated"}>自定义待办</h4><span className="wb-count">{undated.length}</span>
+                </div>
+                {undated.map(taskRow)}
+                {!undated.length && <p className="followup-empty wb-task-empty">
+                  {!standaloneReady && !standaloneError ? "正在读取待办…" : "暂无未设日期的待办"}
+                </p>}
+              </section>}
             </section>
           {filter === "all" && (
             <RenewalReminderPanel
@@ -797,7 +767,9 @@ export default function FollowupWorkspace({
           onImport={() => onImport(selected.id)}
           onImportAudio={() => onImportAudio(selected.id)}
           onWrite={() => setManual(selected.id)}
-          onResult={(task) => setResult({ contactId: selected.id, task })}
+          onComplete={(task) => void completeTask({ contact: selected, task })}
+          completingId={completing.startsWith(selected.id + ":") ? completing.slice(selected.id.length + 1) : undefined}
+          completion={completion?.contact?.id === selected.id ? completionNotice : undefined}
           onSchedule={(text, source) => scheduleFor(selected, text, source)}
           onAnalyze={() => refreshOne(selected)}
           onSave={onSave}
@@ -810,7 +782,7 @@ export default function FollowupWorkspace({
           title="待办操作"
           mobileFullscreen
           mobileBack
-          subtitle={taskMenu.contact.remarkName || taskMenu.contact.nickname}
+          subtitle={taskMenu.contact ? taskMenu.contact.remarkName || taskMenu.contact.nickname : "个人事项"}
           closeDisabled={taskMenuBusy}
           onClose={() => {
             if (!taskMenuBusy) setTaskMenu(null);
@@ -874,10 +846,10 @@ export default function FollowupWorkspace({
           mode="delete"
           onClose={() => setTaskDelete(null)}
           onSaved={() => setTaskDelete(null)}
-          onMutate={() => onDeleteTask(taskDelete.contact.id, taskDelete.task)}
+          onMutate={() => deleteTask(taskDelete)}
         />
       )}
-      {taskEdit && (
+      {taskEdit?.contact && (
         <FollowupScheduleDialog
           contact={taskEdit.contact}
           text={taskEdit.task.content}
@@ -886,6 +858,18 @@ export default function FollowupWorkspace({
           onClose={() => setTaskEdit(null)}
         />
       )}
+      {(createTask || (taskEdit && !taskEdit.contact)) && <StandaloneTaskDialog
+        key={taskEdit?.task.id || "new"}
+        task={taskEdit?.task} contacts={allContacts}
+        onClose={() => { setTaskEdit(null); setCreateTask(false); }}
+        onSave={async (record, contactId) => {
+          if (contactId) {
+            await onSave(contactId, { writes: [{ record, expected: null }] });
+          } else {
+            await mutatePersonal({ kind: "write", record, expected: taskEdit?.task || null });
+          }
+          setMessage(taskEdit ? "待办已更新" : "待办已创建");
+        }} />}
       {result && contacts.find((c) => c.id === result.contactId) && (
         <FollowupResultDialog
           contact={contacts.find((c) => c.id === result.contactId)!}
@@ -907,6 +891,7 @@ export default function FollowupWorkspace({
         <FollowupScheduleDialog
           contact={contacts.find((c) => c.id === schedule.contactId)!}
           text={schedule.text}
+          titleOverride={schedule.title}
           sourceRecordId={schedule.source}
           onSave={onSave}
           onClose={() => setSchedule(null)}

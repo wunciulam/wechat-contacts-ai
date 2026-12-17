@@ -152,6 +152,38 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
             if(audio)return send(res,200,await transcribeAudio(await readJson(req,4_200_000),activeEnv));
             return send(res, 200, url.pathname === '/api/followup-ai' ? await runFollowupAi(await readJson(req), activeEnv) : await analyze(await readJson(req), activeEnv));
           }
+          if (url.pathname === '/rest/v1/standalone_tasks') {
+            type TaskRow = { app_id: string; id: string; content: string; due_date: string | null; completed_at: string | null; updated_at: string };
+            const rows = (data.standalone_tasks as TaskRow[] | undefined) || [];
+            const space = url.searchParams.get('app_id');
+            const id = url.searchParams.get('id');
+            if (req.method === 'GET') {
+              if (space !== 'eq.' + CHAT_PREVIEW_APP_ID) return send(res, 200, []);
+              const after = id?.startsWith('gt.') ? id.slice(3) : '';
+              return send(res, 200, rows.filter(row => row.id > after)
+                .sort((a, b) => a.id < b.id ? -1 : a.id === b.id ? 0 : 1).slice(0, 500));
+            }
+            const body = req.method === 'DELETE' ? {} : await readJson(req);
+            const adding = req.method === 'POST';
+            if (!adding && !['PATCH', 'DELETE'].includes(req.method || '')) return send(res, 405, { message: '请求格式有误。' });
+            if ((adding ? body.app_id !== CHAT_PREVIEW_APP_ID : space !== 'eq.' + CHAT_PREVIEW_APP_ID)) return send(res, 403, { message: '仅支持本地预览数据。' });
+            const taskId = adding ? body.id : id?.startsWith('eq.') ? id.slice(3) : '';
+            if (typeof taskId !== 'string' || !taskId || taskId.length > 128) return send(res, 400, { message: '待办编号有误。' });
+            const existing = rows.find(row => row.id === taskId);
+            if (adding && existing) return send(res, 409, { code: '23505', message: '待办已存在。' });
+            if (!adding && (!existing || url.searchParams.get('updated_at') !== 'eq.' + existing.updated_at)) return send(res, 200, null);
+            const rest = rows.filter(row => row.id !== taskId);
+            if (req.method !== 'DELETE') {
+              const content = typeof body.content === 'string' ? body.content.trim() : '';
+              if (!content || content.length > 24000 || (body.due_date != null && !isChatDate(body.due_date)) ||
+                (body.completed_at != null && (typeof body.completed_at !== 'string' || !Number.isFinite(Date.parse(body.completed_at)))))
+                return send(res, 400, { message: '请检查待办内容和日期。' });
+              const updated_at = new Date(Math.max(Date.now(), (Date.parse(existing?.updated_at || '') || 0) + 1)).toISOString();
+              rest.push({ app_id: CHAT_PREVIEW_APP_ID, id: taskId, content, due_date: body.due_date ?? null, completed_at: body.completed_at ?? null, updated_at });
+            }
+            save({ ...data, standalone_tasks: rest });
+            return send(res, 200, { id: taskId });
+          }
           const kind = url.searchParams.get('data_type') || '';
           const type = kind.replace(/^eq\./, '');
           const row = (key: string) => ({

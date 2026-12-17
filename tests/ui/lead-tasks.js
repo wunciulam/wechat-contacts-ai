@@ -30,10 +30,9 @@ async (page) => {
   await button(page,'更新线索').click();
   const lead = page.locator('.followup-lead').filter({hasText:'示例客户'});
   await button(lead, '安排跟进').waitFor();
-  await button(lead, '自定义待办').click();
+  if (await button(lead, '自定义待办').count()) throw Error('duplicate custom task CTA remained on lead');
+  await button(page, '新建待办').waitFor();
   const custom = dialog('自定义待办');
-  if (await custom.getByLabel('跟进动作').inputValue()) throw Error('custom action should start blank');
-  await button(custom, '取消').click();
   await button(lead, '安排跟进').click();
   const form = dialog('安排跟进');
   const suggestion = '回复家庭保障表';

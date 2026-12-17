@@ -50,7 +50,7 @@ async (page) => {
   });
 
   await page.getByRole("button", { name: "工作台", exact: true }).click();
-  await page.getByRole("heading", { name: "现在要处理", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "最近要做的事情", exact: true }).waitFor();
   await page.screenshot({
     animations: "disabled",
     path: "output/mock-data-preview/02-workbench.png",

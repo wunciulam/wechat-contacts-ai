@@ -1,0 +1,50 @@
+/* The game plan has two groups: dated and no date. Keep existing workbench rails. */
+@layer components {
+  .followup-workspace .followup-module-heading.wb-task-heading { flex-wrap:wrap; gap:4px 8px; }
+  .wb-task-heading .wb-custom-add {
+    margin-inline-start:auto; white-space:nowrap; font-weight:500; color:#24272c;
+  }
+  .wb-task-heading .wb-custom-add svg { flex:none; }
+  .followup-workspace .wb-task-heading > .queue-jump { margin:0; }
+  .wb-task-group { min-width:0; }
+  .wb-task-group-heading {
+    display:flex; align-items:center; gap:8px; min-height:38px; padding:4px var(--work-pad,16px);
+    border-top:1px solid var(--work-line,#e8eaee); background:#f8f9fb;
+  }
+  .wb-task-group-heading h4 { font-weight:550; font-size:13px; line-height:20px; }
+  .wb-task-group-heading svg { color:var(--work-muted,#707681); }
+  .wb-task-group .wb-task-empty { padding:14px var(--work-pad,16px); }
+  .wb-task-storage-error {
+    padding:8px var(--work-pad,16px); display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px;
+    color:#b4443c;
+  }
+  .wb-task-personal { color:var(--work-muted,#707681); font-size:12px; }
+  .wb-task-personal-icon {
+    display:grid; place-items:center; width:27px; height:27px; border-radius:50%; flex:none;
+    background:#eaf0f6; color:#61728c;
+  }
+  .followup-workspace .followup-task-row[data-personal=true] .followup-task-copy { grid-template-columns:minmax(0,1fr); }
+  .wb-task-complete {
+    padding:8px var(--work-pad,16px); border-top:1px solid var(--work-line,#e8eaee);
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 12px;
+    min-width:0; background:#f2faf6; color:#284a3d; font-size:13px;
+  }
+  .followup-customer-tasks .wb-task-complete { padding-inline:8px; margin-block:6px; border:0; border-radius:8px; }
+  .wb-task-complete-copy, .wb-task-complete-actions { min-width:0; display:flex; align-items:center; gap:8px; }
+  .wb-task-complete-copy { flex:1 1 190px; }
+  .wb-task-complete-copy svg, .wb-task-complete-copy span:first-of-type { flex:none; }
+  .wb-task-complete-title { color:#4d6b60; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+  .wb-task-complete-actions { justify-content:flex-end; margin-left:auto; }
+  .wb-task-complete-actions > button { color:#33584b; }
+  .wb-task-complete-actions > .ui-text-button:first-child { font-weight:550; }
+  .wb-task-complete [role=alert] { width:100%; }
+  @media(max-width:767px) {
+    .followup-workspace .wb-task-heading { padding-inline:8px; }
+    .followup-workspace .wb-task-heading .wb-custom-add { margin-inline-start:auto; min-height:44px; }
+    .followup-workspace .wb-task-heading > .queue-jump {
+      flex:0 0 auto; min-height:44px; margin-inline-start:0;
+    }
+    .wb-task-group-heading { padding-inline:10px; }
+    .wb-task-complete-actions > button { min-height:44px; min-width:44px; }
+  }
+}

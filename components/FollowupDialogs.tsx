@@ -27,18 +27,16 @@ export function FollowupResultDialog({
   task?: ProgressRecord;
   onSave: BundleSave;
   onClose: () => void;
-  onSaved: (saved: Contact, taskId?: string) => void;
+  onSaved: (saved: Contact) => void;
 }) {
   const [date, setDate] = useState(chinaDate),
     [content, setContent] = useState(""),
     [channel, setChannel] = useState<ProgressRecord["channel"]>("wechat"),
-    [complete, setComplete] = useState(Boolean(task)),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [confirm, setConfirm] = useState(false);
   const recordId = useRef(crypto.randomUUID()),
-    running = useRef(false),
-    completionStamp = useRef(new Date().toISOString());
+    running = useRef(false);
   function close() {
     if (busy) return;
     if (content.trim()) setConfirm(true);
@@ -63,18 +61,8 @@ export function FollowupResultDialog({
         completed: true,
         ...(task && { taskId: task.id }),
       };
-      const writes = [{ record, expected: null as ProgressRecord | null }];
-      if (task && complete)
-        writes.push({
-          record: {
-            ...task,
-            completed: true,
-            completedAt: completionStamp.current,
-          },
-          expected: task,
-        });
-      const saved = await onSave(contact.id, { writes });
-      onSaved(saved, complete ? task?.id : undefined);
+      const saved = await onSave(contact.id, { writes: [{ record, expected: null }] });
+      onSaved(saved);
     } catch (e) {
       setError(e instanceof Error ? e.message : "保存失败，请重试。");
     } finally {
@@ -86,7 +74,7 @@ export function FollowupResultDialog({
     <WorkspaceDialog
       title={contact.remarkName || contact.nickname}
       className="wb-intake"
-      headerContent={<FollowupHeading contact={contact} title={task ? "完成跟进" : "写跟进"} />}
+      headerContent={<FollowupHeading contact={contact} title={task ? "记录跟进" : "写跟进"} />}
       accessibleTitle={task ? "记录跟进结果" : "写跟进"}
       compact
       mobileFullscreen
@@ -95,7 +83,7 @@ export function FollowupResultDialog({
       closeDisabled={busy}
     >
       <fieldset disabled={busy || confirm} className="intake-form">
-        {task && <p className="intake-note intake-context">{task.content}</p>}
+        {task && <p className="intake-note intake-context">已完成待办：{task.content}</p>}
         <div className="intake-fields">
         <Field label="实际沟通日期">
           <Input
@@ -107,10 +95,7 @@ export function FollowupResultDialog({
         <Field label="沟通方式">
           <Select
             value={channel}
-            onValueChange={(v) => {
-              setChannel(v as ProgressRecord["channel"]);
-              if (v === "attempt") setComplete(false);
-            }}
+            onValueChange={(v) => setChannel(v as ProgressRecord["channel"])}
           >
             <option value="wechat">微信</option>
             <option value="phone">电话</option>
@@ -128,17 +113,6 @@ export function FollowupResultDialog({
             onChange={(e) => setContent(e.target.value)}
           />
         </Field>
-        {task && (
-          <label className="intake-check flex gap-2 items-center text-sm">
-            <input
-              type="checkbox"
-              className="result-completion"
-              checked={complete}
-              onChange={(e) => setComplete(e.target.checked)}
-            />
-            同时完成这条待办
-          </label>
-        )}
       </fieldset>
       <WorkspaceDialogFooter>
         {error && (
@@ -164,11 +138,7 @@ export function FollowupResultDialog({
               disabled={busy || !content.trim()}
               onClick={save}
             >
-              {busy
-                ? "正在保存…"
-                : task && complete
-                  ? "保存结果并完成"
-                  : "保存结果"}
+              {busy ? "正在保存…" : "保存结果"}
             </Button>
           </>
         )}
@@ -182,6 +152,7 @@ export function FollowupScheduleDialog({
   text,
   task,
   sourceRecordId,
+  titleOverride,
   onSave,
   onClose,
 }: {
@@ -189,6 +160,7 @@ export function FollowupScheduleDialog({
   text: string;
   task?: ProgressRecord;
   sourceRecordId?: string;
+  titleOverride?: string;
   onSave: BundleSave;
   onClose: () => void;
 }) {
@@ -202,7 +174,7 @@ export function FollowupScheduleDialog({
   const [discard, setDiscard] = useState(false);
   const [error, setError] = useState("");
   const running = useRef(false);
-  const title = task ? "编辑待办" : text ? "安排跟进" : "自定义待办";
+  const title = titleOverride || (task ? "编辑待办" : text ? "安排跟进" : "自定义待办");
   const multiple = rows.length > 1;
 
   function close() {

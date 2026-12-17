@@ -43,13 +43,10 @@ async (page) => {
  await page.getByRole('tab',{name:'跟进线索',exact:true}).waitFor();
  const taskRow=page.locator('.followup-task-row').first();
  await taskRow.waitFor({timeout:20000});
- const futureToggle=page.getByRole('button',{name:/之后有安排/});
- if(await futureToggle.getAttribute('aria-expanded')!=='false')throw Error('desktop schedule must start collapsed');
- await futureToggle.click();
- await page.getByText('未来安排',{exact:true}).waitFor();
- if(await futureToggle.getAttribute('aria-expanded')!=='true')throw Error('future schedule failed to expand');
+ const dated=page.getByRole('region',{name:'待办',exact:true});
+ await dated.getByText('未来安排',{exact:true}).waitFor();
+ if(await page.getByRole('button',{name:/之后有安排/}).count())throw Error('dated tasks remain split into a future group');
  await taskRow.getByRole('button',{name:/^查看最近沟通：/}).click();
- await taskRow.locator('.wb-task-note').waitFor();
  const taskFold=await taskRow.evaluate(el=>[...el.querySelectorAll('.expandable-text-block')].map(block=>{
    const p=block.querySelector('.expandable-text');
    const btn=block.querySelector('.ui-text-button');
@@ -78,5 +75,5 @@ async (page) => {
  if(mobileTaskFold.length!==2||mobileTaskFold.some(item=>!item.folded))throw Error('mobile task row title and latest record must both fold');
  if(mobileTaskFold.some(item=>item.clientH>=item.scrollH))throw Error('mobile task row text not clamped');
  await page.screenshot({timeout:30000,path:'output/ui-regression/card-text-fold-task-mobile.png'});
- return {passed:true,folded:true,expanded:true,collapsedBack:true,cardHeight:Math.round(cardHeight),desktopFutureExpanded:true,mobileTaskFold:true};
+ return {passed:true,folded:true,expanded:true,collapsedBack:true,cardHeight:Math.round(cardHeight),desktopUsesOneDatedGroup:true,mobileTaskFold:true};
 };

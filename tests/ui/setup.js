@@ -97,6 +97,8 @@ async (page) => {
       imports: [],
     },
     fail: false,
+    standaloneTasks: [],
+    standaloneFail: false,
     profileFail: false,
     policyMarkDelay: {},
     policyMarkFail: {},
@@ -131,6 +133,23 @@ async (page) => {
       data,
       updated_at: "2026-11-22T01:00:00Z",
     });
+    if (u.pathname.endsWith("/standalone_tasks")) {
+      await new Promise((resolve) => setTimeout(resolve, s.delay));
+      const method = req.method();
+      if (method === "GET") return route.fulfill({ json: s.standaloneTasks });
+      if (s.standaloneFail) return route.fulfill({ status: 500, json: { message: "测试待办未保存" } });
+      const id = method === "POST" ? req.postDataJSON().id : u.searchParams.get("id").slice(3);
+      const current = s.standaloneTasks.find(task => task.id === id);
+      if (method === "POST" && current) return route.fulfill({ status: 409, json: { code: "23505" } });
+      if (method !== "POST" && (!current || u.searchParams.get("updated_at") !== "eq." + current.updated_at))
+        return route.fulfill({ json: null });
+      s.standaloneTasks = s.standaloneTasks.filter(task => task.id !== id);
+      if (method !== "DELETE") {
+        const row = req.postDataJSON();
+        s.standaloneTasks.push({ ...row, id, updated_at: new Date(Date.now()).toISOString() });
+      }
+      return route.fulfill({ json: { id } });
+    }
     if (req.method() === "GET")
       return route.fulfill({
         json: type.startsWith("in.")
