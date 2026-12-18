@@ -5,6 +5,7 @@ async page => {
   const a = s.renewal.policies[0];
   a.expiryDate = "2026-12-02";
   a.productName = "可记录的医疗保单";
+  a.payments = [{date:"2026-11-19", amount:"500", status:"已缴费"}, {date:"2026-11-22", amount:"500", status:"未缴费"}];
   const status = a.status, payments = JSON.stringify(a.payments);
   await page.goto("__BASE_URL__/?view=contacts");
   const card = name => page.locator(".contact-card").filter({has:page.getByRole("heading",{name,exact:true})});
@@ -26,6 +27,13 @@ async page => {
   await row.getByRole("button",{name:a.productName,exact:true}).click();
   const policyDetail = page.getByRole("dialog",{name:"保单详情",exact:true});
   await policyDetail.getByRole("heading",{name:a.productName,exact:true}).waitFor();
+  const assertPaymentStyles = async () => {
+    const paid = policyDetail.getByRole("button",{name:"标记已缴费",exact:true}).first();
+    const undo = policyDetail.getByRole("button",{name:"改为未缴费",exact:true});
+    if (!((await paid.getAttribute("class")).includes("btn-primary")) ||
+        !((await undo.getAttribute("class")).includes("btn-secondary"))) throw Error("Payment action hierarchy mismatch");
+  };
+  await assertPaymentStyles();
   await page.keyboard.press("Escape");
   await policyDetail.waitFor({state:"hidden"});
   await row.getByRole("button",{name:"客户不续期",exact:true}).click();
@@ -66,5 +74,6 @@ async page => {
   await detail.getByRole("button",{name:"返回",exact:true}).click();
   await mobile.getByRole("button",{name:a.productName,exact:true}).click();
   await policyDetail.waitFor();
+  await assertPaymentStyles();
   return {passed:true};
 };

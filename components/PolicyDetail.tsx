@@ -115,7 +115,7 @@ export default function PolicyDetail({
             <dl>
               <div><dt>应缴金额</dt><dd>{formatMoney(next.amount, policyCurrency(policy))}</dd></div>
             </dl>
-            <Button disabled={busy} className="self-start" onClick={() => onMark(next.date)} variant="secondary" size="sm">标记已缴费</Button>
+            <Button disabled={busy} className="self-start" onClick={() => onMark(next.date)} variant="primary" size="sm">标记已缴费</Button>
           </article>}
           {sortedPayments.map((q) => (
             <article key={q.date} className="policy-payment-mobile-card">
@@ -150,7 +150,7 @@ export default function PolicyDetail({
                 disabled={busy}
                 className="self-start"
                 onClick={() => onMark(q.date)}
-                variant="secondary"
+                variant={q.status === "已缴费" ? "secondary" : "primary"}
                 size="sm"
               >
                 {q.status === "已缴费" ? "改为未缴费" : "标记已缴费"}
@@ -178,7 +178,7 @@ export default function PolicyDetail({
                 <td data-label="实缴日期" className="p-3 whitespace-nowrap">—</td>
                 <td data-label="金额" className="p-3 whitespace-nowrap text-right tabular-nums">{formatMoney(next.amount, policyCurrency(policy))}</td>
                 <td data-label="缴费状态" className={`p-3 ${nextDays < 0 ? 'text-danger-600' : ''}`}>{nextStatus}</td>
-                <td className="policy-payment-actions p-3 text-right"><Button disabled={busy} className="" onClick={() => onMark(next.date)} variant="secondary" size="sm">标记已缴费</Button></td>
+                <td className="policy-payment-actions p-3 text-right"><Button disabled={busy} className="" onClick={() => onMark(next.date)} variant="primary" size="sm">标记已缴费</Button></td>
               </tr>}
               {sortedPayments
                 .map((q) => (
@@ -192,7 +192,7 @@ export default function PolicyDetail({
                         <Button
                           disabled={busy}
                           className=""
-                          onClick={() => onMark(q.date)} variant="secondary" size="sm"
+                          onClick={() => onMark(q.date)} variant={q.status === "已缴费" ? "secondary" : "primary"} size="sm"
                         >
                           {q.status === "已缴费" ? "改为未缴费" : "标记已缴费"}
                         </Button>
