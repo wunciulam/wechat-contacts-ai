@@ -100,8 +100,8 @@ begin
  end if;
  return jsonb_build_object('payments',result_payments,
   'renewed',coalesce(changed->'renewed',policy->'renewed','false'::jsonb),
-  'reminderContacted',coalesce(changed->'reminderContacted',policy->'reminderContacted'),
-  'nonRenewal',coalesce(changed->'nonRenewal',policy->'nonRenewal'));
+  'reminderContacted',coalesce(changed->'reminderContacted',policy->'reminderContacted')) ||
+  case when p_kind='non_renewal' then jsonb_build_object('nonRenewal',changed->'nonRenewal') else '{}'::jsonb end;
 end; $$;
 revoke all on function public.mark_policy_installment_v1(text,text,text,text,jsonb,jsonb,jsonb) from public;
 grant execute on function public.mark_policy_installment_v1(text,text,text,text,jsonb,jsonb,jsonb) to anon,authenticated;
