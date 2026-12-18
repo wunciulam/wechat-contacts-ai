@@ -162,11 +162,11 @@ async (page) => {
   });
 
   await detail.getByRole("tab", { name: "资料", exact: true }).click();
-  await detail.getByText("自动保存", { exact: true }).waitFor();
-  const autosave = await detail
-    .getByText("自动保存", { exact: true })
+  await detail.getByRole("button", { name: "保存", exact: true }).waitFor();
+  const save = await detail
+    .getByRole("button", { name: "保存", exact: true })
     .boundingBox();
-  assert(autosave && autosave.y + autosave.height <= 812, "autosave status is not visible");
+  assert(save && save.y + save.height <= 812, "save button is not visible");
   await page.screenshot({
     animations: "disabled",
     path: "output/mobile-redesign-final/05-profile.png",
