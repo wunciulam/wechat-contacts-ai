@@ -76,13 +76,13 @@ export default function FollowupWorkspace({
   onOpenMenu,
   mobileTitle,
   allContacts,
-  onPolicyContacts,
+  onPolicyPatch,
   onOpenRenewals,
   beforePolicySave,
 }: {
   contacts: Contact[];
   allContacts: Contact[];
-  onPolicyContacts: (contacts: Contact[]) => void;
+  onPolicyPatch: (patch: import("../services/renewalReminderActions").SavedPolicyPatch) => void;
   onOpenRenewals: () => void;
   beforePolicySave?: () => Promise<unknown>;
   onDeleteTask:DeleteTask;
@@ -722,7 +722,7 @@ export default function FollowupWorkspace({
               onBackToTasks={() => jumpTo(queueStart.current)}
               contacts={contacts}
               allContacts={allContacts}
-              onContacts={onPolicyContacts}
+              onPolicyPatch={onPolicyPatch}
               beforeSave={beforePolicySave}
               onOpenCustomer={(contact) => open(contact)}
             />

@@ -2,7 +2,6 @@ import BuddyEmptyState from "./BuddyEmptyState";
 import {notify} from '../services/notifications';
 import { WorkbenchAvatar } from './WorkbenchAvatar';
 import TokenInput from './ui/TokenInput';
-import useProfileAutosave from './useProfileAutosave';
 import ChatFollowUpDetails from "./ChatFollowUpDetails";
 import Button, { IconButton } from "./ui/Button";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
@@ -15,21 +14,6 @@ import type {Category} from "../types";
 import {categoryIds} from "../services/contactIdentity";
 const InlineProfileShell=({children}:{children?:React.ReactNode;[key:string]:unknown})=><div className="customer-inline-profile">{children}</div>;
 
-function useMobileViewport() {
-  const [mobile, setMobile] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(max-width: 767px)").matches,
-  );
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 767px)");
-    const update = () => setMobile(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return mobile;
-}
 import { readPolicyNumber } from "../services/policyIdentity";
 import {
   excludedPolicyImport,
@@ -75,7 +59,6 @@ interface ImportModalProps {
   isOpen: boolean;
   profileOnly?: boolean;
   saveFeedback?:string;
-  onAutoSave?:(draft:NewContact)=>Promise<void>;
   onCreateCategory?:(name:string)=>Promise<Category>;
   embedded?:boolean;
   categories?:Category[];
@@ -103,7 +86,7 @@ interface ImportModalProps {
 }
 
 const ImportModal: React.FC<ImportModalProps> = ({
-  onAutoSave,onCreateCategory,
+  onCreateCategory,
   profileOnly = false,
   saveFeedback,
   embedded=false,
@@ -167,16 +150,6 @@ const ImportModal: React.FC<ImportModalProps> = ({
 
   useEffect(()=>{if(historySaved&&!historyError&&!historyBusy)notify(historySaved,{id:"legacy-followup"});},[historySaved,historyError,historyBusy]);
   const categoryPending=useRef<Promise<void>|null>(null);
-  const autosave=useProfileAutosave(formData,onAutoSave,v=>Boolean(v.remarkName?.trim()||v.nickname?.trim()));
-  const mobileViewport=useMobileViewport();
-  const autosaveStatus=autosave.error
-    ? ""
-    : autosave.state && autosave.state!=="已保存"
-      ? autosave.state
-      : mobileViewport
-        ? autosave.state||"自动保存"
-        : "";
-
   // 保单管理
   const [editingPolicyId, setEditingPolicyId] = useState<string | null>(null);
   const [policyForm, setPolicyForm] = useState<Partial<Policy>>({
@@ -461,8 +434,10 @@ const ImportModal: React.FC<ImportModalProps> = ({
     return String(dateValue);
   };
 
+  const profileSaving = useRef(false);
+  const [categorySaving, setCategorySaving] = useState(false);
   const handleManualSave = async () => {
-    if (profileBusy || historyBusy) return;
+    if (profileSaving.current || historyBusy || categoryPending.current) return;
     if (!formData.remarkName && !formData.nickname) {
       setError("请填写姓名或昵称");
       return;
@@ -471,6 +446,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
       setError("还有未保存的跟进内容，请先保存或取消该条记录。");
       return;
     }
+    profileSaving.current = true;
     setProfileBusy(true);
     setError(null);
     try {
@@ -479,11 +455,12 @@ const ImportModal: React.FC<ImportModalProps> = ({
     } catch (e) {
       setError(e instanceof Error ? e.message : "客户资料未保存，请重试。");
     } finally {
+      profileSaving.current = false;
       setProfileBusy(false);
     }
   };
   const canLeave = () => {
-    if (historyBusy || profileBusy) return false;
+    if (historyBusy || profileSaving.current || categoryPending.current) return false;
     const dirty =
       historyForm.content?.trim() ||
       (showPolicyAdd &&
@@ -496,9 +473,11 @@ const ImportModal: React.FC<ImportModalProps> = ({
         JSON.stringify(formData) !== JSON.stringify(profileBaseline.current));
     return !dirty || window.confirm("有尚未保存的资料，确认放弃并离开？");
   };
-  useEffect(()=>{registerCanLeave?.(onAutoSave?async()=>{try{await categoryPending.current;}catch{return false;}await new Promise(resolve=>setTimeout(resolve,0));return autosave.flush();}:canLeave);return()=>registerCanLeave?.(null);});
+  useEffect(() => {
+    registerCanLeave?.(canLeave);
+    return () => registerCanLeave?.(null);
+  });
   const requestClose = () => {
-    if(onAutoSave){void autosave.flush().then(ok=>{if(ok)onClose();});return;}
     if (canLeave()) onClose();
   };
   const managePolicies = () => {
@@ -1016,7 +995,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     )}
                 </div>
 
-                <Field label="客户分类"><TokenInput label="客户分类" items={categoryIds(formData).map(id=>{const c=categories.find(c=>c.id===id);return {id,label:c?.name||id,tone:categoryTagTone(c?.color)};})} options={categories.map(c=>({id:c.id,label:c.name,tone:categoryTagTone(c.color)}))} onRemove={id=>setFormData(v=>{const ids=categoryIds(v).filter(x=>x!==id);return {...v,categoryIds:ids,categoryId:ids[0]||''};})} onAdd={name=>{const pending=(async()=>{const existing=categories.find(c=>c.name.trim()===name);const c=existing||await onCreateCategory?.(name);if(!c)throw Error('请先在管理分类中创建分类。');setFormData(v=>{const ids=[...new Set([...categoryIds(v),c.id])];return {...v,categoryIds:ids,categoryId:ids[0]||''};});})();categoryPending.current=pending;return pending.finally(()=>{categoryPending.current=null;});}}/></Field>
+                <Field label="客户分类"><TokenInput label="客户分类" items={categoryIds(formData).map(id=>{const c=categories.find(c=>c.id===id);return {id,label:c?.name||id,tone:categoryTagTone(c?.color)};})} options={categories.map(c=>({id:c.id,label:c.name,tone:categoryTagTone(c.color)}))} onRemove={id=>setFormData(v=>{const ids=categoryIds(v).filter(x=>x!==id);return {...v,categoryIds:ids,categoryId:ids[0]||''};})} onAdd={name=>{const pending=(async()=>{const existing=categories.find(c=>c.name.trim()===name);const c=existing||await onCreateCategory?.(name);if(!c)throw Error('请先在管理分类中创建分类。');setFormData(v=>{const ids=[...new Set([...categoryIds(v),c.id])];return {...v,categoryIds:ids,categoryId:ids[0]||''};});})();categoryPending.current=pending;setCategorySaving(true);return pending.finally(()=>{categoryPending.current=null;setCategorySaving(false);});}}/></Field>
                 {profileOnly && descriptionField}
                 {profileOnly && intentField}
               </div>
@@ -1796,7 +1775,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
       </div>
 
       {/* 底部操作区 - 仅在手动录入时显示 */}
-      {onAutoSave?<WorkspaceDialogFooter>{autosave.error?<><p role="alert" className="mr-auto text-sm text-danger-600">{autosave.error}</p><Button onClick={()=>void autosave.flush()}>重试</Button></>:autosaveStatus?<span role="status" className="text-xs text-gray-500">{autosaveStatus}</span>:null}</WorkspaceDialogFooter>:(activeTab === "manual" || initialData) && (
+      {(activeTab === "manual" || initialData) && (
         <WorkspaceDialogFooter>
           {!error&&saveFeedback&&<span role="status" className="mr-auto text-sm">{saveFeedback}</span>}
           {error && (
@@ -1805,7 +1784,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
             </p>
           )}
           <Button
-            disabled={profileBusy || historyBusy}
+            disabled={profileBusy || historyBusy || categorySaving}
             onClick={requestClose}
             className=""
             variant="secondary"
@@ -1813,7 +1792,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
             取消
           </Button>
           <Button
-            disabled={profileBusy || historyBusy}
+            disabled={profileBusy || historyBusy || categorySaving}
             onClick={handleManualSave}
             className=""
             variant="primary"

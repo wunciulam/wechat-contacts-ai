@@ -13,11 +13,12 @@ import Button, { IconButton } from "./ui/Button";
 type Item = ReturnType<typeof reminderItems>[number];
 
 export default function RenewalQueue({
-  items, contacts, disabled, onOpen, onContact, onConfirm, filtered,
+  items, contacts, disabled, pendingPolicies, onOpen, onContact, onConfirm, filtered,
 }: {
   items: Item[];
   contacts: Contact[];
   disabled: boolean;
+  pendingPolicies: ReadonlySet<string>;
   filtered: boolean;
   onOpen: (policy: ManagedPolicy) => void;
   onContact: (item: Item) => void;
@@ -53,6 +54,7 @@ export default function RenewalQueue({
   const actions = (item: Item) => {
     const contacted = reminderContacted(item.policy, item);
     const copiedThis = copied === item.policy.id;
+    const saving = pendingPolicies.has(item.policy.id);
     return <div className="wb-renewal-actions">
       <IconButton
         onClick={() => void copy(item)}
@@ -61,10 +63,10 @@ export default function RenewalQueue({
       >
         {copiedThis ? <Check size={15} /> : <Copy size={15} />}
       </IconButton>
-      <Button disabled={disabled || contacted} size="sm" onClick={() => onContact(item)}>
-        {contacted ? "已联系" : "标记已联系"}
+      <Button disabled={disabled || saving || contacted} size="sm" onClick={() => onContact(item)}>
+        {saving ? "处理中…" : contacted ? "已联系" : "标记已联系"}
       </Button>
-      <Button disabled={disabled} size="sm" onClick={() => onConfirm(item)}>
+      <Button disabled={disabled || saving} size="sm" onClick={() => onConfirm(item)}>
         {item.type === "payment" ? "确认已缴费" : "确认已续保"}
       </Button>
     </div>;

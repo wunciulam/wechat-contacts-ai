@@ -19,13 +19,14 @@ function premium(item: Item) {
 // The workbench groups by applicant. Never generate a payment message for someone
 // who is only the insured; their associated contracts remain in the full list.
 export default function CustomerPolicyReminders({
-  policies, applicantId, name, disabled, onContact, onConfirm,
+  policies, applicantId, name, disabled, pendingPolicies, onContact, onConfirm,
 }: {
   key?: string;
   policies: ManagedPolicy[];
   applicantId: string;
   name: string;
   disabled: boolean;
+  pendingPolicies: ReadonlySet<string>;
   onContact: (item: Item) => void;
   onConfirm: (item: Item) => void;
 }) {
@@ -38,6 +39,7 @@ export default function CustomerPolicyReminders({
   const { policy, type, date, estimated } = current;
   const amount = premium(current);
   const contacted = reminderContacted(policy, current);
+  const saving = pendingPolicies.has(policy.id);
   const message = buildRenewalReminder({
     contactName: name, productName: policy.productName, type, date, today: now,
     amountText: amount === "待补充" ? "" : amount, estimated,
@@ -83,11 +85,11 @@ export default function CustomerPolicyReminders({
           catch { notify("复制失败，请选中文案手动复制。", { tone:"error" }); }
         }}><Copy size={14} />复制提醒</Button>
         {type === "payment" && (
-          <Button variant="ghost" disabled={disabled || contacted} onClick={() => onContact(current)}>
-            {contacted ? "已联系" : "标记已联系"}
+          <Button variant="ghost" disabled={disabled || saving || contacted} onClick={() => onContact(current)}>
+            {saving ? "处理中…" : contacted ? "已联系" : "标记已联系"}
           </Button>
         )}
-        <Button variant="ghost" disabled={disabled} onClick={() => onConfirm(current)}>
+        <Button variant="ghost" disabled={disabled || saving} onClick={() => onConfirm(current)}>
           {type === "payment" ? "确认已缴费" : "确认已续保"}
         </Button>
       </div>

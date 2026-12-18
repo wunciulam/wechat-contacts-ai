@@ -30,13 +30,14 @@ export async function saveImport(data: RenewalData, contacts: Contact[]) {
   return saved as Contact[];
 }
 
-export interface PolicyMarkResult { payments: import('./renewal').Payment[]; renewed?: boolean }
+export type PolicyMarkKind = 'contact' | 'expiry_contact' | 'payment' | 'renewal';
+export interface PolicyMarkResult { payments: import('./renewal').Payment[]; renewed?: boolean; reminderContacted?: {date: string; at: string} | null }
 // Send only the selected installment; the database updates both projections atomically.
-export async function savePolicyMark(policy: import('./renewal').ManagedPolicy, kind: string, date?: string): Promise<PolicyMarkResult> {
+export async function savePolicyMark(policy: import('./renewal').ManagedPolicy, kind: PolicyMarkKind, date?: string): Promise<PolicyMarkResult> {
   const appId = resolveSpaceId();
   if (!appId) throw new Error('数据空间尚未就绪，请刷新后重试');
   const payment = policy.payments.find(p => p.date === date);
-  const seed = payment || (date ? { ...importNextPayment(policy), date } : undefined);
+  const seed = kind === 'expiry_contact' ? undefined : payment || (date ? { ...importNextPayment(policy), date } : undefined);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
@@ -47,6 +48,7 @@ export async function savePolicyMark(policy: import('./renewal').ManagedPolicy, 
       p_target: kind === 'renewal' ? !policy.renewed : (payment?.status === '已缴费' ? '未缴费' : '已缴费'),
     }).abortSignal(controller.signal);
     if (error) throw new Error(error.message || '保存失败，请重试');
+    if (!Array.isArray(data?.payments) || (kind === 'expiry_contact' && data.reminderContacted?.date !== date)) throw new Error('未收到保存确认，请刷新核对。');
     return data;
   } catch (e) {
     if (controller.signal.aborted) throw new Error('保存超时，请刷新核对状态后重试。');

@@ -162,6 +162,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("workbench renewal reminders and copy", "renewal-reminders.js");
   await run("fixture reset", "setup.js");
+  await run("row-scoped reminder writes and failure recovery", "renewal-row-saving.js");
+  await run("fixture reset", "setup.js");
   await run("workbench section navigation", "workbench-navigation.js");
   await run("fixture reset", "setup.js");
   await run("applicant reminders, editable draft and payment confirmation", "customer-policy-reminders.js");
@@ -194,7 +196,7 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("customer category filters, task deletion and simplified import", "filter-task-simplify.js");
   await run("fixture reset", "setup.js");
-  await run("profile autosave, shared selection and original dialog", "autosave-components.js");
+  await run("explicit profile save, shared selection and original dialog", "autosave-components.js");
   await run("fixture reset", "setup.js");
   await run("global notices, category deletion and breathing motion", "global-notifications.js");
   await run("fixture reset", "setup.js");

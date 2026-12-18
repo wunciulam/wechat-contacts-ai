@@ -88,6 +88,7 @@ export default function CustomerDetailDialog({
   useEffect(()=>{if(!profileNotice)return;const timer=setTimeout(()=>setProfileNotice(""),4000);return()=>clearTimeout(timer);},[profileNotice]);
   const resetProfile = () => {
     setProfileNotice(profileSaved.current?"已保存":"");
+    if (profileSaved.current) notify("客户资料已保存", { id: "customer-profile-save" });
     setProfileSnapshot(profileSaved.current || live.current);
     profileSaved.current = null;
     setProfileVersion((v) => v + 1);
@@ -182,7 +183,6 @@ export default function CustomerDetailDialog({
       key={profileVersion}
       embedded
       onCreateCategory={onCreateCategory}
-      onAutoSave={async draft=>{const expected=profileSaved.current||profileSnapshot;const saved=await onSaveProfile(applyProfileDraft(expected,draft),expected);profileSaved.current=saved;}}
       saveFeedback={profileNotice}
       profileOnly
       isOpen
@@ -193,7 +193,7 @@ export default function CustomerDetailDialog({
       onClose={resetProfile}
       onSave={async (rows) => {
         const saved = await onSaveProfile(
-          { ...profileSnapshot, ...rows[0] },
+          applyProfileDraft(profileSnapshot, rows[0]),
           profileSnapshot,
         );
         profileSaved.current = saved;

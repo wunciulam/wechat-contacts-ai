@@ -98,6 +98,10 @@ async (page) => {
     },
     fail: false,
     profileFail: false,
+    policyMarkDelay: {},
+    policyMarkFail: {},
+    policyMarkCalls: [],
+    profileWrites: [],
     tagGroupFail: false,
     delay: 600,
     requests: [],
@@ -200,6 +204,7 @@ async (page) => {
       return route.fulfill({ json: c });
     }
     if (u.pathname.endsWith("/rpc/save_customer_profile_v1")) {
+      s.profileWrites.push(b);
       if (s.profileFail)
         return route.fulfill({
           status: 409,
@@ -208,7 +213,7 @@ async (page) => {
       let index = s.contacts.findIndex((c) => c.id === b.p_contact.id);
       const before = s.contacts[index];
       const c = before
-        ? { ...b.p_contact, progressHistory: before.progressHistory }
+        ? { ...before, ...b.p_contact, progressHistory: before.progressHistory }
         : b.p_contact;
       if (index < 0) s.contacts.push(c);
       else s.contacts[index] = c;
@@ -227,12 +232,20 @@ async (page) => {
       }
     }
     if (u.pathname.endsWith("/rpc/mark_policy_installment_v1")) {
+      s.policyMarkCalls.push(b);
+      if (s.policyMarkDelay[b.p_policy_id]) await new Promise(resolve => setTimeout(resolve, s.policyMarkDelay[b.p_policy_id]));
+      if (s.policyMarkFail[b.p_policy_id]) return route.fulfill({ status: 409, json: { message: "联系记录未保存，请重试。" } });
       const policy = s.renewal.policies.find((p) => p.id === b.p_policy_id) ||
         s.contacts.flatMap((c) => c.policies || []).find((p) => p.id === b.p_policy_id);
       if (!policy) return route.fulfill({ status: 409, json: { message: "保单已变化，请刷新后重试" } });
       const payments = structuredClone(policy.payments || []);
       let renewed = Boolean(policy.renewed);
+      let reminderContacted = policy.reminderContacted;
       if (b.p_kind === "renewal") renewed = b.p_target === true;
+      else if (b.p_kind === "expiry_contact") {
+        if (policy.expiryDate !== b.p_date) return route.fulfill({ status: 409, json: {message: "保障到期日已变化"} });
+        reminderContacted = {date: b.p_date, at: "2026-11-23T04:00:00.000Z"};
+      }
       else {
         let payment = payments.find((p) => p.date === b.p_date);
         if (!payment) {
@@ -246,10 +259,10 @@ async (page) => {
           if (b.p_target === "已缴费") payment.paidAt = "2026-11-23";
         }
       }
-      const apply = (p) => p.id === policy.id ? { ...p, payments, renewed } : p;
+      const apply = (p) => p.id === policy.id ? { ...p, payments, renewed, reminderContacted } : p;
       s.renewal.policies = s.renewal.policies.map(apply);
       s.contacts = s.contacts.map((c) => ({ ...c, policies: (c.policies || []).map(apply) }));
-      return route.fulfill({ json: { payments, renewed } });
+      return route.fulfill({ json: { payments, renewed, reminderContacted } });
     }
     if (req.method() === "POST" && Array.isArray(b))
       return route.fulfill({

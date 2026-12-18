@@ -31,6 +31,7 @@ export function loadRenewalSnapshot(force = false): Promise<RenewalData> {
   if (pending) return pending;
   if (!force && hasFreshRenewalSnapshot()) return Promise.resolve(snapshot!);
 
+  const startingSnapshot = snapshot;
   const request = async () => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8_000);
@@ -45,6 +46,8 @@ export function loadRenewalSnapshot(force = false): Promise<RenewalData> {
       if (!Array.isArray(data.policies) || !Array.isArray(data.imports) || !data.settings) {
         throw new Error('续期数据格式异常');
       }
+      // A read in flight may predate a confirmed mutation. Do not undo the confirmation.
+      if (snapshot && snapshot !== startingSnapshot) return snapshot;
       rememberRenewalSnapshot(data);
       return data;
     } finally {

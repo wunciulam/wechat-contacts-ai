@@ -1,5 +1,6 @@
 import {supabase} from './supabaseService';
 import { resolveSpaceId } from "./appSpace";
+import { profileWritePayload } from './customerProfileMutation';
 import type {Contact,ProgressRecord} from '../types';
 export async function saveFollowup(contactId:string,kind:'add'|'edit'|'delete',record:ProgressRecord,expected?:ProgressRecord,newContact?:Contact):Promise<Contact> {
   const appId=resolveSpaceId();
@@ -17,7 +18,8 @@ export async function saveFollowup(contactId:string,kind:'add'|'edit'|'delete',r
 export async function saveCustomerProfile(contact:Contact,expected?:Contact):Promise<Contact>{
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
  try {
-  const {data,error}=await supabase.rpc('save_customer_profile_v1',{p_app_id:resolveSpaceId(),p_contact:contact,p_expected:expected||null}).abortSignal(controller.signal);
+  const payload = profileWritePayload(contact, expected);
+  const {data,error}=await supabase.rpc('save_customer_profile_v1',{p_app_id:resolveSpaceId(),p_contact:payload.contact,p_expected:payload.expected}).abortSignal(controller.signal);
   if(error)throw new Error(error.message||'客户资料未保存，请重试。');
   if(!data?.id)throw new Error('未收到数据库保存确认，请核对后重试。');
   return data;

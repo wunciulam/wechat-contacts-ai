@@ -16,7 +16,7 @@ import { categoryIds, contactKey, contactNameKey } from '../services/contactIden
 import { CHAT_STAGES, isChatDate, parseChatAnalysis } from '../services/chatAnalysis';
 import { MAX_TRANSCRIPT_LENGTH } from '../services/chatTranscript';
 
-export const CHAT_PREVIEW_PORT = 4185; // Keep the v31 sample workspace separate from earlier previews.
+export const CHAT_PREVIEW_PORT = Number(process.env.BAOBAO_LOCAL_PREVIEW_PORT) || 4185; // Keep the v31 sample workspace separate from earlier previews.
 export const CHAT_PREVIEW_URL = `http://127.0.0.1:${CHAT_PREVIEW_PORT}`;
 export const CHAT_PREVIEW_APP_ID = 'followup-workbench-local';
 
@@ -256,6 +256,9 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
             if (body.p_kind === 'renewal') {
               if (Boolean(policy.renewed) !== body.p_expected) return conflict();
               policy.renewed = body.p_target;
+            } else if (body.p_kind === 'expiry_contact') {
+              if (!body.p_date || policy.expiryDate !== body.p_date) return conflict();
+              if (policy.reminderContacted?.date !== body.p_date) policy.reminderContacted = {date: body.p_date, at: new Date().toISOString()};
             } else {
               const existing = policy.payments.find(p => p.date === body.p_date);
               if (!body.p_date || !isDeepStrictEqual(existing ?? null, body.p_expected)) return conflict();
@@ -271,10 +274,10 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
             }
             for (const c of nextData.contacts as Contact[]) {
               const linked = c.policies?.find(p => p.id === policy.id);
-              if (linked) Object.assign(linked,{payments:policy.payments, renewed:policy.renewed});
+              if (linked) Object.assign(linked,{payments:policy.payments, renewed:policy.renewed, reminderContacted:policy.reminderContacted});
             }
             save(nextData);
-            return send(res,200,{payments:policy.payments,renewed:Boolean(policy.renewed)});
+            return send(res,200,{payments:policy.payments,renewed:Boolean(policy.renewed),reminderContacted:policy.reminderContacted});
           }
           if (url.pathname === '/rest/v1/app_data') {
             for (const entry of Array.isArray(body) ? body : [body]) {

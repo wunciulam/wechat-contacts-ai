@@ -20,6 +20,8 @@ import {
   saveCustomerProfile,
   saveContactCategory,
 } from "./services/followupStorage";
+import { profileWritePayload } from "./services/customerProfileMutation";
+import { patchPolicyContacts, type SavedPolicyPatch } from "./services/renewalReminderActions";
 import { rememberRenewalSnapshot } from "./services/renewalCache";
 import {
   emptyData,
@@ -599,6 +601,30 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     skipImportSyncRef.current = saved;
     setContacts(saved);
   };
+  const acceptPolicyPatch = (patch: SavedPolicyPatch) => {
+    setContacts(current => {
+      const next = patchPolicyContacts(current, patch);
+      if (next !== current) skipImportSyncRef.current = next;
+      return next;
+    });
+  };
+  const acceptSavedProfile = (saved: Contact, input: Contact, expected: Contact) => {
+    const changed = Object.keys(profileWritePayload(input, expected).contact) as (keyof Contact)[];
+    setContacts(current => {
+      const next = current.map(contact => {
+        if (contact.id !== saved.id) return contact;
+        const patched = { ...contact };
+        for (const key of changed) {
+          // Validating the identity should not also roll back a concurrent identity edit.
+          if (JSON.stringify(input[key]) !== JSON.stringify(expected[key]))
+            Object.assign(patched, { [key]: saved[key] });
+        }
+        return patched;
+      });
+      skipImportSyncRef.current = next;
+      return next;
+    });
+  };
   const beforePolicySave = async () => {
     await contactsWriteRef.current;
     if (contactsWriteFailedRef.current)
@@ -1104,7 +1130,8 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           "同名联系人已存在，请编辑已有联系人；跟进分类可在工作台中添加。",
         );
       const saved = await saveCustomerProfile(input, previous);
-      acceptSavedFollowup(saved);
+      if (previous) acceptSavedProfile(saved, input, previous);
+      else acceptSavedFollowup(saved);
     }
     setEditingContact(null);
   };
@@ -1799,7 +1826,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             contacts={filteredByCustomer}
             allContacts={contacts}
             onOpenRenewals={() => changeView("policies", "renewals")}
-            onPolicyContacts={acceptSavedPolicyContacts}
+            onPolicyPatch={acceptPolicyPatch}
             beforePolicySave={beforePolicySave}
             onImport={openChatImport}
             onImportAudio={openAudioImport}
@@ -1848,6 +1875,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             importFiles={policyImportFiles}
             onImportConsumed={() => setPolicyImportFiles(null)}
             onContacts={acceptSavedPolicyContacts}
+            onPolicyPatch={acceptPolicyPatch}
             beforeSave={beforePolicySave}
             contacts={contacts}
             visibleCustomerIds={new Set(filteredByCustomer.map(c=>c.id))}
@@ -2031,6 +2059,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         <RenewalWorkspace
           contacts={contacts}
           onContacts={acceptSavedPolicyContacts}
+            onPolicyPatch={acceptPolicyPatch}
           beforeSave={beforePolicySave}
           customerId={policyContactId}
           initialPolicyId={detailPolicyId}
@@ -2163,7 +2192,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           onOpenAiSettings={()=>setAiSettingsOpen(true)}
           onSaveProfile={async(input,expected)=>{
             if(contactsRef.current.some(c=>c.id!==input.id&&contactKey(c)===contactKey(input)))throw Error('同名联系人已存在，请检查备注名。');
-            const saved=await saveCustomerProfile(input,expected);acceptSavedFollowup(saved);return saved;
+            const saved=await saveCustomerProfile(input,expected);acceptSavedProfile(saved,input,expected);return saved;
           }}
           renderPolicies={() => (
             <RenewalWorkspace
@@ -2171,6 +2200,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
               contacts={contacts}
               scopeContactId={customerDetail.id}
               onContacts={acceptSavedPolicyContacts}
+            onPolicyPatch={acceptPolicyPatch}
               beforeSave={beforePolicySave}
               onEditContact={() => {
                 setEditingContact(
@@ -2258,7 +2288,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           onSave={saveAudioFollowup}
           onSaveProfile={async (input, expected) => {
             const saved = await saveCustomerProfile(input, expected);
-            acceptSavedFollowup(saved);
+            acceptSavedProfile(saved,input,expected);
             return saved;
           }}
           onClose={() => closeAudioImport()}

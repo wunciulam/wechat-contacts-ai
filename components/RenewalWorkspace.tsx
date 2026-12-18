@@ -10,12 +10,12 @@ import PolicyPaymentSummary, {
 } from "./PolicyPaymentSummary";
 import PolicyDashboard, { type PolicyTab } from "./PolicyDashboard";
 import RenewalQueue from "./RenewalQueue";
-import { markReminderContacted, type ReminderActionTarget } from "../services/renewalReminderActions";
+import { markOnePolicy, markReminderContacted, type ReminderActionTarget, type SavedPolicyPatch } from "../services/renewalReminderActions";
 import CustomerPolicyReminders from "./CustomerPolicyReminders";
 import PolicyDetail from "./PolicyDetail";
 import {
   saveImport,
-  savePolicyMark,
+  type PolicyMarkKind,
   deleteSelectedPolicies,
 } from "../services/renewalStorage";
 import React, { useEffect, useState } from "react";
@@ -49,6 +49,7 @@ export default function RenewalWorkspace({
   importFiles,
   onImportConsumed,
   onContacts,
+  onPolicyPatch,
   beforeSave,
   customerId,
   visibleCustomerIds,
@@ -67,6 +68,7 @@ export default function RenewalWorkspace({
   importFiles?: FileList | null;
   onImportConsumed?: () => void;
   onContacts: (c: Contact[]) => void;
+  onPolicyPatch: (patch: SavedPolicyPatch) => void;
   beforeSave?: () => Promise<unknown>;
   customerId?: string;
   scopeContactId?: string | null;
@@ -80,7 +82,8 @@ export default function RenewalWorkspace({
   onBatchDeleteContacts?: (ids: string[]) => void;
   onDeletePolicy?: (contactId: string, policyId: string) => void;
 }) {
-  const markPending = React.useRef(false);
+  const markPending = React.useRef(new Set<string>());
+  const [pendingPolicies, setPendingPolicies] = useState(markPending.current);
   const ownSnapshot = React.useRef<RenewalData>();
   const skipContactsMerge = React.useRef<Contact[]>();
   const [detailDirty, setDetailDirty] = useState(false);
@@ -364,73 +367,32 @@ export default function RenewalWorkspace({
       setBusy(false);
     }
   }
-  async function mark(p: ManagedPolicy, kind: string, dt?: string) {
-    if (!data) return;
-    if (markPending.current || busy || !cloudReady) return false;
-    markPending.current = true;
-    setBusy(true);
+  async function runPolicyAction(id: string, write: () => ReturnType<typeof markOnePolicy>) {
+    if (markPending.current.has(id) || busy || syncing || !cloudReady) return false;
+    markPending.current = new Set(markPending.current).add(id);
+    setPendingPolicies(markPending.current);
     setError("");
     try {
       await beforeSave?.();
-      const result = await savePolicyMark(p, kind, dt);
-      const update = (policy: ManagedPolicy): ManagedPolicy =>
-        policy.id === p.id
-          ? {
-              ...policy,
-              payments: result.payments,
-              ...(kind === "renewal" ? { renewed: result.renewed } : {}),
-            }
-          : policy;
-      const next = { ...data, policies: data.policies.map(update) };
-      const projected = contactsRef.current.map((c) =>
-        c.policies?.some((policy) => policy.id === p.id)
-          ? {
-              ...c,
-              policies: c.policies.map((policy) =>
-                update(policy as ManagedPolicy),
-              ),
-            }
-          : c,
-      );
-      ownSnapshot.current = next;
-      skipContactsMerge.current = projected;
-      rememberRenewalSnapshot(next);
-      onContacts(projected);
-      setData(next);
-      setSelected(next.policies.find((x) => x.id === p.id) || null);
+      const { patch } = await write();
+      onPolicyPatch(patch);
+      setSelected(current => current && patch(current));
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(e instanceof Error ? e.message : "保单状态未保存，请重试。");
       return false;
     } finally {
-      markPending.current = false;
-      setBusy(false);
+      const next = new Set(markPending.current);
+      next.delete(id);
+      markPending.current = next;
+      setPendingPolicies(next);
     }
   }
-  async function recordContact(item: ReminderActionTarget) {
-    if (item.type === "payment") {
-      await mark(item.policy, "contact", item.date);
-      return;
-    }
-    // Expiry has no installment. Never create a phantom unpaid payment for it.
-    if (markPending.current || busy || !cloudReady) return;
-    markPending.current = true;
-    setBusy(true);
-    setError("");
-    try {
-      await beforeSave?.();
-      const saved = await markReminderContacted(item, contactsRef.current);
-      ownSnapshot.current = saved.data;
-      skipContactsMerge.current = saved.contacts;
-      rememberRenewalSnapshot(saved.data);
-      onContacts(saved.contacts);
-      setData(saved.data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "联系记录未保存，请重试。");
-    } finally {
-      markPending.current = false;
-      setBusy(false);
-    }
+  function mark(p: ManagedPolicy, kind: PolicyMarkKind, dt?: string) {
+    return runPolicyAction(p.id, () => markOnePolicy(p, kind, dt));
+  }
+  function recordContact(item: ReminderActionTarget) {
+    return runPolicyAction(item.policy.id, () => markReminderContacted(item));
   }
   async function deletePolicies(
     contactId: string,
@@ -490,7 +452,7 @@ export default function RenewalWorkspace({
         mobileFullscreen
         mobileBack
         onClose={() => {
-          if (busy) return;
+          if (busy || (selected && markPending.current.has(selected.id))) return;
           if (detailDirty && !window.confirm("资料尚未保存，确认放弃修改？"))
             return;
           onCloseDetail();
@@ -511,7 +473,7 @@ export default function RenewalWorkspace({
             onDirtyChange={setDetailDirty}
             policy={policy}
             contacts={contacts}
-            busy={busy}
+            busy={busy || pendingPolicies.has(policy.id)}
             onMark={(date) => mark(policy, "payment", date)}
             onSave={async (p) => {
               if (
@@ -594,6 +556,7 @@ export default function RenewalWorkspace({
               name={caseOwner.remarkName || caseOwner.nickname}
               policies={data.policies}
               disabled={!cloudReady || busy || syncing || Boolean(syncError)}
+              pendingPolicies={pendingPolicies}
               onContact={item => void recordContact(item)}
               onConfirm={item => {
                 setSelected(item.policy);
@@ -638,6 +601,7 @@ export default function RenewalWorkspace({
               </Button>}
               <RenewalQueue items={tasks} contacts={contacts}
                 disabled={!cloudReady || syncing || !!syncError || busy}
+                pendingPolicies={pendingPolicies}
                 filtered={Boolean(scope || query || filter !== "all")}
                 onOpen={open}
                 onContact={item => void recordContact(item)}
@@ -732,7 +696,7 @@ export default function RenewalWorkspace({
             modal === "email"
           }
           onClose={() => {
-            if (busy) return;
+            if (busy || (selected && markPending.current.has(selected.id))) return;
             if (
               detailDirty &&
               modal === "detail" &&
@@ -957,7 +921,7 @@ export default function RenewalWorkspace({
               onDirtyChange={setDetailDirty}
               policy={selected}
               contacts={contacts}
-              busy={busy}
+              busy={busy || pendingPolicies.has(selected.id)}
               onSave={async (p) => {
                 if (
                   data.policies.some((x) => x.id !== p.id && key(x) === key(p))
@@ -989,7 +953,7 @@ export default function RenewalWorkspace({
               </div>
               <WorkspaceDialogFooter>
               <Button
-                disabled={busy}
+                disabled={busy || pendingPolicies.has(selected.id)}
                 className=""
                 onClick={async () => {
                   const saved = await mark(
@@ -1001,7 +965,7 @@ export default function RenewalWorkspace({
                 }}
                 variant="primary"
               >
-                {busy ? "正在保存…" : "确认标记"}
+                {busy || pendingPolicies.has(selected.id) ? "正在保存…" : "确认标记"}
               </Button>
               </WorkspaceDialogFooter>
             </>

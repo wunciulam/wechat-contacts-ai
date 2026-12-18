@@ -19,7 +19,6 @@ import {
 import {
   getRenewalSnapshot,
   loadRenewalSnapshot,
-  rememberRenewalSnapshot,
   subscribeRenewalSnapshot,
 } from "../services/renewalCache";
 import { isPreviewDataMode } from "../services/previewData";
@@ -32,6 +31,7 @@ import {
   markReminderPaid,
   reminderContacted,
   type ReminderActionTarget,
+  type SavedPolicyPatch,
 } from "../services/renewalReminderActions";
 import { reminderText } from "./policyReminderText";
 import { copyText } from "../services/clipboard";
@@ -96,7 +96,7 @@ function targetOf(item: DueItem): ReminderActionTarget {
 export default function RenewalReminderPanel({
   contacts,
   allContacts,
-  onContacts,
+  onPolicyPatch,
   beforeSave,
   onOpenCustomer,
   sectionRef,
@@ -105,7 +105,7 @@ export default function RenewalReminderPanel({
 }: {
   contacts: Contact[];
   allContacts: Contact[];
-  onContacts: (contacts: Contact[]) => void;
+  onPolicyPatch: (patch: SavedPolicyPatch) => void;
   beforeSave?: () => Promise<unknown>;
   sectionRef: React.Ref<HTMLElement>;
   onBackToTasks: () => void;
@@ -129,10 +129,8 @@ export default function RenewalReminderPanel({
   const [syncFailed, setSyncFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [saving, setSaving] = useState<{
-    id: string;
-    action: "contact" | "paid";
-  } | null>(null);
+  const saving = useRef(new Map<string, "contact" | "paid">());
+  const [pending, setPending] = useState(saving.current);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -193,7 +191,6 @@ export default function RenewalReminderPanel({
       }))
       .filter(group => group.items.length);
   }, [items, contacts]);
-  const pending = Boolean(saving);
   async function copyReminder(item: DueItem) {
     const policy = item.policy;
     const applicant = allContacts.find(c => c.id === policy.applicantId);
@@ -207,45 +204,25 @@ export default function RenewalReminderPanel({
     }
   }
 
-  async function saveContacted(item: DueItem) {
-    if (saving) return;
-    setSaving({ id: item.policy.id, action: "contact" });
+  async function saveItem(item: DueItem, action: "contact" | "paid") {
+    const id = item.policy.id;
+    if (saving.current.has(id)) return;
+    saving.current = new Map(saving.current).set(id, action);
+    setPending(saving.current);
     try {
       await beforeSave?.();
-      const { data, contacts: saved } = await markReminderContacted(
-        targetOf(item),
-        allContacts,
-      );
-      rememberRenewalSnapshot(data);
-      onContacts(saved);
-      notify("已记录联系");
+      const { patch } = await (action === "contact" ? markReminderContacted : markReminderPaid)(targetOf(item));
+      onPolicyPatch(patch);
+      notify(action === "contact" ? "已记录联系" : "已记录续费");
     } catch (e) {
-      notify(e instanceof Error ? e.message : "联系记录未保存，请重试。", {
+      notify(e instanceof Error ? e.message : (action === "contact" ? "联系记录未保存，请重试。" : "续费未保存，请重试。"), {
         tone: "error",
       });
     } finally {
-      setSaving(null);
-    }
-  }
-
-  async function savePaid(item: DueItem) {
-    if (saving) return;
-    setSaving({ id: item.policy.id, action: "paid" });
-    try {
-      await beforeSave?.();
-      const { data, contacts: saved } = await markReminderPaid(
-        targetOf(item),
-        allContacts,
-      );
-      rememberRenewalSnapshot(data);
-      onContacts(saved);
-      notify("已记录续费");
-    } catch (e) {
-      notify(e instanceof Error ? e.message : "续费未保存，请重试。", {
-        tone: "error",
-      });
-    } finally {
-      setSaving(null);
+      const next = new Map(saving.current);
+      next.delete(id);
+      saving.current = next;
+      setPending(next);
     }
   }
 
@@ -307,7 +284,8 @@ export default function RenewalReminderPanel({
                   : "";
                 const amountText = formatted === "待补充" ? "" : formatted;
                 const id = policy.id;
-                const busy = saving?.id === id;
+                const action = pending.get(id);
+                const busy = Boolean(action);
                 const contacted = reminderContacted(policy, item);
                 const name = group.name;
                 const product = policy.productName || "保单";
@@ -376,15 +354,15 @@ export default function RenewalReminderPanel({
                       </Button>}
                       <Button
                         size="sm"
-                        disabled={pending || contacted}
+                        disabled={busy || contacted}
                         aria-label={
                           contacted
                             ? `${name} ${product} 已记录联系`
                             : `标记 ${name} ${product} 已联系`
                         }
-                        onClick={() => void saveContacted(item)}
+                        onClick={() => void saveItem(item, "contact")}
                       >
-                        {busy && saving?.action === "contact"
+                        {action === "contact"
                           ? "处理中…"
                           : contacted
                             ? "已联系"
@@ -393,11 +371,11 @@ export default function RenewalReminderPanel({
                       <Button
                         size="sm"
                         variant="secondary"
-                        disabled={pending}
+                        disabled={busy}
                         aria-label={`标记 ${name} ${product} 已续费`}
-                        onClick={() => void savePaid(item)}
+                        onClick={() => void saveItem(item, "paid")}
                       >
-                        {busy && saving?.action === "paid"
+                        {action === "paid"
                           ? "处理中…"
                           : "标记已续费"}
                       </Button>

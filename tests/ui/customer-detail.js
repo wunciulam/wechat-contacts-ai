@@ -170,11 +170,12 @@ async (page) => {
     (await edit.getByRole("button", { name: "添加保单", exact: true }).count())
   )
     throw Error("profile editor duplicates domain tabs");
-  page._follow.profileFail=true;await edit.getByLabel("地址",{exact:true}).fill("统一客户详情回归地址");await edit.getByRole('alert').waitFor();
-  await Promise.all([page.waitForResponse(r=>r.url().endsWith('/rpc/save_customer_profile_v1')&&r.status()===409),detail.getByRole('tab',{name:'跟进',exact:true}).click()]);await detail.getByRole('button',{name:'重试',exact:true}).waitFor();
-  if(await detail.getByRole('tab',{name:'资料',exact:true}).getAttribute('aria-selected')!=='true')throw Error('failed autosave navigation lost draft');
-  page._follow.profileFail=false;await edit.getByRole('button',{name:'重试',exact:true}).click();await page.getByText('客户资料已保存',{exact:true}).waitFor();
-  if(await edit.getByLabel('地址',{exact:true}).inputValue()!=='统一客户详情回归地址')throw Error('autosave changed draft');
+  page._follow.profileFail=true;await edit.getByLabel("地址",{exact:true}).fill("统一客户详情回归地址");
+  const saveProfile=edit.getByRole('button',{name:'保存',exact:true});
+  await saveProfile.click();await edit.getByRole('alert').filter({hasText:'客户资料已在另一页面修改'}).waitFor();
+  if(await edit.getByLabel('地址',{exact:true}).inputValue()!=='统一客户详情回归地址')throw Error('failure lost draft');
+  page._follow.profileFail=false;await saveProfile.click();await page.getByText('客户资料已保存',{exact:true}).waitFor();
+  if(await edit.getByLabel('地址',{exact:true}).inputValue()!=='统一客户详情回归地址')throw Error('save changed draft');
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "跟进看板", exact: true, selected:true }).waitFor();
   await page.getByRole("button", { name: /保单管理/ }).click();
