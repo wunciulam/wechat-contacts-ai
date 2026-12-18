@@ -13,7 +13,7 @@ import Button, { IconButton } from "./ui/Button";
 type Item = ReturnType<typeof reminderItems>[number];
 
 export default function RenewalQueue({
-  items, contacts, disabled, pendingPolicies, onOpen, onContact, onConfirm, filtered,
+  items, contacts, disabled, pendingPolicies, onOpen, onOpenCustomer, onContact, onConfirm, onNonRenewal, filtered, archived,
 }: {
   items: Item[];
   contacts: Contact[];
@@ -21,12 +21,16 @@ export default function RenewalQueue({
   pendingPolicies: ReadonlySet<string>;
   filtered: boolean;
   onOpen: (policy: ManagedPolicy) => void;
+  onOpenCustomer?: (contact: Contact) => void;
+  onNonRenewal: (policy: ManagedPolicy) => void;
+  archived?: ManagedPolicy[];
   onContact: (item: Item) => void;
   onConfirm: (item: Item) => void;
 }) {
   const [copied, setCopied] = React.useState<string>();
   const timer = React.useRef<ReturnType<typeof setTimeout>>();
   React.useEffect(() => () => clearTimeout(timer.current), []);
+  const directory = new Map(contacts.map(c => [c.id, c]));
   const names = new Map(contacts.map(c => [c.id, c.remarkName || c.nickname]));
   const applicant = (item: Item) =>
     names.get(item.policy.applicantId || "") || item.policy.applicant || "投保人待补充";
@@ -38,18 +42,25 @@ export default function RenewalQueue({
       timer.current = setTimeout(() => setCopied(undefined), 1800);
     } catch { notify("复制失败，请重试。", { tone: "error" }); }
   }
-  const identity = (item: Item) => {
-    const p = item.policy;
-    const name = applicant(item);
-    return <Button className="wb-renewal-entry-title" variant="plain" onClick={() => onOpen(p)}>
-      <WorkbenchAvatar name={name} size={30} />
+  const identity = (p: ManagedPolicy) => {
+    const name = names.get(p.applicantId || "") || p.applicant || "投保人待补充";
+    const owner = directory.get(p.applicantId || "");
+    return <div className="wb-renewal-entry-title">
+      {owner && onOpenCustomer ? (
+        <Button variant="plain" className="wb-renewal-avatar" aria-label={`查看${name}的客户详情`}
+          onClick={() => onOpenCustomer(owner)}>
+          <WorkbenchAvatar name={name} size={30} />
+        </Button>
+      ) : <WorkbenchAvatar name={name} size={30} />}
       <span>
         <strong>{name}</strong>
         {p.insured && p.insured !== p.applicant && <small>被保人 {p.insured}</small>}
-        <span>{p.productName || "未命名保单"}</span>
+        <Button variant="plain" className="wb-renewal-product" onClick={() => onOpen(p)}>
+          {p.productName || "未命名保单"}
+        </Button>
         <small>{p.policyNumber || "保单号待补充"}</small>
       </span>
-    </Button>;
+    </div>;
   };
   const actions = (item: Item) => {
     const contacted = reminderContacted(item.policy, item);
@@ -69,6 +80,9 @@ export default function RenewalQueue({
       <Button disabled={disabled || saving} size="sm" onClick={() => onConfirm(item)}>
         {item.type === "payment" ? "确认已缴费" : "确认已续保"}
       </Button>
+      <Button variant="text" className="wb-renewal-decision-action" disabled={disabled || saving} onClick={() => onNonRenewal(item.policy)}>
+        客户不续期
+      </Button>
     </div>;
   };
   const fields = (item: Item) => {
@@ -83,6 +97,22 @@ export default function RenewalQueue({
     };
   };
 
+  if (archived) return archived.length ? (
+    <div className="wb-renewal-archive">
+      {archived.map(policy => (
+        <article key={policy.id} className="wb-renewal-entry wb-renewal-archived">
+          {identity(policy)}
+          <div className="wb-renewal-archived-note">
+            <strong>客户不续期</strong>
+            <span>{policy.nonRenewal?.note || "未填写原因"}</span>
+          </div>
+          <Button size="sm" disabled={disabled || pendingPolicies.has(policy.id)} onClick={() => onNonRenewal(policy)}>
+            撤销不续期
+          </Button>
+        </article>
+      ))}
+    </div>
+  ) : <p className="wb-renewal-empty" role="status">暂无客户不续期记录</p>;
   if (!items.length) return <p className="wb-renewal-empty" role="status">
     {filtered ? "暂无符合条件的待续期保单" : "30 天内暂无已知待缴费或到期续保记录。日期不全的保单请到“全部保单”核对。"}
   </p>;
@@ -91,7 +121,7 @@ export default function RenewalQueue({
       {items.map(item => {
         const info = fields(item);
         return <article key={item.policy.id} className="wb-renewal-entry" data-kind={item.type}>
-          {identity(item)}
+          {identity(item.policy)}
           {info.date}
           <dl className="my-3 grid grid-cols-2 gap-3 text-sm">
             <div><dt className="text-xs text-gray-500">{info.label}</dt>
@@ -114,7 +144,7 @@ export default function RenewalQueue({
           {items.map(item => {
             const info = fields(item);
             return <tr key={item.policy.id} data-kind={item.type} className="border-b border-gray-100">
-              <td>{identity(item)}</td>
+              <td>{identity(item.policy)}</td>
               <td>{info.date}</td>
               <td><small>{info.label}</small>{info.amount}</td>
               <td>{info.periods}</td>

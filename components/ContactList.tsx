@@ -291,6 +291,7 @@ export const ContactList: React.FC<ContactListProps> = ({
             {filteredContacts.map(contact => {
               const selected = selectedIds.has(contact.id);
               const latest = latestNote(contact);
+              const policyCount = new Set(contact.policies?.map(policy => policy.id)).size;
               const name = contact.remarkName || contact.nickname || '未命名客户';
               return (
                 <div key={contact.id} className={'contact-card' + (selectionMode ? ' selection-mode' : '')}
@@ -311,15 +312,9 @@ export const ContactList: React.FC<ContactListProps> = ({
                     <div><span>最近进展</span>{latest?.date && <time dateTime={latest.date}>{latest.date}</time>}</div>
                     {latest ? <ExpandableText text={latest.content} lines={3}/> : <span>暂无记录</span>}
                   </div>
-                  <div className="wb-directory-details">
-                    <ContactProducts contact={contact}/>
-                    {contact.remarkInfo && (
-                      <div className="wb-directory-remark">
-                        <span>备注</span>
-                        <ExpandableText text={contact.remarkInfo} lines={2}/>
-                      </div>
-                    )}
-                  </div>
+                  {policyCount > 0 && (
+                    <div className="wb-directory-policy-count">已购 {policyCount} 份保单</div>
+                  )}
                   <div className="wb-directory-meta">
                     <ContactLabels tags={contact.tags} />
                     <WechatId value={contact.wxid} />

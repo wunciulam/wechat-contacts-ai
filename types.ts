@@ -61,7 +61,10 @@ export interface MingyaPolicyData extends Partial<MingyaFinancial> {
   risks: { name:string; premium:string; coverage:string; main:boolean; paymentPeriod:string; insurancePeriod:string; effectiveDate:string; endDate:string; state:string; insureds:string[] }[];
 }
 
+export interface NonRenewalDecision { note: string; at: string }
+
 export interface Policy {
+  nonRenewal?: NonRenewalDecision | null;
   id: string;
   policyNumber: string;
   applicationNumber?: string;

@@ -424,3 +424,28 @@
     .followup-workspace .followup-renewal .wb-renewal-link {min-height:44px;font-size:13px}
   }
 }
+@layer components {
+  .wb-renewal-avatar { flex:none; border-radius:50%; }
+  .wb-renewal-avatar:hover .wb-avatar { box-shadow:0 0 0 2px var(--work-line); }
+  .wb-renewal-entry-title .wb-renewal-product {
+    display:block; max-width:100%; margin-block:2px; text-align:left;
+    color:var(--work-action); font-size:13px; overflow-wrap:anywhere;
+  }
+  .wb-renewal-product:hover { text-decoration:underline; text-underline-offset:3px; }
+  .wb-renewals .wb-renewal-filters, .wb-renewal-actions { flex-wrap:wrap; }
+  .wb-policy-nonrenewal {
+    display:grid; gap:4px; margin-bottom:12px; padding:12px;
+    border-radius:var(--work-control-radius); background:var(--work-tint);
+    overflow-wrap:anywhere; white-space:pre-wrap;
+  }
+  .wb-renewal-actions .wb-renewal-decision-action { font-size:12px; white-space:nowrap; }
+  .wb-renewal-archive { display:grid; gap:12px; }
+  .wb-renewal-archived {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+    align-items:start; gap:16px; padding:16px;
+  }
+  .wb-renewal-archived-note, .wb-renewal-note-field { display:grid; gap:6px; }
+  .wb-renewal-archived-note span { color:var(--work-muted); overflow-wrap:anywhere; white-space:pre-wrap; }
+  .wb-renewal-note-field { margin-top:12px; }
+  @media(max-width:767px) { .wb-renewal-archived { grid-template-columns:minmax(0,1fr); justify-items:start; } }
+}

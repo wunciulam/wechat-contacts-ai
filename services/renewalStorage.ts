@@ -2,7 +2,7 @@ import { supabase } from "./supabaseService";
 import { resolveSpaceId } from "./appSpace";
 import { nextPayment as importNextPayment } from "./renewal";
 import type { RenewalData } from "./renewal";
-import type { Contact } from "../types";
+import type { Contact, NonRenewalDecision } from "../types";
 // One PostgREST insert statement commits both rows together; rejected on any constraint failure.
 export async function saveImport(data: RenewalData, contacts: Contact[]) {
   const appId = resolveSpaceId();
@@ -30,10 +30,10 @@ export async function saveImport(data: RenewalData, contacts: Contact[]) {
   return saved as Contact[];
 }
 
-export type PolicyMarkKind = 'contact' | 'expiry_contact' | 'payment' | 'renewal';
-export interface PolicyMarkResult { payments: import('./renewal').Payment[]; renewed?: boolean; reminderContacted?: {date: string; at: string} | null }
+export type PolicyMarkKind = 'contact' | 'expiry_contact' | 'payment' | 'renewal' | 'non_renewal';
+export interface PolicyMarkResult { payments: import('./renewal').Payment[]; renewed?: boolean; nonRenewal?: NonRenewalDecision | null; reminderContacted?: {date: string; at: string} | null }
 // Send only the selected installment; the database updates both projections atomically.
-export async function savePolicyMark(policy: import('./renewal').ManagedPolicy, kind: PolicyMarkKind, date?: string): Promise<PolicyMarkResult> {
+export async function savePolicyMark(policy: import('./renewal').ManagedPolicy, kind: PolicyMarkKind, date?: string, targetNote?: string | null): Promise<PolicyMarkResult> {
   const appId = resolveSpaceId();
   if (!appId) throw new Error('数据空间尚未就绪，请刷新后重试');
   const payment = policy.payments.find(p => p.date === date);
@@ -43,12 +43,13 @@ export async function savePolicyMark(policy: import('./renewal').ManagedPolicy, 
   try {
     const { data, error } = await supabase.rpc('mark_policy_installment_v1', {
       p_app_id: appId, p_policy_id: policy.id, p_kind: kind, p_date: date || null,
-      p_expected: kind === 'renewal' ? Boolean(policy.renewed) : payment || null,
+      p_expected: kind === 'non_renewal' ? policy.nonRenewal ?? null : kind === 'renewal' ? Boolean(policy.renewed) : payment || null,
       p_seed: seed || null,
-      p_target: kind === 'renewal' ? !policy.renewed : (payment?.status === '已缴费' ? '未缴费' : '已缴费'),
+      p_target: kind === 'non_renewal' ? targetNote ?? null : kind === 'renewal' ? !policy.renewed : (payment?.status === '已缴费' ? '未缴费' : '已缴费'),
     }).abortSignal(controller.signal);
     if (error) throw new Error(error.message || '保存失败，请重试');
     if (!Array.isArray(data?.payments) || (kind === 'expiry_contact' && data.reminderContacted?.date !== date)) throw new Error('未收到保存确认，请刷新核对。');
+    if (kind === 'non_renewal' && (targetNote == null ? data.nonRenewal !== null : data.nonRenewal?.note !== targetNote || !data.nonRenewal?.at)) throw new Error('未收到保存确认，请刷新核对。');
     return data;
   } catch (e) {
     if (controller.signal.aborted) throw new Error('保存超时，请刷新核对状态后重试。');

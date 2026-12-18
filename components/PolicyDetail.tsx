@@ -48,6 +48,10 @@ export default function PolicyDetail({
   const paymentEnd = policy.paymentEndDate || paymentTermEnd(policy);
   return (
     <div className="wb-policy-detail">
+      {policy.nonRenewal && <div className="wb-policy-nonrenewal">
+        <strong>客户不续期</strong>
+        {policy.nonRenewal.note && <span>{policy.nonRenewal.note}</span>}
+      </div>}
       <div className="wb-policy-heading">
         <div className="min-w-0">
           <div className="wb-policy-heading-title">

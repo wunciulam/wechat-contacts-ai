@@ -253,7 +253,15 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
             const policy = policies.find(p => p.id === body.p_policy_id);
             const conflict = () => send(res, 409, {message:'保单已变化，请刷新后重试'});
             if (!policy) return conflict();
-            if (body.p_kind === 'renewal') {
+            if (body.p_kind === 'non_renewal') {
+              const target = body.p_target;
+              if (target != null && (typeof target !== 'string' || target.length > 300)) {
+                return send(res, 400, {message:'不续期原因最多 300 字'});
+              }
+              const unchanged = target == null ? !policy.nonRenewal : policy.nonRenewal?.note === target;
+              if (!unchanged && !isDeepStrictEqual(policy.nonRenewal ?? null, body.p_expected)) return conflict();
+              if (!unchanged) policy.nonRenewal = target == null ? null : {note:target, at:new Date().toISOString()};
+            } else if (body.p_kind === 'renewal') {
               if (Boolean(policy.renewed) !== body.p_expected) return conflict();
               policy.renewed = body.p_target;
             } else if (body.p_kind === 'expiry_contact') {
@@ -274,10 +282,10 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
             }
             for (const c of nextData.contacts as Contact[]) {
               const linked = c.policies?.find(p => p.id === policy.id);
-              if (linked) Object.assign(linked,{payments:policy.payments, renewed:policy.renewed, reminderContacted:policy.reminderContacted});
+              if (linked) Object.assign(linked,{payments:policy.payments, renewed:policy.renewed, reminderContacted:policy.reminderContacted, nonRenewal:policy.nonRenewal??null});
             }
             save(nextData);
-            return send(res,200,{payments:policy.payments,renewed:Boolean(policy.renewed),reminderContacted:policy.reminderContacted});
+            return send(res,200,{payments:policy.payments,renewed:Boolean(policy.renewed),reminderContacted:policy.reminderContacted, nonRenewal:policy.nonRenewal??null});
           }
           if (url.pathname === '/rest/v1/app_data') {
             for (const entry of Array.isArray(body) ? body : [body]) {

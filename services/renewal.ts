@@ -273,7 +273,7 @@ export function dueItems(policies: ManagedPolicy[], now = today()) {
   end.setUTCDate(end.getUTCDate() + 30);
   const limit = end.toISOString().slice(0, 10);
   return policies
-    .filter((p) => !inactive(p.status) && !p.status.includes('明亚状态'))
+    .filter((p) => !p.nonRenewal && !inactive(p.status) && !p.status.includes('明亚状态'))
     .flatMap((p) => {
       const pay = nextPayment(p,now);
       const items: {

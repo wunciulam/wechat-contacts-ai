@@ -98,7 +98,7 @@
   .wb-directory-record>span, .wb-directory-remark>.expandable-text-block, .wb-directory-products {
     color:var(--work-action);
   }
-  .wb-directory-details { margin-top:12px; min-width:0; align-self:start; }
+  .wb-directory-policy-count { margin-top:12px; color:var(--work-muted); font-size:12px; line-height:18px; }
   .wb-directory-products, .wb-directory-remark, .wb-directory-products>div { display:grid; gap:4px; }
   .wb-directory-products>div, .wb-directory-remark {
     grid-template-columns:32px minmax(0,1fr); align-items:baseline;

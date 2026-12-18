@@ -34,14 +34,15 @@ export function confirmedPolicyPatch(policyId: string, kind: PolicyMarkKind, res
   return policy => {
     if (policy.id !== policyId) return policy;
     if (kind === "expiry_contact") return { ...policy, reminderContacted: result.reminderContacted };
+    if (kind === "non_renewal") return { ...policy, nonRenewal: result.nonRenewal ?? null };
     if (kind === "renewal") return { ...policy, renewed: Boolean(result.renewed) };
     return { ...policy, payments: result.payments };
   };
 }
 
-export async function markOnePolicy(policy: ManagedPolicy, kind: PolicyMarkKind, date?: string) {
+export async function markOnePolicy(policy: ManagedPolicy, kind: PolicyMarkKind, date?: string, targetNote?: string | null) {
   if (!getRenewalSnapshot()) await loadRenewalSnapshot();
-  const result = await savePolicyMark(policy, kind, date);
+  const result = await savePolicyMark(policy, kind, date, targetNote);
   const patch = confirmedPolicyPatch(policy.id, kind, result);
   // Read the snapshot on completion, not on click: another row may have already saved.
   const snapshot = getRenewalSnapshot()!;

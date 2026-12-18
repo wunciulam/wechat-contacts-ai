@@ -1,6 +1,6 @@
 import BuddyEmptyState from "./BuddyEmptyState";
 import Button from "./ui/Button";
-import Input from "./ui/Input";
+import Input, { Textarea } from "./ui/Input";
 import Select from "./ui/Select";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
 import { WorkbenchAvatar } from "./WorkbenchAvatar";
@@ -86,6 +86,7 @@ export default function RenewalWorkspace({
   const [pendingPolicies, setPendingPolicies] = useState(markPending.current);
   const ownSnapshot = React.useRef<RenewalData>();
   const skipContactsMerge = React.useRef<Contact[]>();
+  const [nonRenewalNote, setNonRenewalNote] = useState("");
   const [detailDirty, setDetailDirty] = useState(false);
   const [renewalContactId, setRenewalContactId] = useState<string>();
   useEffect(() => {
@@ -501,17 +502,22 @@ export default function RenewalWorkspace({
     return <div className="p-6">{error || "正在读取保单与续费数据…"}</div>;
   const visible = new Map(contacts.filter(c => !visibleCustomerIds || visibleCustomerIds.has(c.id))
     .map(c => [c.id, c]));
-  const due = dashboardProps.embedded ? [] : reminderItems(data.policies.filter(p =>
-    visible.has(p.applicantId || "") || visible.has(p.insuredId || "")));
+  const visiblePolicies = dashboardProps.embedded ? [] : data.policies.filter(p =>
+    visible.has(p.applicantId || "") || visible.has(p.insuredId || ""));
+  const due = reminderItems(visiblePolicies);
   const query = search.trim().toLowerCase();
   const scope = renewalContactId && visible.get(renewalContactId);
-  const tasks = due.filter(({ type, policy }) => {
-    if (filter !== "all" && type !== filter) return false;
+  const matchesRenewalSearch = (policy: ManagedPolicy) => {
     if (scope && scope.id !== policy.applicantId && scope.id !== policy.insuredId) return false;
     if (!query) return true;
     return [policy.productName, policy.policyNumber]
       .some(value => String(value ?? "").toLowerCase().includes(query));
-  });
+  };
+  const tasks = due.filter(({ type, policy }) => (filter === "all" || type === filter) && matchesRenewalSearch(policy));
+  const archived = visiblePolicies.filter(p => p.nonRenewal && matchesRenewalSearch(p))
+    .sort((a, b) => b.nonRenewal!.at.localeCompare(a.nonRenewal!.at));
+  const isDecision = modal === "non-renewal" || modal === "restore-renewal";
+  const restore = modal === "restore-renewal";
   const remainingLabel = (p: ManagedPolicy) => {
     const n = remainingInstallments(p);
     return n === undefined ? "待补充" : `${n} 期`;
@@ -590,16 +596,24 @@ export default function RenewalWorkspace({
             <div className="renewal-page-content space-y-4">
               <div className="wb-renewal-tools">
                 <div className="wb-renewal-filters" role="group" aria-label="续期类型">
-                  {[["all", "全部"], ["payment", "待缴费"], ["renewal", "到期续保"]].map(([value, title]) =>
+                  {[["all", "全部"], ["payment", "待缴费"], ["renewal", "到期续保"], ["non-renewal", "客户不续期"]].map(([value, title]) =>
                     <Button key={value} aria-pressed={filter === value} className="wb-renewal-filter"
                       variant="plain" onClick={() => setFilter(value)}>{title}</Button>)}
                 </div>
-                <span className="wb-renewal-window">30 天内，含逾期</span>
+                <span className="wb-renewal-window">{filter === "non-renewal" ? "已停止续期提醒" : "30 天内，含逾期"}</span>
               </div>
               {scope && <Button variant="text" onClick={() => setRenewalContactId(undefined)}>
                 {scope.remarkName || scope.nickname} · 查看所有客户
               </Button>}
               <RenewalQueue items={tasks} contacts={contacts}
+                archived={filter === "non-renewal" ? archived : undefined}
+                onOpenCustomer={dashboardProps.onOpenCustomer}
+                onNonRenewal={policy => {
+                  setError("");
+                  setNonRenewalNote(policy.nonRenewal?.note ?? "");
+                  setSelected(policy);
+                  setModal(policy.nonRenewal ? "restore-renewal" : "non-renewal");
+                }}
                 disabled={!cloudReady || syncing || !!syncError || busy}
                 pendingPolicies={pendingPolicies}
                 filtered={Boolean(scope || query || filter !== "all")}
@@ -663,7 +677,8 @@ export default function RenewalWorkspace({
         <WorkspaceDialog
           className="wb-policy-dialog"
           title={
-            modal === "history" ? "导入记录" : modal === "detail"
+            isDecision ? (restore ? "撤销不续期" : "记录客户不续期")
+            : modal === "history" ? "导入记录" : modal === "detail"
               ? "保单详情"
               : modal === "import"
                 ? "导入预览"
@@ -678,7 +693,7 @@ export default function RenewalWorkspace({
                         : "确认本期已缴费"
           }
           compact={
-            modal === "settings" ||
+            isDecision || modal === "settings" ||
             modal === "history" ||
             modal.startsWith("paid:") ||
             modal === "renewed"
@@ -943,6 +958,32 @@ export default function RenewalWorkspace({
               }}
               onMark={(date) => mark(selected, "payment", date)}
             />
+          )}
+          {isDecision && selected && (
+            <>
+              <div className="wb-policy-confirm">
+                <strong>{selected.productName}</strong>
+                <span>{selected.policyNumber}</span>
+                <span>{restore
+                  ? "撤销后，符合条件的保单会重新出现在续期提醒里。"
+                  : "仅停止这份保单的续期提醒，不更改保单状态或缴费记录。"}</span>
+              </div>
+              {!restore && <label className="wb-renewal-note-field">
+                <span>不续期原因（选填）</span>
+                <Textarea rows={3} maxLength={300} value={nonRenewalNote}
+                  onChange={e => setNonRenewalNote(e.target.value)} placeholder="例如：客户已在其他渠道配置保障" />
+              </label>}
+              <WorkspaceDialogFooter>
+                <Button disabled={pendingPolicies.has(selected.id)} onClick={() => { setError(""); setModal(""); }}>取消</Button>
+                <Button variant="primary" disabled={busy || pendingPolicies.has(selected.id)} onClick={async () => {
+                  const saved = await runPolicyAction(selected.id, () =>
+                    markOnePolicy(selected, "non_renewal", undefined, restore ? null : nonRenewalNote.trim()));
+                  if (saved) setModal("");
+                }}>
+                  {pendingPolicies.has(selected.id) ? "正在保存…" : restore ? "确认撤销" : "保存记录"}
+                </Button>
+              </WorkspaceDialogFooter>
+            </>
           )}
           {(modal.startsWith("paid:") || modal === "renewed") && selected && (
             <>
