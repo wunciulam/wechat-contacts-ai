@@ -163,6 +163,7 @@ function command(args) {
   await run("workbench renewal reminders and copy", "renewal-reminders.js");
   await run("fixture reset", "setup.js");
   await run("row-scoped reminder writes and failure recovery", "renewal-row-saving.js");
+  await run("fixture reset", "setup.js");
   await run("renewal decision, customer link and contact cards", "renewal-decision.js");
   await run("fixture reset", "setup.js");
   await run("workbench section navigation", "workbench-navigation.js");
