@@ -65,6 +65,7 @@ interface ImportModalProps {
   registerCanLeave?:(handler:(()=>boolean|Promise<boolean>)|null)=>void;
   onMingyaImport?: () => void;
   onFwdImport?: () => void;
+  onKachaImport?: () => void;
   onPolicyImport?: (files: FileList) => void;
   relatedPolicies?: Policy[];
   onPolicyDetail?: (p: Policy) => void;
@@ -81,7 +82,7 @@ interface ImportModalProps {
   ) => Promise<Contact>;
   onTableSave?: (data: ExtractedTableData) => void;
   initialData?: Contact | null;
-  initialTab?: "manual" | "ai" | "table" | "policies" | "fwd";
+  initialTab?: "manual" | "ai" | "table" | "policies" | "fwd" | "kachabao";
   allTags?: string[];
 }
 
@@ -95,6 +96,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
   isOpen,
   onMingyaImport,
   onFwdImport,
+  onKachaImport,
   onPolicyImport,
   onClose,
   onImportChat,
@@ -126,7 +128,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
     ).filter((p) => !excludedPolicyImport(p.status));
   const profileBaseline = useRef<NewContact | null>(initialData?{...initialData,policies:initialData.policies||[],progressHistory:initialData.progressHistory||[]}:null);
   const [activeTab, setActiveTab] = useState<
-    "manual" | "ai" | "table" | "policies" | "fwd"
+    "manual" | "ai" | "table" | "policies" | "fwd" | "kachabao"
   >(initialData?"manual":initialTab==="ai"||initialTab==="table"?"manual":initialTab||"manual");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -804,6 +806,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
           >
             FWD 采集
           </Button>
+          <Button variant="plain" aria-pressed={activeTab === "kachabao"} onClick={() => setActiveTab("kachabao")}>咔嚓保采集</Button>
           <Button
             onClick={() => setActiveTab("manual")}
             aria-pressed={activeTab === "manual"}
@@ -840,6 +843,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
               </BuddyEmptyState>
             </section>
           )}
+          {activeTab === "kachabao" && onKachaImport && <section className="wb-capture-step"><BuddyEmptyState scene="check" title="咔嚓保保单" description="只收投保完成订单" details="读取当前账号的投保订单，核对客户归属后再导入。"><Button variant="primary" onClick={onKachaImport}><Upload size={16} aria-hidden/>打开咔嚓保采集</Button></BuddyEmptyState></section>}
           {activeTab === "fwd" && onFwdImport && (
             <section className="wb-capture-step">
               <BuddyEmptyState scene="fwd" title="富卫保单" description="登录后采集"

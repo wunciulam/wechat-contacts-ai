@@ -73,6 +73,7 @@ export default function PolicyDetail({
         <h4>下一次缴费</h4>
         <PolicyPaymentSummary policy={policy}/>
       </section>
+      {!editing && policy.kachabao && <dl className="wb-policy-facts"><div><dt>保单来源</dt><dd>咔嚓保</dd></div><div><dt>来源订单号</dt><dd>{policy.kachabao.orderId}</dd></div></dl>}
       {!editing && groups.map(group=><dl className="wb-policy-facts" key={group[0]}>
         {group.map(key=>{
           const raw=key==='paymentEndDate'?paymentEnd:policy[key];
