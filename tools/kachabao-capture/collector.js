@@ -55,7 +55,7 @@ async function request(path, method, params) {
   try {
     const res = await fetch(url,{
       method, credentials:'same-origin', redirect:'error', cache:'no-store',
-      ...(method==='POST'?{headers:{'Content-Type':'application/x-www-form-urlencoded'},body:payload.toString()}:{}),
+      ...(method==='POST'?{headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},body:payload.toString()}:{}),
       signal:controller.signal,
     });
     if (!res.ok || !res.body) throw requestError();

@@ -42,6 +42,7 @@ test('automatic capture: checks a complete status-only export, with all renewal 
     const params=new URLSearchParams(call.opts.method==='POST'?call.opts.body:call.url.split('?')[1]);
     assert.equal(params.get('dealState'),'5'); assert.equal(params.get('renewalType'),'0'); assert.equal(params.get('insuranceBegTime'),'');
     assert.equal(call.opts.redirect,'error'); assert.equal(call.opts.credentials,'same-origin');
+    if(call.opts.method==='POST') assert.equal(call.opts.headers['X-Requested-With'],'XMLHttpRequest');
   }
   assert.ok(calls[1].url.includes('checkParams')); assert.ok(calls[2].url.includes('exportDeals'));
 });
