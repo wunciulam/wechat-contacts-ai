@@ -39,7 +39,7 @@ export default function KachabaoImportModal({onLoad,onApply,onClose}:Props){
  <Button variant="primary" disabled={locked} onClick={start}><Download size={16}/> {state==='waiting'?'正在采集…':state==='reading'?'正在读取…':'采集投保完成订单'}</Button></BuddyEmptyState>}
  <div className="flex flex-wrap items-center gap-3"><a className="ui-text-button" href="/downloads/kachabao-capture-v1.0.0.zip" download>下载采集插件</a><a className="ui-text-button" href={ORDER} target="_blank" rel="noopener noreferrer">打开咔嚓保</a>
  <Button variant="text" disabled={locked} onClick={()=>picker.current?.click()}><Upload size={14}/>选择官网 CSV</Button><Input ref={picker} type="file" accept=".csv,text/csv" className="hidden" aria-label="选择咔嚓保 CSV" onChange={e=>void file(e.target.files?.[0])}/></div>
- {!packet&&<details className="text-sm text-gray-600"><summary>首次使用</summary><p>解压插件，在 Chrome「管理扩展程序」开启开发者模式并加载解压后的文件夹；刷新保宝后采集。也可在咔嚓保「投保订单」导出 CSV 后选择文件。</p></details>}
+ {!packet&&<details className="text-sm text-gray-600"><summary>首次使用</summary><p>解压插件，在 Chrome「管理扩展程序」开启开发者模式并加载解压后的文件夹；刷新保宝后采集。浏览器会弹出授权确认，仅在保宝正式站 baobao-46d.pages.dev（本地测试限 localhost:4197 或 127.0.0.1:4197）且确认本次采集时继续，其他站点不要授权。也可在咔嚓保「投保订单」导出 CSV 后选择文件。</p></details>}
  {packet&&plan&&<><h3 className="text-base font-semibold">导入预览</h3><p className="text-sm">读取 {packet.total} 条 · 投保完成 {packet.rows.length} 条 · 过滤其他状态 {packet.filtered} 条</p>
  <p className="text-sm text-gray-600">{plan.changed} 份待保存 · {plan.unresolved} 条待核对。不会覆盖现有的缴费记录或不续期决定。</p>
  {!plan.items.length&&<p>没有投保完成的订单。</p>}

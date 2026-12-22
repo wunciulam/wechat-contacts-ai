@@ -736,7 +736,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     try {
       await beforePolicySave();
       if (JSON.stringify(contactsRef.current)!==snapshot.localVersion || (previewMode && snapshot.renewalData!==getRenewalSnapshot())) throw Error("资料已变化，请重新预览。");
-      const expected=plan.renewalData.policies.filter(p=>p.kachabao);
+      const changedKeys=new Set(plan.items.filter(item=>item.action==="新增"||item.action==="补充").map(item=>item.key));
+      const expected=plan.renewalData.policies.filter(p=>p.kachabao&&changedKeys.has(JSON.stringify([p.kachabao.orderId.trim(),p.policyNumber.trim().toUpperCase(),p.effectiveDate.trim()])));
+      if(expected.length!==plan.changed) throw Error("导入预览数据不一致，请重新采集。");
       if(!previewMode) await commitContactImport(snapshot,plan.contacts,plan.renewalData);
       const saved=previewMode?plan:await readContactImportSnapshot();
       const managed=new Map(saved.renewalData.policies.map(p=>[p.id,p]));
