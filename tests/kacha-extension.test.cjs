@@ -7,22 +7,26 @@ const base=path.resolve(__dirname,'../tools/kachabao-capture');
 const source=name=>fs.readFileSync(path.join(base,name),'utf8');
 const portal='https://www.kachabao.com/index/pcHome/order';
 const app='https://baobao-46d.pages.dev/';
+const currentVersion=JSON.parse(source('manifest.json')).version;
 const nonce='f0000000-0000-0000-0000-000000000001';
-const rows=[{orderId:'A1'},{orderId:'A2'}];
+const rows=[1,2].map(i=>({orderId:'A'+i,applicant:'测试甲'+i,productName:'合成商品'+i,status:'投保完成'}));
+const toList=rows=>rows.map(row=>({deal_id:row.orderId,insurance_name:row.applicant,product_title:row.productName,dealStateTxt:row.status}));
 
-function portalFixture({total=2,list=[{},{}],exportRows=rows,filtered=0,after=total,gate=0}={}) {
+function portalFixture({total=2,list=toList(rows),exportRows=rows,filtered=0,after=total,afterList=list,gate=0}={}) {
   const calls=[];
-  let listener,countCalls=0;
+  let listener,passes=0;
   const context=vm.createContext({
     URL, URLSearchParams, TextDecoder, AbortController, setTimeout, clearTimeout, Error, Uint8Array,
     location:{href:portal},
-    chrome:{runtime:{id:'ext',onMessage:{addListener(fn){listener=fn;}}}},
+    chrome:{runtime:{id:'ext',getManifest:()=>({version:currentVersion}),onMessage:{addListener(fn){listener=fn;}}}},
     parseKachaCsv:()=>({rows:exportRows,total:exportRows.length+filtered,filtered}),
     fetch:async (url,opts)=>{
       calls.push({url,opts});
       let data='example sanitized synthetic export';
       if(url.includes('getDeals')) {
-        data=JSON.stringify({ret:0,data:{dealNum:countCalls++===0?total:after,dealList:list}});
+        const page=Number(new URLSearchParams(opts.body).get('page'));
+        if(page===1)passes++;
+        data=JSON.stringify({ret:0,data:{dealNum:passes===1?total:after,dealList:(passes===1?list:afterList).slice((page-1)*10,page*10)}});
       } else if(url.includes('checkParams')) {
         data=JSON.stringify({ret:gate});
       }
@@ -36,7 +40,7 @@ function portalFixture({total=2,list=[{},{}],exportRows=rows,filtered=0,after=to
 test('automatic capture: checks a complete status-only export, with all renewal types and no date restriction',async()=>{
   const {run,calls}=portalFixture();
   const result=await run();
-  assert.equal(result.ok,true); assert.equal(result.total,2); assert.equal(result.rows.length,2);
+  assert.equal(result.ok,true); assert.equal(result.total,2); assert.equal(result.rows.length,2);assert.equal(result.exportTotal,2);assert.equal(result.exportOnly,0);
   assert.equal(calls.length,4);
   for(const call of calls) {
     const params=new URLSearchParams(call.opts.method==='POST'?call.opts.body:call.url.split('?')[1]);
@@ -64,8 +68,8 @@ test('worker routes data back only on originating port and denies unapproved pag
   let listener; const tab={id:2,url:portal,status:'complete'};
   const context=vm.createContext({
     URL,Set,Error,setTimeout,
-    chrome:{runtime:{id:'ext',onMessage:{addListener(fn){listener=fn;}}},
-      tabs:{query:async()=>[tab],get:async()=>tab,sendMessage:async()=>({ok:true,rows,total:2,filtered:0})}}
+    chrome:{runtime:{id:'ext',getManifest:()=>({version:currentVersion}),onMessage:{addListener(fn){listener=fn;}}},
+      tabs:{query:async()=>[tab],get:async()=>tab,sendMessage:async(_tab,msg)=>msg.type==='BAOBAO_KCB_COLLECTOR_PING'?{type:'BAOBAO_KCB_COLLECTOR_PONG',ready:true,version:currentVersion}:{ok:true,rows,total:2,filtered:0}}}
   });
   vm.runInContext(source('background.js'),context);
   const send=(sender,requestId=nonce)=>new Promise((resolve,reject)=>{
@@ -79,7 +83,7 @@ test('worker routes data back only on originating port and denies unapproved pag
   await assert.rejects(()=>send(sender,'invalid'));
 });
 test('manifest has no cookie, history or storage permissions',()=>{
-  const manifest=JSON.parse(source('manifest.json')); assert.deepEqual(manifest.permissions||[],[]);
+  const manifest=JSON.parse(source('manifest.json')); assert.deepEqual(manifest.permissions||[],['scripting']);
   assert.deepEqual(manifest.host_permissions,['https://www.kachabao.com/*']);
   assert.equal(manifest.content_scripts.every(s=>!s.all_frames),true);
 });
@@ -91,8 +95,8 @@ test('packaged collector uses the real CSV parser and emits only whitelisted fie
   const context=vm.createContext({
     URL,URLSearchParams,TextDecoder,AbortController,setTimeout,clearTimeout,Error,Uint8Array,
     location:{href:portal},
-    chrome:{runtime:{id:'ext',onMessage:{addListener(listener){fn=listener;}}}},
-    fetch:async (url)=>new Response(url.includes('getDeals')?JSON.stringify({ret:0,data:{dealNum:1,dealList:[{}]}}):url.includes('checkParams')?'{"ret":0}':csv)
+    chrome:{runtime:{id:'ext',getManifest:()=>({version:currentVersion}),onMessage:{addListener(listener){fn=listener;}}}},
+    fetch:async (url)=>new Response(url.includes('getDeals')?JSON.stringify({ret:0,data:{dealNum:1,dealList:[{deal_id:"01",insurance_name:"测试甲",product_title:"合成测试产品",dealStateTxt:"投保完成"}]}}):url.includes('checkParams')?'{"ret":0}':csv)
   });
   vm.runInContext(source('collector.js'),context);
   const result=await new Promise(resolve=>fn({type:'BAOBAO_KCB_COLLECT'},{id:'ext'},resolve));
@@ -143,7 +147,7 @@ test('health worker proves manifest version and does not touch any tabs',()=>{
   }
   listener({...request,requestId:'unsafe'},sender,()=>assert.fail('invalid nonce'));
 });
-function healthHarness({version='1.0.1',reply='ok',origin='https://baobao-46d.pages.dev'}={}) {
+function healthHarness({version=currentVersion,reply='ok',origin='https://baobao-46d.pages.dev'}={}) {
   let fn, mode=reply, timerFn, runtimeCalls=0;const events=[];
   const window={confirm(){assert.fail('health must not confirm');},addEventListener(_,listener){fn=listener;},postMessage(value){events.push(value);}};
   const runtime={id:'ext',getManifest:()=>({version}),sendMessage(msg,cb){
@@ -162,12 +166,12 @@ test('health bridge rejects untrusted frames/nonces and never calls confirmation
   h.ping('wrong');h.ping(nonce,{});h.ping(nonce,undefined,'https://unexpected.test');
   assert.equal(h.count(),0);assert.equal(h.events.length,0);
   h.ping();
-  assert.equal(h.events[0].ready,true);assert.equal(h.events[0].version,'1.0.1');assert.equal(h.events[0].requestId,nonce);
+  assert.equal(h.events[0].ready,true);assert.equal(h.events[0].version,currentVersion);assert.equal(h.events[0].requestId,nonce);
   const blocked=healthHarness({origin:'http://127.0.0.1:4198'});blocked.ping();assert.equal(blocked.count(),0);
 });
 test('invalidated content script returns not-ready with its actually observed version',()=>{
   const h=healthHarness();h.invalidate();h.ping();
-  assert.equal(h.events[0].ready,false);assert.equal(h.events[0].version,'1.0.1');assert.equal(h.events[0].reason,'extension_context_invalidated');assert.equal(h.count(),0);
+  assert.equal(h.events[0].ready,false);assert.equal(h.events[0].version,currentVersion);assert.equal(h.events[0].reason,'extension_context_invalidated');assert.equal(h.count(),0);
   const throwing=healthHarness({reply:'throw'});throwing.ping();
   assert.equal(throwing.events[0].reason,'extension_context_invalidated');
 });
@@ -176,7 +180,7 @@ test('health bridge detects disconnect, version mismatch, bad nonce and timeout;
     const h=healthHarness({reply:mode});h.ping();if(mode==='silent')h.timeout();
     assert.equal(h.events.length,1);assert.equal(h.events[0].ready,false);assert.equal(h.events[0].reason,reason);
     h.setMode('ok');h.ping('a1234567-0000-0000-0000-000000000002');
-    assert.equal(h.events[1].ready,true);assert.equal(h.events[1].version,'1.0.1');
+    assert.equal(h.events[1].ready,true);assert.equal(h.events[1].version,currentVersion);
   }
 });
 test('v1.0.0 archive remains unchanged and has no safe health handshake',()=>{
@@ -189,4 +193,65 @@ test('v1.0.0 archive remains unchanged and has no safe health handshake',()=>{
   vm.runInContext(text,vm.createContext({window,location:{origin:app.slice(0,-1)},chrome:{runtime:{sendMessage(){assert.fail('legacy probe must not call background');}}}}));
   fn({source:window,origin:app.slice(0,-1),data:{type:'BAOBAO_KCB_PING',requestId:nonce}});
   assert.equal(events.length,0);
+});
+
+test('collector health ping does not fetch orders and reinjection is idempotent',()=>{
+  let listeners=[];
+  const context=vm.createContext({
+    URL,URLSearchParams,TextDecoder,AbortController,setTimeout,clearTimeout,Error,Uint8Array,
+    location:{href:portal},chrome:{runtime:{id:'ext',getManifest:()=>({version:currentVersion}),onMessage:{addListener(fn){listeners.push(fn);}}}},
+    fetch(){assert.fail('health probe must not fetch portal');}
+  });
+  vm.runInContext(source('collector.js'),context);vm.runInContext(source('collector.js'),context);
+  assert.equal(listeners.length,1);let result;
+  listeners[0]({type:'BAOBAO_KCB_COLLECTOR_PING'},{id:'ext'},r=>result=r);
+  assert.equal(result.type,'BAOBAO_KCB_COLLECTOR_PONG');assert.equal(result.ready,true);assert.equal(result.version,currentVersion);
+  context.location.href='https://www.kachabao.com/index/pcHome';
+  assert.equal(listeners[0]({type:'BAOBAO_KCB_COLLECTOR_PING'},{id:'ext'},()=>assert.fail('must not reply outside exact order route')),false);
+});
+test('missing reader is recovered only in exact order tab after authorized start; data read occurs exactly once', async()=>{
+  let listener,ready=false,injections=0,reads=0;
+  const tab={id:2,url:portal,status:'complete'};
+  const context=vm.createContext({URL,Set,Error,setTimeout:fn=>fn(),chrome:{
+    runtime:{id:'ext',getManifest:()=>({version:currentVersion}),onMessage:{addListener(fn){listener=fn;}}},
+    scripting:{executeScript:async opts=>{assert.equal(opts.target.tabId,2);assert.equal(opts.target.frameIds[0],0);assert.equal(opts.files[0],'collector.js');injections++;ready=true;}},
+    tabs:{query:async()=>[tab],get:async()=>tab,sendMessage:async(_id,msg)=>{
+      if(msg.type==='BAOBAO_KCB_COLLECTOR_PING'){
+        if(!ready)throw Error('Could not establish connection');
+        return {type:'BAOBAO_KCB_COLLECTOR_PONG',version:currentVersion,ready:true};
+      }
+      reads++;return {ok:true,rows,total:2,filtered:0};
+    }}
+  }});
+  vm.runInContext(source('background.js'),context);
+  const sender={id:'ext',frameId:0,url:app,tab:{url:app,id:1}};
+  let pong;listener({type:'BAOBAO_KCB_PING',requestId:nonce},sender,r=>pong=r);
+  assert.equal(pong.ready,true);assert.equal(injections,0);assert.equal(reads,0);
+  const result=await new Promise(resolve=>listener({type:'BAOBAO_KCB_START',requestId:nonce},sender,resolve));
+  assert.equal(result.type,'BAOBAO_KCB_DONE');assert.equal(injections,1);assert.equal(reads,1);
+});
+
+test('official list/export mismatch reconciles only complete unique list members over all pages',async()=>{
+  const full=Array.from({length:12},(_,i)=>({orderId:'order'+i,applicant:'假客户'+i,productName:'假产品'+i,status:'投保完成'}));
+  const extra={...full[0],orderId:'EXTRA'};
+  const list=toList(full);
+  const {run,calls}=portalFixture({total:12,list,exportRows:[extra,...full]});
+  const result=await run();
+  assert.equal(result.ok,true);assert.equal(result.total,12);assert.equal(result.exportTotal,13);assert.equal(result.exportOnly,1);
+  assert.equal(result.rows.some(r=>r.orderId==='EXTRA'),false);
+  const listCalls=calls.filter(c=>c.url.includes('getDeals')).map(c=>new URLSearchParams(c.opts.body).get('page'));
+  assert.deepEqual(listCalls,['1','2','1','2']);
+});
+test('same count with different membership, conflicting identities, duplicate IDs, or wrong status fails closed',async()=>{
+  for(const options of [
+    {afterList:toList([rows[0],{...rows[1],orderId:'NEW'}])},
+    {exportRows:[rows[0],{...rows[1],applicant:'不同客户'}]},
+    {list:[toList(rows)[0],toList(rows)[0]]},
+    {list:[toList(rows)[0],{...toList(rows)[1],dealStateTxt:'已退款'}]},
+    {exportRows:[...rows,{...rows[0]}]},
+    {exportRows:[rows[0],{...rows[1],orderId:'DIFFERENT'}]},
+  ]){
+    const result=await portalFixture(options).run();
+    assert.equal(result.ok,false);assert.equal('rows' in result,false);
+  }
 });

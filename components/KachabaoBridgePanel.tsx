@@ -1,8 +1,9 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {AlertCircle,CheckCircle2,Copy,Download,LoaderCircle,Puzzle,RefreshCw,ShieldCheck} from 'lucide-react';
+import {Copy,RefreshCw,Upload} from 'lucide-react';
+import {CaptureInstallGuide,CaptureAlternative,CaptureStatusCard,CaptureFooter,InstallDownload} from './PolicyCaptureUI';
 import Button from './ui/Button';
-export const KCB_CURRENT='1.0.1';
-export const KCB_ZIP='/downloads/kachabao-capture-v1.0.1.zip';
+export const KCB_CURRENT='1.0.2';
+export const KCB_ZIP='/downloads/kachabao-capture-v1.0.2.zip';
 export const KCB_RESUME='baobao-kcb-capture-resume';
 type Phase='checking'|'unsupported'|'ready'|'outdated'|'disconnected'|'missing';
 type Info={phase:Phase;version?:string};
@@ -26,23 +27,29 @@ export function useKachaBridge(){
  const disconnect=useCallback(()=>setInfo({phase:'disconnected',version:previous.current}),[]);
  return {info,retry,disconnect};
 }
-export function KachabaoBridgePanel({info,retry,start,busy,waiting}:{info:Info;retry:()=>void;start:()=>void;busy:boolean;waiting:boolean}){
- const {phase,version}=info,[hint,setHint]=useState(''),extensionURL=/Edg\//.test(navigator.userAgent)?'edge://extensions':'chrome://extensions';
- async function copy(){try{await navigator.clipboard.writeText(extensionURL);setHint('已复制，在地址栏粘贴即可打开。');}catch{setHint('请在地址栏输入 '+extensionURL);}}
- function reload(){try{sessionStorage.setItem(KCB_RESUME,'1');}catch{/* still reload */}window.location.reload();}
+export function KachabaoBridgePanel({info,retry,start,onClose,chooseFile,busy,waiting,reading,error}:{info:Info;retry:()=>void;start:()=>void;chooseFile:()=>void;onClose:()=>void;busy:boolean;waiting:boolean;reading:boolean;error:string}){
+ const {phase,version}=info,[hint,setHint]=useState(''),extensionUrl=/Edg\//.test(navigator.userAgent)?'edge://extensions':'chrome://extensions';
+ async function copy(){try{await navigator.clipboard.writeText(extensionUrl);setHint('地址已复制。');}catch{setHint('请在地址栏输入 '+extensionUrl);}}
+ function reload(){try{sessionStorage.setItem(KCB_RESUME,'1');}catch{/* Reload still works. */}window.location.reload();}
+ const guide=['missing','outdated','disconnected'].includes(phase)&&!reading&&!waiting;
  const title={checking:'正在检测咔嚓保采集助手…',missing:'未检测到可用的咔嚓保助手',outdated:'采集助手需要更新',disconnected:'采集助手未接通',ready:'咔嚓保采集助手已就绪',unsupported:'请用电脑上的 Chrome 或 Edge'}[phase];
- const desc={checking:'只检查插件是否可用，不读取订单。',missing:'首次使用请安装。已装 1.0.0、已停用或页面尚未刷新，也可能检测不到。',outdated:'当前 v'+version+'，请更新至 v'+KCB_CURRENT+' 或更高版本后再采集。',disconnected:'保宝未连上插件后台。请在扩展管理页确认已启用、重新加载插件，再刷新保宝。',ready:'助手 v'+version+' · 只读取「投保完成」订单；核对预览后才会保存。',unsupported:'该浏览器不能运行此电脑扩展。可以切换浏览器，也可以直接导入咔嚓保官方 CSV。'}[phase];
- const guide=['missing','outdated','disconnected'].includes(phase);
- return <section data-kcb-bridge={phase} className="space-y-4" aria-label="采集助手状态">
- <div className="wb-capture-intro">{phase==='checking'?<LoaderCircle className="mt-0.5 shrink-0 animate-spin" size={20}/>:phase==='ready'?<CheckCircle2 className="mt-0.5 shrink-0" size={20}/>:phase==='unsupported'?<AlertCircle className="mt-0.5 shrink-0" size={20}/>:<ShieldCheck className="mt-0.5 shrink-0" size={20}/>}<div><p className="font-medium text-gray-900" role="status">{title}</p><p className="mt-1 text-sm leading-relaxed text-gray-600">{desc}</p></div></div>
- {guide&&<ol className="wb-capture-steps grid gap-3 sm:grid-cols-3">
- <li className="rounded-xl border border-gray-200 p-4"><a className="flex h-14 items-center justify-center gap-2 rounded-lg bg-gray-50 text-gray-700" href={KCB_ZIP} download><Download size={18}/>咔嚓保 v{KCB_CURRENT}</a><p className="mt-3 text-xs font-semibold">1. 下载并解压</p><p className="mt-1 text-xs leading-relaxed text-gray-600">保留解压后的文件夹。更新时替换原文件夹，或先停用旧助手。</p></li>
- <li className="rounded-xl border border-gray-200 p-4"><div className="flex h-14 items-center justify-center gap-2 rounded-lg bg-gray-50 text-gray-700"><Puzzle size={16}/><code>{extensionURL}</code></div><p className="mt-3 text-xs font-semibold">2. 加载扩展</p><p className="mt-1 text-xs leading-relaxed text-gray-600">在扩展管理中开启开发者模式，点「加载已解压的扩展程序」并选择该文件夹。</p></li>
- <li className="rounded-xl border border-gray-200 p-4"><div className="flex h-14 items-center justify-center gap-2 rounded-lg bg-gray-50 text-gray-700"><RefreshCw size={16}/>回到保宝</div><p className="mt-3 text-xs font-semibold">3. 刷新并检测</p><p className="mt-1 text-xs leading-relaxed text-gray-600">刷新保宝和已打开的咔嚓保页面。就绪后再点采集。</p></li></ol>}
- <div className="flex flex-wrap items-center gap-2">
- {guide&&<><a className="btn btn-primary text-sm" href={KCB_ZIP} download><Download size={16}/>下载采集助手</a><Button variant="secondary" onClick={reload}><RefreshCw size={15}/>安装好了，刷新并检测</Button><Button variant="text" onClick={copy}><Copy size={15}/>复制扩展管理地址</Button></>}
- {phase==='ready'&&<Button variant="primary" onClick={start} disabled={busy}><Download size={16}/>{waiting?'正在采集…':'采集投保完成订单'}</Button>}
- {phase!=='unsupported'&&phase!=='checking'&&<Button variant="text" onClick={retry} disabled={busy}>重新检测</Button>}</div>
- {hint&&guide&&<p role="status" className="text-xs text-gray-600">{hint}</p>}
- </section>;
+ const desc={checking:'只检测浏览器扩展，不读取订单。',missing:'请按以下三步安装助手。已安装却检测不到时，请确认扩展已启用，再刷新保宝。',outdated:'当前 v'+version+'，请更新至 v'+KCB_CURRENT+' 或更高版本后再采集。',disconnected:'请在扩展管理中确认助手已启用，重新加载扩展后刷新保宝。',ready:'助手 v'+version+' · 读取投保完成的订单，含续保和非续保。',unsupported:'此浏览器无法运行桌面扩展。也可以选择咔嚓保导出的 CSV 文件。'}[phase];
+ const orderLink=<a className="btn btn-secondary text-sm" href="https://www.kachabao.com/index/pcHome/order" target="_blank" rel="noopener noreferrer">打开咔嚓保</a>;
+ const fileButton=<Button variant="secondary" disabled={busy} onClick={chooseFile}><Upload size={16} aria-hidden="true"/>选择官网 CSV</Button>;
+ const alternative=<CaptureAlternative><div className="mt-3 flex flex-wrap gap-2">{fileButton}{orderLink}</div></CaptureAlternative>;
+ const failed=!!error&&!guide&&!reading&&!waiting;
+ return <div data-kcb-bridge={phase} className="space-y-5 text-sm">
+ {guide?<CaptureInstallGuide title={title} description={desc} url={KCB_ZIP} assistantName="咔嚓保采集助手" loginLabel="咔嚓保登录" extensionUrl={extensionUrl}
+ returnDescription="回到保宝刷新并检测，点采集后在咔嚓保登录，完成后在保宝预览。" management={<><Button variant="secondary" onClick={copy}><Copy size={16} aria-hidden="true"/>复制扩展管理地址</Button>{hint&&<p role="status" className="text-xs text-gray-600">{hint}</p>}</>} alternative={alternative}/>:
+ <><CaptureStatusCard title={reading?'正在准备导入预览':waiting?'正在读取咔嚓保订单':failed?'采集遇到问题':title}
+ message={reading?'正在核对已有的客户和保单。':waiting?'正在核对投保完成订单与导出份数…':failed?error:desc}
+ kind={failed||phase==='unsupported'?'error':waiting||reading?'collecting':phase==='checking'?'checking':'ready'}
+ footnote={!reading&&!waiting&&phase==='ready'?'只读取当前账号可见的订单，预览后需确认才会保存。':undefined}/>
+ {phase==='unsupported'&&!reading?<div className="flex flex-wrap gap-2">{fileButton}{orderLink}</div>:!waiting&&!reading&&phase!=='checking'&&alternative}</>}
+ {guide&&error&&<p role="alert" className="text-danger-600">{error}</p>}
+ <CaptureFooter className="kachabao-capture-footer">
+ <Button variant="secondary" onClick={onClose}>{guide?'稍后安装':'关闭'}</Button>
+ {guide?<><Button variant="secondary" onClick={reload}><RefreshCw size={16} aria-hidden="true"/>安装好了，刷新并检测</Button><InstallDownload url={KCB_ZIP}/></>:
+ !waiting&&!reading&&phase==='ready'?<><Button variant="secondary" onClick={retry}>重新检测</Button><Button variant="primary" onClick={start} disabled={busy}>{failed?'重新尝试':'采集投保完成订单'}</Button></>:null}
+ </CaptureFooter></div>;
 }

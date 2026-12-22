@@ -147,6 +147,8 @@ function command(args) {
   await run("business entry regression", "workflows.js");
   await run("Mingya automatic capture and install guide", "mingya-capture.js");
   await run("fixture reset", "setup.js");
+  await run("Kachabao shared source tab, install and manual fallback", "kachabao-capture.js");
+  await run("fixture reset", "setup.js");
   await run("FWD automatic capture and install guide", "fwd-capture.js");
   await run("FWD import footer layout", "fwd-footer-measure.js");
   await run("FWD import bulk merge", "fwd-bulk-probe.js");

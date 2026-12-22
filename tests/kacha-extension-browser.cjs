@@ -9,11 +9,13 @@ const root=path.resolve(__dirname,'..');
 const ext=path.join(root,'tools/kachabao-capture');
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'kcb-browser-fixture-'));
 const order='https://www.kachabao.com/index/pcHome/order';
+const portalHome='https://www.kachabao.com/index/pcHome';
+const staleOrder=process.env.STALE_ORDER==='1';
 const app='https://baobao-46d.pages.dev/';
 const nonce='a1234567-0000-0000-0000-000000000001';
 const fields=['订单号','商品ID','商品名称','保单状态','保费','首年推广费','活动补贴','支付金额','投保时间','退保时间','保单号','保障额度','保险起期','保险止期','保障时间','缴费期限','是否续保订单','投保人','投保人证件号','投保人手机','投保人性别','投保人出生日期','投保人邮箱','微信昵称','被保人','被保人证件号','被保人性别','被保人出生日期','订单生成时间','付款时间','开户行编码','开户行信息'];
 const row=(i,renew)=>({订单号:'fixture'+i,商品ID:'fixture',商品名称:'合成测试商品'+i,保单状态:'投保完成',保费:'100',投保时间:'2026-12-01',保单号:'000000000000000'+i,保障额度:'100000',保险起期:'2026-12-01',保险止期:'2027-11-30',保障时间:'保1年',缴费期限:'缴1年',是否续保订单:renew,投保人:'测试甲'+i,被保人:'测试乙'+i,投保人证件号:'synthetic-private-never-transmit',投保人手机:'synthetic-private-never-transmit',开户行信息:'synthetic-private-never-transmit'});
-const csv='\uFEFF'+fields.join(',')+'\r\n'+[row(1,'是'),row(2,'否')].map(r=>fields.map(k=>r[k]||'').join(',')).join('\r\n')+'\r\n';
+const csv='\uFEFF'+fields.join(',')+'\r\n'+[row(1,'是'),row(2,'否'),row(3,'否')].map(r=>fields.map(k=>r[k]||'').join(',')).join('\r\n')+'\r\n';
 (async()=>{
   const context=await chromium.launchPersistentContext(profile,{
     headless:true,
@@ -25,7 +27,7 @@ const csv='\uFEFF'+fields.join(',')+'\r\n'+[row(1,'是'),row(2,'否')].map(r=>fi
     const calls=[];
     await context.route('**/*',async route=>{
       const req=route.request();const url=new URL(req.url());
-      if(url.origin==='https://www.kachabao.com' && url.pathname==='/index/pcHome/order') return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Fixture order page</title><p>Test fixture only</p>'});
+      if(url.origin==='https://www.kachabao.com' && ['/index/pcHome/order','/index/pcHome'].includes(url.pathname)) return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Fixture order page</title><p>Test fixture only</p>'});
       if(url.origin==='https://baobao-46d.pages.dev' && url.pathname==='/') return route.fulfill({contentType:'text/html',body:`<!doctype html><title>Fixture BaoBao</title><button id="start">采集测试</button><script>
         window.result=[];window.addEventListener('message',e=>{if(e.data&&e.data.type&&e.data.type!=='BAOBAO_KCB_START')window.result.push(e.data)});
         document.getElementById('start').onclick=()=>window.postMessage({type:'BAOBAO_KCB_START',requestId:'${nonce}'},location.origin);
@@ -34,27 +36,29 @@ const csv='\uFEFF'+fields.join(',')+'\r\n'+[row(1,'是'),row(2,'否')].map(r=>fi
         calls.push(url.pathname);
         const params=req.method()==='POST'?new URLSearchParams(req.postData()):url.searchParams;
         assert.equal(params.get('dealState'),'5');assert.equal(params.get('renewalType'),'0');assert.equal(params.get('insuranceBegTime'),'');
-        if(url.pathname==='/PcDeal/getDeals')return route.fulfill({json:{ret:0,data:{dealNum:'2',dealList:[{},{}]}}});
+        if(url.pathname==='/PcDeal/getDeals')return route.fulfill({json:{ret:0,data:{dealNum:'2',dealList:[1,2].map(i=>({deal_id:'fixture'+i,insurance_name:'测试甲'+i,product_title:'合成测试商品'+i,dealStateTxt:'投保完成'}))}}});
         if(url.pathname==='/PcDeal/checkParams')return route.fulfill({json:{ret:0}});
         return route.fulfill({contentType:'text/csv; charset=utf-8',body:csv});
       }
       return route.abort('blockedbyclient');
     });
     const target=await context.newPage();
-    await target.goto(order);
+    // SPA navigation does not re-run declarative content scripts for a prior unmatched document.
+    await target.goto(staleOrder?portalHome:order);
+    if(staleOrder) await target.evaluate(url=>history.pushState(null,'',url),order);
     const source=await context.newPage();
     await source.goto(app);
     await source.waitForTimeout(500);
     source.once('dialog',d=>d.accept());
     await source.locator('#start').click();
     await source.waitForFunction(()=>window.result.some(r=>r.type==='BAOBAO_KCB_ACK'));
-    await source.waitForFunction(()=>window.result.some(r=>r.type==='BAOBAO_KCB_DONE'||r.type==='BAOBAO_KCB_ERROR'),{},{timeout:15000});
+    await source.waitForFunction(()=>window.result.some(r=>r.type==='BAOBAO_KCB_DONE'||r.type==='BAOBAO_KCB_ERROR'),{},{timeout:25000});
     const messages=await source.evaluate(()=>window.result);
     const end=messages.find(r=>r.type==='BAOBAO_KCB_DONE'||r.type==='BAOBAO_KCB_ERROR');
     assert.equal(end.type,'BAOBAO_KCB_DONE',end.message);
-    assert.equal(end.requestId,nonce);assert.equal(end.rows.length,2);assert.equal(end.total,2);
+    assert.equal(end.requestId,nonce);assert.equal(end.rows.length,2);assert.equal(end.total,2);assert.equal(end.exportTotal,3);assert.equal(end.exportOnly,1);assert.ok(!end.rows.some(row=>row.orderId==='fixture3'));
     assert.ok(!JSON.stringify(end).includes('synthetic-private-never-transmit'));
     assert.deepEqual(calls,['/PcDeal/getDeals','/PcDeal/checkParams','/PcDeal/exportDeals','/PcDeal/getDeals']);
-    console.log('PASS: actual Chromium extension handshake + complete synthetic CSV captured; sensitive fields excluded.');
+    console.log('PASS: actual Chromium extension '+(staleOrder?'SPA/stale-order recovery':'active order')+' + complete synthetic CSV captured; sensitive fields excluded.');
   }finally{await context.close();fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(err=>{console.error(err.message);process.exitCode=1});

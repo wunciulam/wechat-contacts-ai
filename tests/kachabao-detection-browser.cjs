@@ -6,7 +6,7 @@ const path=require('node:path');
 const url=process.env.KCB_PREVIEW_URL||'http://127.0.0.1:4197/?previewData=1';
 const origin=new URL(url).origin;
 if(!['127.0.0.1','localhost'].includes(new URL(url).hostname)||new URL(url).searchParams.get('previewData')!=='1')throw Error('Safety: synthetic local preview only');
-const pluginName='kachabao-capture-v1.0.1.zip';
+const pluginName='kachabao-capture-v1.0.2.zip';
 const safari='Mozilla/5.0 (Macintosh; Intel Mac OS X 14_1) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
 const synthetic={orderId:'test-order',policyNumber:'000042',productName:'合成保单',status:'投保完成',applicant:'咔嚓检测甲',insured:'咔嚓检测甲',premium:'99',coverage:'1000',effectiveDate:'2026-12-01',expiryDate:'2027-11-30',paymentYears:'缴1年',coveragePeriod:'保1年',personGroup:'g1'};
 const titles={missing:'未检测到可用的咔嚓保助手',outdated:'采集助手需要更新',disconnected:'采集助手未接通',ready:'咔嚓保采集助手已就绪',unsupported:'请用电脑上的 Chrome 或 Edge'};
@@ -18,7 +18,7 @@ function installFixture({initial,row}) {
     const m=event.data||{};
     if(m.type==='BAOBAO_KCB_PING'){
       state.pings++;
-      const versions={ready:['1.0.1',true],future:['1.2.0',true],old:['1.0.0',true],disconnected:['1.0.1',false],wrong:['1.0.1',true]};
+      const versions={ready:['1.0.2',true],future:['1.2.0',true],old:['1.0.0',true],disconnected:['1.0.2',false],wrong:['1.0.2',true]};
       if(!versions[state.mode])return;
       const [version,ready]=versions[state.mode];
       window.postMessage({type:'BAOBAO_KCB_PONG',requestId:state.mode==='wrong'?'wrong-nonce':m.requestId,version,ready},location.origin);
@@ -28,7 +28,7 @@ function installFixture({initial,row}) {
       if(!state.sendStart)return;
       if(state.mode!=='ready')return;
       window.postMessage({type:'BAOBAO_KCB_ACK',requestId:m.requestId},location.origin);
-      window.postMessage({type:'BAOBAO_KCB_DONE',requestId:m.requestId,rows:[row],total:1,filtered:0},location.origin);
+      window.postMessage({type:'BAOBAO_KCB_DONE',requestId:m.requestId,rows:[row],total:1,filtered:0,exportTotal:3,exportOnly:2},location.origin);
     }
   });
 }
@@ -51,8 +51,8 @@ function installFixture({initial,row}) {
  };
  const open=async(page)=>{
   await page.getByRole('button',{name:'添加 / 导入',exact:false}).first().click();
-  await page.getByRole('button',{name:'咔嚓保采集',exact:true}).click();
-  await page.getByRole('dialog',{name:'咔嚓保保单导入'}).waitFor();
+  await page.getByRole('button',{name:'咔嚓保采集',exact:true}).click();await page.getByRole('button',{name:'打开咔嚓保并采集',exact:true}).click();
+  await page.getByRole('dialog',{name:'咔嚓保保单采集'}).waitFor();
   assert.equal(await page.getByRole('button',{name:'打开咔嚓保采集',exact:true}).count(),0);
  };
  const wait=async(page,phase)=>{
@@ -63,10 +63,10 @@ function installFixture({initial,row}) {
  const set=async(page,mode)=>page.evaluate(mode=>{window.__kcbUiTest.mode=mode;sessionStorage.setItem('fixture-kcb-mode',mode);},mode);
  const counts=page=>page.evaluate(()=>({pings:window.__kcbUiTest.pings,starts:window.__kcbUiTest.starts}));
  const noCollect=async page=>assert.equal((await counts(page)).starts,0,'detection must not begin collection');
- const canCsv=async page=>assert.equal(await page.getByRole('button',{name:'选择官网 CSV',exact:true}).isEnabled(),true);
- const retry=page=>page.getByRole('button',{name:'重新检测',exact:true}).click();
+ const canCsv=async page=>{const b=page.getByRole('button',{name:'选择官网 CSV',exact:true});if(!(await b.isVisible()))await page.locator('dialog[open] details summary').click();assert(await b.isEnabled());};
+ const retry=async page=>{const btn=page.getByRole('button',{name:'重新检测',exact:true});if(await btn.isVisible())await btn.click();else await page.evaluate(()=>window.dispatchEvent(new Event('focus')));};
  const zip=async page=>{
-   const download=page.getByRole('link',{name:'下载采集助手',exact:true});
+   const download=page.getByRole('link',{name:'下载采集助手',exact:true}).last();
    await download.waitFor();
    const href=await download.getAttribute('href');
    assert.equal(new URL(href,origin).pathname,'/downloads/'+pluginName);
@@ -98,7 +98,7 @@ function installFixture({initial,row}) {
   console.log('PASS: stale ready bridge without collection ACK is shown disconnected and retains CSV path');
   await missing.evaluate(()=>{window.__kcbUiTest.sendStart=true;});await retry(missing);await wait(missing,'ready');
   await missing.getByRole('button',{name:'采集投保完成订单',exact:true}).click();
-  await missing.getByText('读取 1 条 · 投保完成 1 条 · 过滤其他状态 0 条').waitFor();
+  await missing.getByText(/2 条仅存在于导出/).waitFor();
   assert.equal((await counts(missing)).starts,2);
   assert.equal(await missing.getByRole('button',{name:'确认导入 1 份',exact:true}).isEnabled(),true);
   console.log('PASS: explicit capture with simulated current bridge reaches preview without auto-saving');
