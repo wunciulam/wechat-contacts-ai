@@ -68,6 +68,7 @@ import type { PolicyTab } from "./components/PolicyDashboard";
 import ImportModal from "./components/ImportModal";
 import MingyaImportModal from "./components/MingyaImportModal";
 import MingyaCaptureDialog, {RESUME_KEY as MINGYA_CAPTURE_RESUME_KEY} from "./components/MingyaCaptureDialog";
+import { KCB_RESUME } from "./components/KachabaoBridgePanel";
 import KachabaoImportModal, { type KachaPlan } from "./components/KachabaoImportModal";
 import FwdImportModal from "./components/FwdImportModal";
 import FwdCaptureDialog from "./components/FwdCaptureDialog";
@@ -323,6 +324,13 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const [mingyaPayload, setMingyaPayload] = useState<unknown>(null);
   const [mingyaAutoCaptured, setMingyaAutoCaptured] = useState(false);
   const [kachaOpen, setKachaOpen] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(KCB_RESUME)==='1') {
+        sessionStorage.removeItem(KCB_RESUME); setKachaOpen(true);
+      }
+    } catch { /* session storage can be disabled; direct entry remains available. */ }
+  },[]);
   const [isFwdImportOpen, setIsFwdImportOpen] = useState(false);
   const [isFwdCaptureOpen, setIsFwdCaptureOpen] = useState(false);
   const [fwdPayload, setFwdPayload] = useState<unknown>(null);

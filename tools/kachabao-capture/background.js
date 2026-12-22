@@ -45,10 +45,21 @@ async function collect() {
 }
 
 chrome.runtime.onMessage.addListener((message,sender,sendResponse) => {
-  if (message?.type !== 'BAOBAO_KCB_START' || sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
+  if (!['BAOBAO_KCB_START','BAOBAO_KCB_PING'].includes(message?.type) || sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
       !sender.tab || !isBaoBao(sender.url) || !isBaoBao(sender.tab.url || sender.url) ||
       !isRequestId(message.requestId)) return false;
   const requestId = message.requestId;
+  if (message.type === 'BAOBAO_KCB_PING') {
+    // The real runtime handshake only; never inspect tabs, login, or orders.
+    try {
+      const version = chrome.runtime.getManifest().version;
+      if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error('invalid revision');
+      sendResponse({type:'BAOBAO_KCB_PONG',requestId,version,ready:true,capabilities:['captureCompletedOrders','healthCheck']});
+    } catch {
+      sendResponse({type:'BAOBAO_KCB_PONG',requestId,version:'',ready:false,reason:'background_unreachable'});
+    }
+    return false;
+  }
   if (active.size) {
     sendResponse({type:'BAOBAO_KCB_ERROR',requestId,message:'另一次咔嚓保采集正在进行。'});
     return false;

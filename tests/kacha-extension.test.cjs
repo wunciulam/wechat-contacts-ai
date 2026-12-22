@@ -123,3 +123,70 @@ test('bridge requires native confirmation and excludes other localhost ports',()
   listener({source:window,origin:'http://127.0.0.1:4197',data:{type:'BAOBAO_KCB_START',requestId:nonce}});
   assert.equal(started,false);assert.equal(events[0].type,'BAOBAO_KCB_ERROR');
 });
+
+test('health worker proves manifest version and does not touch any tabs',()=>{
+  let listener, response;
+  const version=JSON.parse(source('manifest.json')).version;
+  const context=vm.createContext({URL,Set,Error,setTimeout,chrome:{
+    runtime:{id:'ext',getManifest:()=>({version}),onMessage:{addListener(fn){listener=fn;}}},
+    get tabs(){assert.fail('health may not inspect or open tabs');},
+  }});
+  vm.runInContext(source('background.js'),context);
+  const sender={id:'ext',frameId:0,url:app,tab:{id:1,url:app}};
+  const request={type:'BAOBAO_KCB_PING',requestId:nonce};
+  listener(request,sender,r=>response=r);
+  assert.equal(response.type,'BAOBAO_KCB_PONG');
+  assert.equal(response.version,version);assert.equal(response.requestId,nonce);
+  assert.equal(response.ready,true);assert.equal(response.capabilities.includes('captureCompletedOrders'),true);
+  for(const bad of [{...sender,id:'foreign'},{...sender,frameId:1},{...sender,url:'https://other.test'},{...sender,url:'http://localhost:4198/'}]){
+    assert.equal(listener(request,bad,()=>assert.fail('must not respond')),false);
+  }
+  listener({...request,requestId:'unsafe'},sender,()=>assert.fail('invalid nonce'));
+});
+function healthHarness({version='1.0.1',reply='ok',origin='https://baobao-46d.pages.dev'}={}) {
+  let fn, mode=reply, timerFn, runtimeCalls=0;const events=[];
+  const window={confirm(){assert.fail('health must not confirm');},addEventListener(_,listener){fn=listener;},postMessage(value){events.push(value);}};
+  const runtime={id:'ext',getManifest:()=>({version}),sendMessage(msg,cb){
+    runtimeCalls++;assert.equal(msg.type,'BAOBAO_KCB_PING');
+    if(mode==='throw')throw new Error('Extension context invalidated.');
+    if(mode==='silent')return;
+    if(mode==='lastError'){this.lastError={message:'Could not establish connection'};cb();delete this.lastError;return;}
+    cb({type:'BAOBAO_KCB_PONG',requestId:mode==='wrongNonce'?'unknown':msg.requestId,ready:true,version:mode==='wrongVersion'?'9.0.0':version,capabilities:['captureCompletedOrders','healthCheck']});
+  }};
+  vm.runInContext(source('bridge.js'),vm.createContext({window,chrome:{runtime},location:{origin},setTimeout:fn=>{timerFn=fn;return 1;},clearTimeout(){timerFn=undefined;}}));
+  const ping=(id=nonce,source=window,eventOrigin=origin)=>fn?.({source,origin:eventOrigin,data:{type:'BAOBAO_KCB_PING',requestId:id}});
+  return {ping,events,setMode:m=>{mode=m;},timeout:()=>timerFn?.(),invalidate:()=>{delete runtime.id;},count:()=>runtimeCalls};
+}
+test('health bridge rejects untrusted frames/nonces and never calls confirmation',()=>{
+  const h=healthHarness();
+  h.ping('wrong');h.ping(nonce,{});h.ping(nonce,undefined,'https://unexpected.test');
+  assert.equal(h.count(),0);assert.equal(h.events.length,0);
+  h.ping();
+  assert.equal(h.events[0].ready,true);assert.equal(h.events[0].version,'1.0.1');assert.equal(h.events[0].requestId,nonce);
+  const blocked=healthHarness({origin:'http://127.0.0.1:4198'});blocked.ping();assert.equal(blocked.count(),0);
+});
+test('invalidated content script returns not-ready with its actually observed version',()=>{
+  const h=healthHarness();h.invalidate();h.ping();
+  assert.equal(h.events[0].ready,false);assert.equal(h.events[0].version,'1.0.1');assert.equal(h.events[0].reason,'extension_context_invalidated');assert.equal(h.count(),0);
+  const throwing=healthHarness({reply:'throw'});throwing.ping();
+  assert.equal(throwing.events[0].reason,'extension_context_invalidated');
+});
+test('health bridge detects disconnect, version mismatch, bad nonce and timeout; later probes recover',()=>{
+  for(const [mode,reason] of [['lastError','background_unreachable'],['wrongNonce','background_unreachable'],['wrongVersion','version_mismatch'],['silent','background_unreachable']]){
+    const h=healthHarness({reply:mode});h.ping();if(mode==='silent')h.timeout();
+    assert.equal(h.events.length,1);assert.equal(h.events[0].ready,false);assert.equal(h.events[0].reason,reason);
+    h.setMode('ok');h.ping('a1234567-0000-0000-0000-000000000002');
+    assert.equal(h.events[1].ready,true);assert.equal(h.events[1].version,'1.0.1');
+  }
+});
+test('v1.0.0 archive remains unchanged and has no safe health handshake',()=>{
+  const {execFileSync}=require('node:child_process');
+  const old=path.resolve(base,'../../public/downloads/kachabao-capture-v1.0.0.zip');
+  const text=execFileSync('unzip',['-p',old,'bridge.js'],{encoding:'utf8'});
+  assert.ok(!text.includes('BAOBAO_KCB_PING'));
+  let fn;const events=[];
+  const window={addEventListener(_,listener){fn=listener;},confirm(){assert.fail('probe must not prompt legacy capture');},postMessage(value){events.push(value);}};
+  vm.runInContext(text,vm.createContext({window,location:{origin:app.slice(0,-1)},chrome:{runtime:{sendMessage(){assert.fail('legacy probe must not call background');}}}}));
+  fn({source:window,origin:app.slice(0,-1),data:{type:'BAOBAO_KCB_PING',requestId:nonce}});
+  assert.equal(events.length,0);
+});

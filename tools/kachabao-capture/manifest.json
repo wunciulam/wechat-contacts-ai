@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "保宝 · 咔嚓保采集",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "读取已登录咔嚓保账户的已完成投保订单，返回保宝预览；不自动保存。",
   "host_permissions": [
     "https://www.kachabao.com/*"
