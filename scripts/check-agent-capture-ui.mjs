@@ -8,12 +8,13 @@ const out=process.env.MCP_SCREENSHOT_DIR||join(tmpdir(),'baobao-agent-ui');await
 try{
  const setup=Function('return '+(await readFile('tests/ui/setup.js','utf8')).replaceAll('__BASE_URL__',base).replaceAll('sb-ulgqiixqaxxgodyowrep-auth-token','sb-fixture-auth-token'))();
  await setup(page);await page.keyboard.press('Escape');
+ await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.fixtureClipboard=text;}}}));
  let granted,hash;await page.route('**/rest/v1/rpc/bb_agent_keys_v1',async r=>{const b=r.request().postDataJSON();if(b.p_op==='create'){hash=b.p_args.hash;assert.match(hash,/^[0-9a-f]{64}$/);assert.equal(JSON.stringify(b).includes('bbcap_'),false);granted={id:'key1',label:b.p_args.label,expiresAt:'2027-01-21T00:00:00Z',revoked:false};}if(b.p_op==='revoke')granted.revoked=true;
  const agenda=[{id:'event1',title:'和示例客户沟通教育金',startsAt:'2026-12-25T07:00:00Z',contactId:'c1'}];
- return r.fulfill({json:b.p_op==='agenda'?(b.p_args.past?[]:agenda):b.p_op==='list'?(granted?[granted]:[]):{ok:true}});});
+ return r.fulfill({json:b.p_op==='agenda'?(b.p_args.past?[]:agenda):b.p_op==='list'?(granted?[granted]:[]):b.p_op==='create'?granted:{ok:true}});});
  await page.getByRole('button',{name:'账号设置',exact:true}).click();
  await page.getByRole('menuitem',{name:'Agent 连接'}).click();let d=page.getByRole('dialog',{name:'Agent 连接',exact:true});
- await d.getByLabel('工具名称').fill('合成语音助手');await d.getByRole('button',{name:'创建授权'}).click();const credential=await d.getByLabel('新建的密钥').inputValue();assert.equal(createHash('sha256').update(credential).digest('hex'),hash);
+ await d.getByLabel('工具名称').fill('合成语音助手');await d.getByRole('button',{name:'创建授权'}).click();await d.getByRole('button',{name:'复制密钥',exact:true}).click();const credential=await page.evaluate(()=>window.fixtureClipboard);assert.match(credential,/^bbcap_[0-9a-f]{64}$/);assert.equal(createHash('sha256').update(credential).digest('hex'),hash);assert.ok(!(await d.getByLabel('新建的密钥').inputValue()).includes(credential));
  await d.getByText('合成语音助手',{exact:true}).waitFor();await page.keyboard.press('Escape');await page.getByRole('button',{name:'账号设置',exact:true}).click();await page.getByRole('menuitem',{name:'Agent 连接'}).click();
  assert.equal(await d.getByLabel('新建的密钥').count(),0);await page.screenshot({path:join(out,'01-授权管理.png')});await d.getByRole('button',{name:'撤销',exact:true}).click();await d.getByRole('button',{name:'确认撤销'}).click();await d.getByText('已撤销',{exact:true}).waitFor();await page.keyboard.press('Escape');
  await page.getByRole('button',{name:/跟进工作台/}).first().click();await page.getByRole('button',{name:'我的日程'}).click();
