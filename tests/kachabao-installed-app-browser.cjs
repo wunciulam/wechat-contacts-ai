@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {execFileSync}=require('node:child_process'),{chromium}=require('playwright');
 const target='http://127.0.0.1:4197',tmp=fs.mkdtempSync(path.join(os.tmpdir(),'baobao-kcb-app-'));
 (async()=>{let context;const dir=path.join(tmp,'extension');fs.mkdirSync(dir);
- try{execFileSync('unzip',['-q',path.join(__dirname,'../public/downloads/kachabao-capture-v1.0.2.zip'),'-d',dir]);
+ try{execFileSync('unzip',['-q',path.join(__dirname,'../public/downloads/kachabao-capture-v1.0.3.zip'),'-d',dir]);
  const manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'));
  context=await chromium.launchPersistentContext(path.join(tmp,'profile'),{headless:true,executablePath:process.env.CHROME_PATH||chromium.executablePath(),ignoreDefaultArgs:['--disable-extensions'],args:['--load-extension='+dir,'--disable-extensions-except='+dir]});
  let portal=0,dialogs=0;await context.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===target)return r.continue();if(u.hostname==='www.kachabao.com')portal++;return r.abort();});
