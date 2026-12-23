@@ -16,7 +16,7 @@ async (page) => {
   await page.route('**/api/followup-ai', async route => {
     if (route.request().method() === 'GET') return route.fulfill({json:{configured:false}});
     return route.fulfill({json:{
-      stage:'需求确认', blocker:'家庭保障表待答复', explanation:'客户已发来保障表并要求答复。',
+      analysisVersion:2,stage:'需求确认', blocker:'家庭保障表待答复', explanation:'客户已发来保障表并要求答复。',
       nextAction:'回复家庭保障表', script:'周五一起核对保障表。',
       evidence:[{recordId:'rec-1',quote:'周五要答复'}],
       opportunity:{type:'follow',trigger:'question',reason:'家庭保障表待答复',evidenceIds:['rec-1']},

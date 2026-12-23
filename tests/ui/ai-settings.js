@@ -66,6 +66,7 @@ async (page) => {
       });
     return route.fulfill({
       json: {
+        analysisVersion: 2,
         stage: "需求确认",
         blocker: "现有保障待核对",
         explanation: "依据已保存记录，待核对保障。",

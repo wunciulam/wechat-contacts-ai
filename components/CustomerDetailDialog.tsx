@@ -9,8 +9,10 @@ import {
   FollowupScheduleDialog,
   type BundleSave,
 } from "./FollowupDialogs";
+import { aiRequestConfig } from "../services/aiProvider";
 import { analyzeCustomer } from "../services/followupAiClient";
-import { revision, tasks } from "../services/followupDomain";
+import { policyEvidence } from "../services/followupEvidence";
+import { revision, tasks, hasAnalysisInputs } from "../services/followupDomain";
 import { categoryIds } from "../services/contactIdentity";
 import ImportModal from "./ImportModal";
 import Select from "./ui/Select";
@@ -23,6 +25,9 @@ export type CustomerRequest = {
 };
 export default function CustomerDetailDialog({
   contact,
+  analysisContact = contact,
+  analysisContextReady = true,
+  autoAnalyze = false,
   initialTab,
   evidenceId,
   categories,
@@ -40,6 +45,9 @@ export default function CustomerDetailDialog({
   onMutateHistory: (kind: "edit" | "delete", record: ProgressRecord, expected: ProgressRecord) => Promise<Contact>;
   key?: string;
   contact: Contact;
+  analysisContact?: Contact;
+  analysisContextReady?: boolean;
+  autoAnalyze?: boolean;
   initialTab: CustomerTab;
   evidenceId?: string;
   categories: Category[];
@@ -108,6 +116,10 @@ export default function CustomerDetailDialog({
       setStatusBusy(false);
     }
   }
+  const analysisLive = useRef(analysisContact);
+  analysisLive.current = analysisContact;
+  const readyRef = useRef(analysisContextReady);
+  readyRef.current = analysisContextReady;
   const live = useRef(contact),
     analysisRunning = useRef(false),
     completing = useRef(false);
@@ -128,14 +140,16 @@ export default function CustomerDetailDialog({
       setCompletingId(undefined);
     }
   }
-  async function analyze() {
+  async function analyze(signal?:AbortSignal) {
     if (analysisRunning.current) return;
+    if (!readyRef.current) throw Error("关联保单尚未同步，请稍后重试。");
     analysisRunning.current = true;
     setAnalyzing(true);
     try {
-      const snapshot = structuredClone(live.current);
-      const analysis = await analyzeCustomer(snapshot);
-      if (revision(live.current) !== revision(snapshot))
+      const snapshot = structuredClone(analysisLive.current);
+      const analysis = await analyzeCustomer(snapshot, signal);
+      if (signal?.aborted) return;
+      if (!readyRef.current || revision(analysisLive.current) !== revision(snapshot))
         throw Error("分析期间记录已变化，请重新更新。");
       await onSave(contact.id, {
         writes: [],
@@ -147,6 +161,28 @@ export default function CustomerDetailDialog({
       setAnalyzing(false);
     }
   }
+  // Opening an existing stale analysis directly from Contacts also catches
+  // up on new notes/policies. Workbench has its own bounded auto-refresh.
+  const autoAttempted = useRef(new Set<string>());
+  const currentRevision = revision(analysisContact);
+  useEffect(() => {
+    if (!autoAnalyze || !analysisContextReady || tab !== "followup" ||
+        !contact.followupAnalysis || contact.followupAnalysis.revision === currentRevision ||
+        !hasAnalysisInputs(analysisContact) || autoAttempted.current.has(currentRevision)) return;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => {
+      void (async () => {
+        if (analysisRunning.current || ctl.signal.aborted) return;
+        try {
+          const status = await fetch("/api/followup-ai",{signal:ctl.signal}).then(r=>r.json());
+          if ((!status.configured && !aiRequestConfig().apiKey) || ctl.signal.aborted || analysisRunning.current) return;
+          autoAttempted.current.add(currentRevision);
+          await analyze(ctl.signal);
+        } catch { /* stale state and explicit update remain visible */ }
+      })();
+    },1500);
+    return () => { clearTimeout(timer); ctl.abort(); };
+  }, [autoAnalyze, analysisContextReady, tab, currentRevision, contact.followupAnalysis?.revision]);
   function arranged(text: string, source?: string) {
     const old = tasks(live.current).find(t => t.content === text);
     if (old) {
@@ -183,6 +219,9 @@ export default function CustomerDetailDialog({
     <>
       <FollowupCustomerPanel
         contact={contact}
+        analysisRevision={analysisContextReady ? revision(analysisContact) : "pending"}
+        hasAnalysisInputs={analysisContextReady && hasAnalysisInputs(analysisContact)}
+        analysisPolicyEvidence={analysisContextReady ? policyEvidence(analysisContact) : []}
         onDeleteTask={(_id,task)=>onMutateHistory("delete",task,task)}
         activeTab={tab}
         onTabChange={switchTab}
@@ -212,7 +251,7 @@ export default function CustomerDetailDialog({
           /></div>}
         </>}
         onSchedule={arranged}
-        onAnalyze={analyze}
+        onAnalyze={() => analyze()}
         onSave={onSave}
         analyzing={analyzing}
         evidenceRecordId={evidenceId}

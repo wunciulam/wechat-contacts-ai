@@ -5,7 +5,7 @@ const requests = new Map<string, { at: number; count: number }>();
 export default async function handler(req: any, res: any) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "GET")
-    return res.status(200).json(aiStatus(process.env));
+    return res.status(200).json({ ...aiStatus(process.env), followupAnalysisVersion: 2 });
   if (req.method !== "POST")
     return res.status(405).json({ message: "仅支持POST。" });
   if (!APP_ID_PATTERN.test(String(req.body?.appId || '')))

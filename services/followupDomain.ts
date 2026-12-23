@@ -6,6 +6,7 @@ import type {
   FollowupRules,
 } from "../types.ts";
 import { isChatDate, chinaDate } from "./chatAnalysis.ts";
+import { policyEvidence, safeContactDisplayName } from "./followupEvidence.ts";
 export const STAGES = [
   "建立联系",
   "需求确认",
@@ -44,7 +45,14 @@ export function lastEffective(c: Contact, today = chinaDate()) {
   );
 }
 export function revision(c: Contact) {
-  const v = JSON.stringify(
+  const policies = policyEvidence(c);
+  const today = chinaDate();
+  const v = JSON.stringify([
+    safeContactDisplayName(c),
+    policies,
+    // A scheduled effective date or expiry crossing midnight changes the
+    // interpretation, even when the saved policy fields themselves stay put.
+    policies.map(p => [Boolean(p.effectiveDate && p.effectiveDate > today), Boolean(p.expiryDate && p.expiryDate < today)]),
     (c.progressHistory || [])
       .map((r) => [
         r.id,
@@ -54,18 +62,22 @@ export function revision(c: Contact) {
         r.channel,
         r.completed,
         r.updatedAt,
-        r.chat?.messages || r.chat?.transcript,
+        r.completedAt,
+        r.sourceRecordId,
+        r.chat?.messages,
+        r.chat?.transcript,
       ])
       .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
-  );
+  ]);
   let a = 2166136261,
     b = 5381;
   for (let i = 0; i < v.length; i++) {
     a = Math.imul(a ^ v.charCodeAt(i), 16777619);
     b = Math.imul(b, 33) ^ v.charCodeAt(i);
   }
-  return (a >>> 0).toString(16) + (b >>> 0).toString(16);
+  return "v2:" + (a >>> 0).toString(16) + (b >>> 0).toString(16);
 }
+export const hasAnalysisInputs = (c: Contact) => Boolean(notes(c).length || policyEvidence(c).length);
 export function taskBuckets(contacts: Contact[], today = chinaDate()) {
   const all = contacts
     .flatMap((contact) => tasks(contact).map((task) => ({ contact, task })))

@@ -11,7 +11,7 @@ async (page) => {
   requests.push(data);
   if(data.mode==='daily')return route.fulfill({json:{summaries:{}}});
   return route.fulfill({json:{
-   stage:'需求确认',blocker:'家庭保障表待答复',explanation:'客户已发来保障表并要求答复。',
+   analysisVersion:2,stage:'需求确认',blocker:'家庭保障表待答复',explanation:'客户已发来保障表并要求答复。',
    nextAction:'回复家庭保障表',
    script:'客户最看重保本，其次才是收益。先用现有保障表确认缺口，再约周五当面解释方案，避免一次发太多内容。'.repeat(8),
    evidence:[{recordId:'rec-1',quote:'周五要答复'}],

@@ -1,6 +1,5 @@
 import { AgentAgenda } from "./AgentCapture";
 import BuddyEmptyState from "./BuddyEmptyState";
-import { resolveSpaceId } from "../services/appSpace";
 import {notify} from '../services/notifications';
 import FollowupTaskDelete,{type DeleteTask} from './FollowupTaskDelete';
 import FollowupRecordDialog from "./FollowupRecordDialog";
@@ -37,10 +36,12 @@ import {
   notes,
   tasks,
   revision,
+  hasAnalysisInputs,
   addDays,
   lastEffective,
 } from "../services/followupDomain";
 import { chinaDate, isChatDate } from "../services/chatAnalysis";
+import { policyEvidence } from "../services/followupEvidence";
 import { analyzeCustomer } from "../services/followupAiClient";
 import { loadFromCloud, saveToCloud } from "../services/supabaseService";
 import { aiRequestConfig } from "../services/aiProvider";
@@ -68,6 +69,8 @@ const isMobileLayout = () =>
 
 export default function FollowupWorkspace({
   contacts,
+  analysisContacts,
+  analysisContextReady = true,
   onDeleteTask,
   onSave,
   onImport,
@@ -87,6 +90,8 @@ export default function FollowupWorkspace({
   beforePolicySave,
 }: {
   contacts: Contact[];
+  analysisContacts?: Contact[];
+  analysisContextReady?: boolean;
   allContacts: Contact[];
   onPolicyPatch: (patch: import("../services/renewalReminderActions").SavedPolicyPatch) => void;
   onOpenRenewals: () => void;
@@ -154,8 +159,17 @@ export default function FollowupWorkspace({
     [lastUpdate, setLastUpdate] = useState("");
   const [messageVersion,bumpMessage]=useState(0);
   const setMessage=(text:string)=>{setMessageState(text);if(text)bumpMessage(v=>v+1);};
-  const live = useRef(contacts);
-  live.current = contacts;
+  const contextContacts = contacts.map(c => analysisContacts?.find(x => x.id === c.id) || c);
+  const live = useRef(contextContacts);
+  live.current = contextContacts;
+  const readyRef = useRef(analysisContextReady);
+  readyRef.current = analysisContextReady;
+  const autoAttempts = useRef(new Map<string, number>());
+  const autoRunRef = useRef<() => Promise<void>>(async()=>{});
+  const queuedAutoRefresh = useRef(false);
+  // Intentionally exclude generated analyses: saving a result should not
+  // cancel the rest of a refresh batch.
+  const analysisInputsKey = contextContacts.map(c => c.id + ":" + revision(c)).sort().join("|");
   const busyRef = useRef(false);
   const queue: QueueTask[] = [
     ...contacts.flatMap(contact => tasks(contact).map(task => ({ contact, task }))),
@@ -164,7 +178,7 @@ export default function FollowupWorkspace({
   const dated = queue.filter(({ task }) => isChatDate(task.date)).sort((a, b) =>
       a.task.date.localeCompare(b.task.date) || a.task.id.localeCompare(b.task.id));
   const undated = queue.filter(({ task }) => !isChatDate(task.date));
-  const leads = leadGroups(contacts, rules, today),
+  const leads = leadGroups(analysisContextReady ? contextContacts : contextContacts.map(c => c.followupAnalysis ? {...c, followupAnalysis:{...c.followupAnalysis, revision:"pending"}} : c), rules, today),
     overdue = dated.filter(({task}) => task.date < today);
   const visibleDated = filter === "overdue" ? overdue : dated;
   const renewals = useWorkbenchRenewals(contacts, today);
@@ -180,9 +194,9 @@ export default function FollowupWorkspace({
     return () => { live = false; };
   }, [standaloneReload]);
   const selected = contacts.find((c) => c.id === customerId),
-    newData = contacts.some(
+    newData = contextContacts.some(
       (c) =>
-        notes(c).length &&
+        hasAnalysisInputs(c) &&
         (!c.followupAnalysis || c.followupAnalysis.revision !== revision(c)),
     );
   useEffect(() => {
@@ -210,13 +224,17 @@ export default function FollowupWorkspace({
     };
   }, []);
   async function refreshOne(c: Contact, signal?: AbortSignal) {
+    if (!readyRef.current) throw Error("关联保单尚未同步，请稍后重试。");
+    const current = live.current.find(x=>x.id === c.id);
+    if (!current) return;
+    c = current;
     setAnalyzing(c.id);
     try {
       const snapshot = structuredClone(c);
       const analysis = await analyzeCustomer(snapshot, signal);
       if (signal?.aborted) return;
       if (
-        !live.current.find((x) => x.id === c.id) ||
+        !readyRef.current || !live.current.find((x) => x.id === c.id) ||
         revision(live.current.find((x) => x.id === c.id)!) !==
           revision(snapshot)
       )
@@ -238,7 +256,7 @@ export default function FollowupWorkspace({
     try {
       const list = live.current.filter(
         (c) =>
-          notes(c).length &&
+          hasAnalysisInputs(c) &&
           (!c.followupAnalysis || c.followupAnalysis.revision !== revision(c)),
       );
       if (!list.length) {
@@ -257,52 +275,60 @@ export default function FollowupWorkspace({
     } finally {
       busyRef.current = false;
       setBusy(false);
+      if (queuedAutoRefresh.current) void autoRunRef.current();
     }
   }
   useEffect(() => {
-    let cancelled = false,
-      owns = false;
+    if (!analysisContextReady) return;
+    let cancelled = false;
     const ctl = new AbortController();
-    const key = "followup-daily:" + (resolveSpaceId() || "default");
-    void (async () => {
+    // A revision is attempted once per mounted session. Saving the result
+    // itself does not trigger another run. Manual retries remain available.
+    const run = async () => {
+      if (cancelled) return;
+      if (busyRef.current) { queuedAutoRefresh.current = true; return; }
+      queuedAutoRefresh.current = false;
+      const list = live.current.filter(c => hasAnalysisInputs(c) &&
+        c.followupAnalysis?.revision !== revision(c) &&
+        !autoAttempts.current.has(c.id + ":" + revision(c)));
+      if (!list.length) return;
+      busyRef.current = true;
+      setBusy(true);
       try {
-        if (localStorage.getItem(key) === today) return;
-        const status = await fetch("/api/followup-ai").then((r) => r.json());
-        if (
-          (!status.configured && !aiRequestConfig().apiKey) ||
-          cancelled ||
-          busyRef.current
-        )
-          return;
-        busyRef.current = true;
-        owns = true;
-        setBusy(true);
-        let failed = false;
-        for (const c of live.current) {
-          if (cancelled) break;
-          if (!notes(c).length || c.followupAnalysis?.revision === revision(c))
-            continue;
-          try {
-            await refreshOne(c, ctl.signal);
-          } catch {
-            failed = true;
-            break;
-          }
+        const status = await fetch("/api/followup-ai", {signal: ctl.signal}).then((r) => r.json());
+        if ((!status.configured && !aiRequestConfig().apiKey) || cancelled) return;
+        for (const c of list.slice(0, 8)) {
+          if (cancelled || !readyRef.current) break;
+          const current = live.current.find(x=>x.id===c.id);
+          if (!current || current.followupAnalysis?.revision === revision(current)) continue;
+          const key = current.id + ":" + revision(current);
+          if (autoAttempts.current.has(key)) continue;
+          autoAttempts.current.set(key, Date.now());
+          try { await refreshOne(current, ctl.signal); }
+          catch { /* visibly stale; manual retry available */ }
         }
-        if (!cancelled && !failed) localStorage.setItem(key, today);
-      } catch {
-      } finally {
-        if (owns) {
-          busyRef.current = false;
-          if (!cancelled) setBusy(false);
+      } catch { /* explicit manual retry remains available */ }
+      finally {
+        busyRef.current = false;
+        if (!cancelled) {
+          setBusy(false);
         }
+        if (queuedAutoRefresh.current) setTimeout(() => void autoRunRef.current(), 1500);
       }
-    })();
+    };
+    autoRunRef.current = run;
     return () => {
       cancelled = true;
       ctl.abort();
+      autoRunRef.current = async()=>{};
+      // Let in-flight work unwind; do not start competing writes.
     };
-  }, [today]);
+  }, [analysisContextReady, today]);
+  useEffect(() => {
+    if (!analysisContextReady) return;
+    const timer = setTimeout(() => void autoRunRef.current(), 1500);
+    return () => clearTimeout(timer);
+  }, [today, analysisInputsKey, analysisContextReady]);
   function open(c: Contact, id?: string) {
     if (onOpenCustomer) {
       onOpenCustomer(c, id);
@@ -772,6 +798,9 @@ export default function FollowupWorkspace({
       {selected && (
         <FollowupCustomerPanel
           contact={selected}
+          analysisRevision={analysisContextReady ? revision(contextContacts.find(c=>c.id===selected.id) || selected) : "pending"}
+          hasAnalysisInputs={analysisContextReady && hasAnalysisInputs(contextContacts.find(c=>c.id===selected.id) || selected)}
+          analysisPolicyEvidence={analysisContextReady ? policyEvidence(contextContacts.find(c=>c.id===selected.id) || selected) : []}
           onDeleteTask={onDeleteTask}
           onClose={() => setCustomerId(null)}
           onEdit={() => {

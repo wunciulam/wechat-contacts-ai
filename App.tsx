@@ -22,7 +22,9 @@ import {
 } from "./services/followupStorage";
 import { profileWritePayload } from "./services/customerProfileMutation";
 import { patchPolicyContacts, type SavedPolicyPatch } from "./services/renewalReminderActions";
-import { rememberRenewalSnapshot } from "./services/renewalCache";
+import { rememberRenewalSnapshot, loadRenewalSnapshot } from "./services/renewalCache";
+import { useFollowupEvidence } from "./services/useFollowupEvidence";
+import { revision as analysisRevision } from "./services/followupDomain";
 import {
   emptyData,
   migrate,
@@ -1769,6 +1771,32 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   ) => updateContactCategory(contactId, null, target, source);
 
   const filteredByCustomer = selectedTags.size ? contacts.filter(c => c.tags.some(tag => selectedTags.has(tag))) : contacts;
+  const analysisContext = useFollowupEvidence(contacts, isLoaded && (currentView === "followups" || Boolean(customerDetail)), previewMode);
+  const liveAnalysisContext = useRef(analysisContext);
+  liveAnalysisContext.current = analysisContext;
+  const saveAnalyzedBundle = async (id:string, bundle:import("./services/followupMutation").FollowupBundle) => {
+    await beforePolicySave();
+    if (bundle.analysis) {
+      const { ready, analysisContacts } = liveAnalysisContext.current;
+      const latest = previewMode ? analysisContacts : projectContacts(
+        contactsRef.current, (await loadRenewalSnapshot(true)).policies, true);
+      const current = latest.find(c=>c.id===id);
+      if (!ready || !current || analysisRevision(current) !== bundle.analysis.revision)
+        throw Error("分析期间资料或关联保单已变化，请重新更新。");
+    }
+    const saved = await saveFollowupBundle(id, bundle);
+    // The database RPC writes just the analysis (and its history guard). Do
+    // not replace a locally newer profile or policy with the older returned
+    // contact snapshot while another save completes.
+    if (bundle.analysis && !bundle.writes.length && bundle.snoozedUntil === undefined) {
+      setContacts(current => {
+        const next = current.map(c=>c.id===id ? {...c, followupAnalysis:saved.followupAnalysis} : c);
+        skipImportSyncRef.current = next;
+        return next;
+      });
+    } else acceptSavedFollowup(saved);
+    return saved;
+  };
   const deleteTask=async(id:string,task:ProgressRecord)=>{const saved=await saveFollowup(id,"delete",task,task);acceptSavedFollowup(saved);return saved;};
   const renderContent = () => {
     if (mobileAccountOpen) {
@@ -1824,6 +1852,8 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             }
             onManageCategories={() => setIsCategoryManagerOpen(true)}
             contacts={filteredByCustomer}
+            analysisContacts={analysisContext.analysisContacts}
+            analysisContextReady={analysisContext.ready}
             allContacts={contacts}
             onOpenRenewals={() => changeView("policies", "renewals")}
             onPolicyPatch={acceptPolicyPatch}
@@ -1834,12 +1864,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
               setEditingContact(contact);
               setIsModalOpen(true);
             }}
-            onSave={async (id, bundle) => {
-              await beforePolicySave();
-              const saved = await saveFollowupBundle(id, bundle);
-              acceptSavedFollowup(saved);
-              return saved;
-            }}
+            onSave={saveAnalyzedBundle}
             renderCategories={(open, compact) => (
               <CategoryBoard
                 compact={compact}
@@ -2169,6 +2194,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         <CustomerDetailDialog
           key={customerDetail.id}
           contact={contacts.find((c) => c.id === customerDetail.id)!}
+          analysisContact={analysisContext.analysisContacts.find(c=>c.id===customerDetail.id)}
+          analysisContextReady={analysisContext.ready}
+          autoAnalyze={currentView !== "followups"}
           initialTab={customerDetail.tab}
           evidenceId={customerDetail.evidenceId}
           categories={categories}
@@ -2182,12 +2210,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           }}
           onImport={() => openChatImport(customerDetail.id)}
           onImportAudio={() => openAudioImport(customerDetail.id)}
-          onSave={async (id, bundle) => {
-            await beforePolicySave();
-            const saved = await saveFollowupBundle(id, bundle);
-            acceptSavedFollowup(saved);
-            return saved;
-          }}
+          onSave={saveAnalyzedBundle}
           onMutateHistory={async(kind,record,expected)=>{const saved=await saveFollowup(customerDetail.id,kind,record,expected);acceptSavedFollowup(saved);return saved;}}
           onOpenAiSettings={()=>setAiSettingsOpen(true)}
           onSaveProfile={async(input,expected)=>{

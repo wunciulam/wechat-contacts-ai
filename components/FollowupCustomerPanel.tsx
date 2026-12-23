@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Contact, ProgressRecord } from "../types";
+import type { PolicyEvidence } from "../services/followupEvidence";
 import {
   STAGES,
   notes,
@@ -136,7 +137,13 @@ export default function FollowupCustomerPanel({
   onOpenAiSettings,
   onHistoryEdit,
   onHistoryDelete,
+  analysisRevision,
+  analysisPolicyEvidence = [],
+  hasAnalysisInputs,
 }: {
+  analysisRevision?: string;
+  analysisPolicyEvidence?: PolicyEvidence[];
+  hasAnalysisInputs?: boolean;
   onOpenAiSettings?:()=>void;
   onHistoryEdit?:(record:ProgressRecord)=>void;
   onHistoryDelete?:(record:ProgressRecord)=>void;
@@ -175,11 +182,11 @@ export default function FollowupCustomerPanel({
   const stageScroll = useRef<HTMLDivElement>(null);
   const dialogBody = useRef<HTMLDivElement>(null);
   const a = contact.followupAnalysis,
-    stale = !a || a.revision !== revision(contact),
+    stale = !a || a.revision !== (analysisRevision ?? revision(contact)),
     history = notes(contact),
     pending = tasks(contact),
-    stageIndex = STAGES.findIndex((s) => s === a?.stage),
-    currentStage = stageIndex >= 0 ? STAGES[stageIndex] : a?.stage || "阶段待确认",
+    stageIndex = stale ? -1 : STAGES.findIndex((s) => s === a?.stage),
+    currentStage = stale && a ? "阶段待更新" : stageIndex >= 0 ? STAGES[stageIndex] : a?.stage || "阶段待确认",
     nextStage =
       stageIndex >= 0 && stageIndex < STAGES.length - 1
         ? STAGES[stageIndex + 1]
@@ -193,6 +200,11 @@ export default function FollowupCustomerPanel({
     ),
     scheduledTodo = (content: string) =>
       pending.some((t) => t.content === content);
+  const dateByRecord = new Map((contact.progressHistory || []).map(r => [r.id, r.date]));
+  const datedEvidence = [...(a?.evidence ?? [])].map(e => ({...e, date:dateByRecord.get(e.recordId) || ""}))
+    .sort((l,r) => r.date.localeCompare(l.date));
+  const currentPolicies = a && !stale ? analysisPolicyEvidence : [];
+  const roles = {applicant:"投保人",insured:"被保人",both:"投保人及被保人",linked:"已关联，角色待核对"} as const;
   function ignoreTodo(content: string) {
     setIgnoredLocal(ignoreTodoFor(contact.id, content));
   }
@@ -349,9 +361,9 @@ export default function FollowupCustomerPanel({
               </div>
             </div>
           )}
-          <div className="followup-stage-mobile" aria-label="客户跟进阶段">
+          <div className="followup-stage-mobile" aria-label="AI 建议的客户跟进阶段">
             <div>
-              <small>当前阶段</small>
+              <small>AI 建议阶段</small>
               <strong>{currentStage}</strong>
             </div>
             <div>
@@ -360,12 +372,13 @@ export default function FollowupCustomerPanel({
             </div>
           </div>
           <div className="followup-stage-track">
+            <small>AI 建议阶段</small>
             <div
               ref={stageScroll}
               className="followup-stage-scroll"
               tabIndex={0}
             >
-              <ol className="followup-stage-sequence" aria-label="客户跟进阶段">
+              <ol className="followup-stage-sequence" aria-label="AI 建议的客户跟进阶段">
                 {STAGES.map((stage, i) => (
                   <React.Fragment key={stage}>
                     <li
@@ -412,10 +425,11 @@ export default function FollowupCustomerPanel({
                     <small>
                       {a
                         ? stale
-                          ? "有新记录，待更新"
-                          : new Date(a.generatedAt).toLocaleTimeString(
+                          ? "依据已变，待更新"
+                          : new Date(a.generatedAt).toLocaleString(
                               "zh-CN",
                               {
+                                month: "numeric", day: "numeric",
                                 hour: "2-digit",
                                 minute: "2-digit",
                               },
@@ -425,7 +439,7 @@ export default function FollowupCustomerPanel({
                     <Button
                       size="sm"
                       variant={stale ? "primary" : "secondary"}
-                      disabled={analyzing || !history.length}
+                      disabled={analyzing || !(hasAnalysisInputs ?? Boolean(history.length))}
                       onClick={async () => {
                         setError("");
                         try {
@@ -440,20 +454,21 @@ export default function FollowupCustomerPanel({
                   </div>
                 </div>
                 <div className="followup-ai-judgment">
-                  <small>当前判断</small>
+                  <small>{a && stale ? "历史判断" : "当前判断"}</small>
                   <h3>{a?.blocker || "记录沟通后分析当前卡点"}</h3>
                   {a?.explanation && (
                     <ExpandableText text={a.explanation} lines={4} />
                   )}
                 </div>
                 <div className="followup-ai-action">
-                  <small>建议行动</small>
+                  <small>{a && stale ? "上次建议" : "建议行动"}</small>
                   <p>{a?.nextAction || "先导入聊天或记录沟通。"}</p>
                   {a?.script && (
                     <div className="followup-script">
                       <div className="case-script-head">
                         <small>参考话术</small>
                         <IconButton
+                          disabled={stale}
                           aria-label="复制参考话术"
                           title="复制参考话术"
                           onClick={async () => {
@@ -474,7 +489,7 @@ export default function FollowupCustomerPanel({
                 </div>
                 {todos.length > 0 && (
                   <div className="followup-ai-todos">
-                    <small>AI 建议待办</small>
+                    <small>{stale ? "上次建议待办" : "AI 建议待办"}</small>
                     <ul>
                       {todos.map((t) => (
                         <li key={t.content}>
@@ -500,6 +515,7 @@ export default function FollowupCustomerPanel({
                             <Button
                               variant="text"
                               size="sm"
+                              disabled={stale}
                               onClick={() => ignoreTodo(t.content)}
                             >
                               忽略
@@ -510,7 +526,7 @@ export default function FollowupCustomerPanel({
                     </ul>
                   </div>
                 )}
-                {a?.evidence.length > 0 && (
+                {a && (datedEvidence.length > 0 || currentPolicies.length > 0) && (
                   <div className="followup-ai-evidence">
                     <Button
                       variant="text"
@@ -521,8 +537,9 @@ export default function FollowupCustomerPanel({
                       {basis ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                     </Button>
                     {basis &&
-                      a.evidence.map((e, i) => (
+                      datedEvidence.map((e, i) => (
                         <div key={i}>
+                          {e.date && <time className="text-xs text-gray-500" dateTime={e.date}>{e.date} · 跟进记录</time>}
                           <blockquote>
                             <ExpandableText text={e.quote} />
                           </blockquote>
@@ -546,6 +563,20 @@ export default function FollowupCustomerPanel({
                           </Button>
                         </div>
                       ))}
+                    {basis && currentPolicies.length > 0 && (
+                      <div>
+                        <small>纳入分析的关联保单</small>
+                        <ul className="space-y-1 text-xs text-gray-600">
+                          {currentPolicies.map(p => (
+                            <li key={p.id}>{p.productName} · {roles[p.relationship]} · {p.status}
+                              {p.effectiveDate && (" · 生效日 " + p.effectiveDate)}
+                              {p.expiryDate && (" · 到期日 " + p.expiryDate)}
+                              {p.capturedAt && (" · 资料截至 " + p.capturedAt)}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 )}
               </section>
@@ -558,7 +589,7 @@ export default function FollowupCustomerPanel({
                   <div className="flex items-center justify-between gap-2">
                     <h3>{pending.length ? "已有待办" : "待办"}</h3>
                     <Button variant="text" className="inline-flex items-center gap-1"
-                      onClick={() => onSchedule("", a?.evidence[0]?.recordId || history[0]?.id)}>
+                      onClick={() => onSchedule("", (!stale && a?.evidence[0]?.recordId) || history[0]?.id)}>
                       <Plus size={14} />自定义待办
                     </Button>
                   </div>
@@ -657,7 +688,7 @@ export default function FollowupCustomerPanel({
               )}
             </section>
           </div>
-          {a?.nextAction && (
+          {a?.nextAction && (a.evidence?.length > 0 || Boolean(existingAction)) && (
             <WorkspaceDialogFooter className="case-footer">
               <Button
                 variant="primary"

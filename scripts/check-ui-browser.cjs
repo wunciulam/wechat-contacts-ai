@@ -10,7 +10,51 @@ for (const file of ["failure.txt", "results.json"])
 const session = "ui-contract-" + process.pid;
 const results = [];
 let server;
+let directBrowser, directContext, directPage;
+const directPlaywright = process.env.UI_DIRECT_PLAYWRIGHT_PATH;
+async function directCommand(args) {
+  switch (args[0]) {
+    case "open": {
+      const { chromium } = require(directPlaywright);
+      const config = JSON.parse(fs.readFileSync(args[args.indexOf("--config") + 1], "utf8")).browser;
+      directBrowser = await chromium.launch(config.launchOptions);
+      directContext = await directBrowser.newContext(config.contextOptions);
+      // Direct mode is exclusively for isolated fixture tests, never real account data.
+      await directContext.route("**/*", async route => {
+        const target = new URL(route.request().url());
+        if (["127.0.0.1","localhost"].includes(target.hostname)) return route.continue();
+        return route.abort("blockedbyclient");
+      });
+      if (directContext.routeWebSocket) await directContext.routeWebSocket("**/*", socket => socket.close());
+      directPage = await directContext.newPage();
+      directPage.on("console", msg => {
+        if (process.env.UI_TRACE_CONSOLE) console.warn(msg.type(), msg.text());
+      });
+      return "";
+    }
+    case "state-load":
+      throw Error("Direct fixture execution does not accept saved authentication state.");
+    case "goto":
+      await directPage.goto(args[1]);
+      return "";
+    case "run-code": {
+      const run = eval("(" + args[1] + ")");
+      const result = await run(directPage);
+      return "### Result\n" + JSON.stringify(result);
+    }
+    case "screenshot":
+      await directPage.screenshot({path:args[args.indexOf("--filename")+1]});
+      return "";
+    case "close":
+      await directContext?.close();
+      await directBrowser?.close();
+      return "";
+    default: throw Error("Unknown direct fixture command: " + args[0]);
+  }
+}
+
 function command(args) {
+  if (directPlaywright) return directCommand(args);
   return new Promise((resolve, reject) => {
     const child = spawn(
       "npx",
@@ -38,6 +82,7 @@ function command(args) {
 }
 (async () => {
   let base = process.env.UI_BASE_URL;
+  if (directPlaywright && (base || process.env.UI_AUTH_URL || process.env.UI_STORAGE_STATE)) throw Error("Direct fixture runner accepts only its own local static fixture server.");
   if (!base) {
     server = http.createServer((req, res) => {
       let file = path.resolve(
@@ -190,6 +235,8 @@ function command(args) {
   await run("AI configuration and connected analysis", "ai-settings.js");
   await run("fixture reset", "setup.js");
   await run("AI generated todo list", "ai-todos.js");
+  await run("fixture reset", "setup.js");
+  await run("AI fresh follow-up evidence and policy context", "followup-evidence-v2.js");
   await run("fixture reset", "setup.js");
   await run("vision tiles, retry and full-bubble review", "vision-import.js");
   await run("fixture reset", "setup.js");
