@@ -174,6 +174,9 @@ async (page) => {
     if (r.request().method() === "GET")
       return r.fulfill({ json: { configured: false } });
     const body = r.request().postDataJSON();
+    // The connected workbench also issues customer-analysis POSTs at this endpoint.
+    // Keep the existing fixture response for those; inspect only daily-summary input.
+    if (body.mode !== "daily") return r.fallback();
     daily.push(body);
     return r.fulfill({
       json: {
@@ -258,6 +261,7 @@ async (page) => {
   await d.getByRole("button", { name: "生成每日梗概", exact: true }).click();
   await d.getByLabel("2026-11-20每日梗概").waitFor();
   if (
+    daily.length !== 1 ||
     daily[0].messages.length !== 3 ||
     !daily[0].messages.some((m) => m.reviewRequired) ||
     daily[0].messages.some((m) => !m.date)
