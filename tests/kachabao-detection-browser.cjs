@@ -18,7 +18,7 @@ function installFixture({initial,row}) {
     const m=event.data||{};
     if(m.type==='BAOBAO_KCB_PING'){
       state.pings++;
-      const versions={ready:['1.0.3',true],future:['1.2.0',true],old:['1.0.0',true],disconnected:['1.0.3',false],wrong:['1.0.3',true]};
+      const versions={ready:['1.0.3',true],future:['1.2.0',true],old:['1.0.2',true],disconnected:['1.0.3',false],wrong:['1.0.3',true]};
       if(!versions[state.mode])return;
       const [version,ready]=versions[state.mode];
       window.postMessage({type:'BAOBAO_KCB_PONG',requestId:state.mode==='wrong'?'wrong-nonce':m.requestId,version,ready},location.origin);
@@ -115,7 +115,7 @@ function installFixture({initial,row}) {
   await missing.close();
   const old=await setup('old');await open(old);await wait(old,'outdated');await noCollect(old);await canCsv(old);
   assert.equal(await old.getByRole('button',{name:'采集投保完成订单',exact:true}).count(),0);
-  await old.getByText('当前 v1.0.0，', {exact:false}).waitFor();
+  await old.getByText('当前 v1.0.2，', {exact:false}).waitFor();
   await old.close();console.log('PASS: old version is distinguishable and not permitted to collect');
   const disconnected=await setup('disconnected');await open(disconnected);await wait(disconnected,'disconnected');await noCollect(disconnected);await canCsv(disconnected);await disconnected.close();
   console.log('PASS: extension installed but background not ready is distinguishable');
