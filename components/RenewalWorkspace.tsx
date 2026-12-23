@@ -57,8 +57,10 @@ export default function RenewalWorkspace({
   onPolicyTab,
   initialPolicyId,
   onCloseDetail,
+  trustedLink = false,
   ...dashboardProps
 }: {
+  key?: string;
   contacts: Contact[];
   visibleCustomerIds?:Set<string>;
   policyTab?: PolicyTab;
@@ -75,6 +77,7 @@ export default function RenewalWorkspace({
   onClearScope?: () => void;
   initialPolicyId?: string;
   onCloseDetail?: () => void;
+  trustedLink?: boolean;
   filterTags?: Set<string>;
   followUpFilter?: any;
   onEditContact?: (c: Contact) => void;
@@ -102,9 +105,9 @@ export default function RenewalWorkspace({
   }, []);
   const contactsRef = React.useRef(contacts);
   contactsRef.current = contacts;
-  const [syncing, setSyncing] = useState(!hasFreshRenewalSnapshot());
+  const [syncing, setSyncing] = useState(trustedLink||!hasFreshRenewalSnapshot());
   const [syncError, setSyncError] = useState("");
-  const [cloudReady, setCloudReady] = useState(hasFreshRenewalSnapshot());
+  const [cloudReady, setCloudReady] = useState(!trustedLink&&hasFreshRenewalSnapshot());
   const [retry, setRetry] = useState(0);
   const [data, setData] = useState<RenewalData>(() => {
       const cached = getRenewalSnapshot();
@@ -142,10 +145,10 @@ export default function RenewalWorkspace({
       setSyncError("");
     };
     const unsubscribe = subscribeRenewalSnapshot(apply);
-    const fresh = retry === 0 && hasFreshRenewalSnapshot();
+    const fresh = !trustedLink && retry === 0 && hasFreshRenewalSnapshot();
     setSyncing(!fresh);
     setCloudReady(fresh);
-    loadRenewalSnapshot(retry > 0)
+    loadRenewalSnapshot(trustedLink || retry > 0)
       .then(apply)
       .catch(() => {
         if (active) {
@@ -160,7 +163,7 @@ export default function RenewalWorkspace({
       active = false;
       unsubscribe();
     };
-  }, [retry]);
+  }, [retry, trustedLink]);
   useEffect(() => {
     if (skipContactsMerge.current === contacts) {
       skipContactsMerge.current = undefined;
@@ -176,14 +179,14 @@ export default function RenewalWorkspace({
     );
   }, [contacts]);
   useEffect(() => {
-    if (data && initialPolicyId && !detailDirty) {
+    if (data && initialPolicyId && !detailDirty && (!trustedLink||cloudReady&&!syncing)) {
       const p = data.policies.find((x) => x.id === initialPolicyId);
       if (p) {
         setSelected(p);
         setModal("detail");
       }
     }
-  }, [data, initialPolicyId, detailDirty]);
+  }, [data, initialPolicyId, detailDirty, trustedLink, cloudReady, syncing]);
   async function persist(next: RenewalData, baseContacts = contacts) {
     if (!cloudReady) {
       setError("请先完成续期数据同步，再保存修改。");
@@ -446,7 +449,7 @@ export default function RenewalWorkspace({
     ) : null;
   if (onCloseDetail) {
     const policy =
-      selected || data?.policies.find((p) => p.id === initialPolicyId);
+      (!trustedLink||cloudReady&&!syncing) ? selected || data?.policies.find((p) => p.id === initialPolicyId) : undefined;
     return (
       <WorkspaceDialog
         title="保单详情"
@@ -465,10 +468,10 @@ export default function RenewalWorkspace({
             {error}
           </p>
         )}
-        {!data ? (
+        {!data || trustedLink&&syncing ? (
           <p>正在读取保单…</p>
         ) : !policy ? (
-          <p>未找到这份保单，请关闭后重新打开。</p>
+          <p>{trustedLink?"当前账号未找到这份保单，或数据尚未同步。请关闭后重试。":"未找到这份保单，请关闭后重新打开。"}</p>
         ) : (
           <PolicyDetail
             onDirtyChange={setDetailDirty}

@@ -102,3 +102,7 @@ CREATE POLICY "Allow access for app" ON app_data
 ## 许可证
 
 MIT
+
+## Agent 工作台
+
+[通过 MCP 查询保宝、归档语音并做日常操作](docs/mcp-advisor-control.md)：按顾问和工具独立授权、撤销，包含 WorkBuddy 设置、实际问法与运维边界。

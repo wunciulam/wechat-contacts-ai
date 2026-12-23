@@ -130,6 +130,7 @@ function readAppLocation(): {
   policyTab: PolicyTab;
   view: MainView;
   customer: CustomerRequest | null;
+  policyId?: string;
 } {
   const url = new URL(window.location.href);
   const viewParam = url.searchParams.get("view");
@@ -137,7 +138,9 @@ function readAppLocation(): {
     viewParam === "followups" || viewParam === "policies"
       ? viewParam
       : "contacts";
-  const customerId = url.searchParams.get("customer");
+  const validId = (v:string|null) => v && v.length <= 160 && !/[\x00-\x1f\x7f]/.test(v) ? v : null;
+  const customerId = validId(url.searchParams.get("customer"));
+  const policyId = view === "policies" ? validId(url.searchParams.get("policyId")) : null;
   const tabParam = url.searchParams.get("tab");
   const tab: CustomerRequest["tab"] =
     tabParam === "profile" || tabParam === "policies"
@@ -146,11 +149,12 @@ function readAppLocation(): {
   return {
     view,
     policyTab: view === "policies" && url.searchParams.get("policyTab") === "renewals" ? "renewals" : "all",
-    customer: customerId ? { id: customerId, tab } : null,
+    customer: customerId && !policyId ? { id: customerId, tab } : null,
+    policyId: policyId || undefined,
   };
 }
 
-function appUrl(view: MainView, customer: CustomerRequest | null, policyTab: PolicyTab) {
+function appUrl(view: MainView, customer: CustomerRequest | null, policyTab: PolicyTab, policyId?: string) {
   const url = new URL(window.location.href);
   url.searchParams.set("view", view);
   if (view === "policies" && policyTab === "renewals") url.searchParams.set("policyTab", "renewals");
@@ -162,6 +166,8 @@ function appUrl(view: MainView, customer: CustomerRequest | null, policyTab: Pol
     url.searchParams.delete("customer");
     url.searchParams.delete("tab");
   }
+  if (view === "policies" && policyId) url.searchParams.set("policyId", policyId);
+  else url.searchParams.delete("policyId");
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
@@ -330,6 +336,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const [boardOpen, setBoardOpen] = useState(false);
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
   const [isLoaded, setIsLoaded] = useState(previewMode);
+  const [linkedSpaceReady, setLinkedSpaceReady] = useState(previewMode);
   const [currentView, setCurrentView] = useState<MainView>(() => readAppLocation().view);
   const [policyTab, setPolicyTab] = useState<PolicyTab>(() => readAppLocation().policyTab);
   const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
@@ -342,10 +349,14 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     return () => media.removeEventListener("change", closeOutsideMobile);
   }, []);
   const [detailPolicyId, setDetailPolicyId] = useState<string | undefined>();
+  const [linkedPolicyId, setLinkedPolicyId] = useState(() => readAppLocation().policyId);
+  const [linkedCustomer, setLinkedCustomer] = useState(() => Boolean(readAppLocation().customer));
+  const dismissLinkedPolicy = () => {setLinkedPolicyId(undefined);window.history.replaceState(mobileHistoryState(currentView,null,false),"",appUrl(currentView,null,policyTab));};
   const [policyScopeId, setPolicyScopeId] = useState<string | null>(null);
   const changeView = (view: MainView, tab: PolicyTab = "all") => {
     setMobileAccountOpen(false);
-    if (view === currentView && tab === policyTab) return;
+    if (view === currentView && tab === policyTab && !linkedPolicyId && !linkedCustomer) return;
+    if(linkedPolicyId||linkedCustomer) {setLinkedPolicyId(undefined);setLinkedCustomer(false);setCustomerDetail(null);}
     setPolicyScopeId(null);
     setPolicyTab(tab);
     setCurrentView(view);
@@ -356,6 +367,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     );
   };
   const openCustomerDetail = (detail: CustomerRequest) => {
+    setLinkedCustomer(false);if(linkedPolicyId)dismissLinkedPolicy();
     setCustomerDetail(detail);
     if (isMobileLayout()) {
       // A search result replaces the open drawer, not the page beneath it.
@@ -368,6 +380,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     }
   };
   const closeCustomerDetail = () => {
+    if (linkedCustomer) {setLinkedCustomer(false);setCustomerDetail(null);window.history.replaceState(mobileHistoryState(currentView,null,false),"",appUrl(currentView,null,policyTab));return;}
     if (
       isMobileLayout() &&
       window.history.state?.__mobileApp &&
@@ -413,7 +426,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const [openContactManual, setOpenContactManual] = useState(false);
   const [aiSettingsOpen,setAiSettingsOpen]=useState(false);
   const [customerDetail, setCustomerDetail] = useState<CustomerRequest | null>(
-    () => (isMobileLayout() ? readAppLocation().customer : null),
+    () => readAppLocation().customer,
   );
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
   useEffect(() => {
@@ -472,7 +485,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       window.history.replaceState(
         mobileHistoryState(initial.view, initial.customer, false),
         "",
-        appUrl(initial.view, initial.customer, initial.policyTab),
+        appUrl(initial.view, initial.customer, initial.policyTab, initial.policyId),
       );
     }
     const syncFromHistory = () => {
@@ -480,7 +493,8 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       setPolicyScopeId(null);
       setCurrentView(next.view);
       setPolicyTab(next.policyTab);
-      setCustomerDetail(isMobileLayout() ? next.customer : null);
+      setCustomerDetail(next.customer);
+      setLinkedCustomer(Boolean(next.customer)&&!window.history.state?.__mobilePushed);setLinkedPolicyId(next.policyId);
       setIsMobileSidebarOpen(false);
       setAccountOpen(null);
     };
@@ -830,6 +844,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             skipImportSyncRef.current = migratedData;
             setContacts(migratedData);
             cacheContactsLocally(migratedData);
+            setLinkedSpaceReady(true);
             setIsLoaded(true);
             console.log("从云端加载成功，联系人数量:", cloudData.length);
             return;
@@ -891,6 +906,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
             // 写回新同步表，避免下次再丢
             await saveToCloud("contacts", migratedData);
+            setLinkedSpaceReady(true);
             setIsLoaded(true);
             console.log(
               "旧版 contacts 表恢复成功，联系人数量:",
@@ -2080,7 +2096,18 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       </div>
       </MobileHeaderActionsContext.Provider>
 
-      {policyContactId && detailPolicyId && (
+      {linkedPolicyId && linkedSpaceReady && (
+        <RenewalWorkspace key={linkedPolicyId} contacts={contacts}
+          onContacts={acceptSavedPolicyContacts} onPolicyPatch={acceptPolicyPatch} beforeSave={beforePolicySave}
+          initialPolicyId={linkedPolicyId} onCloseDetail={dismissLinkedPolicy} trustedLink />
+      )}
+      {linkedPolicyId && isLoaded && !linkedSpaceReady && (
+        <WorkspaceDialog title="保单详情" onClose={dismissLinkedPolicy}><p className="p-4 text-sm">暂时无法从当前账号核实保单，请关闭后重试。</p></WorkspaceDialog>
+      )}
+      {linkedCustomer && isLoaded && (!linkedSpaceReady || !contacts.some(c=>c.id===customerDetail?.id)) && (
+        <WorkspaceDialog title="客户详情" onClose={closeCustomerDetail}><p className="p-4 text-sm">当前账号未找到此客户，或数据尚未同步。请关闭后重试。</p></WorkspaceDialog>
+      )}
+      {policyContactId && detailPolicyId && !linkedPolicyId && (
         <RenewalWorkspace
           contacts={contacts}
           onContacts={acceptSavedPolicyContacts}
@@ -2190,13 +2217,13 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       />
       {aiSettingsOpen&&<AiSettingsDialog onClose={()=>setAiSettingsOpen(false)} onSaved={()=>window.dispatchEvent(new Event("ai-settings-changed"))}/>}
       {accountOpen&&<AccountDialog mode={accountOpen} userEmail={userEmail} onClose={()=>setAccountOpen(null)} onModeChange={setAccountOpen} onSignOut={onSignOut}/>}
-      {customerDetail && contacts.find((c) => c.id === customerDetail.id) && (
+      {customerDetail && (!linkedCustomer||linkedSpaceReady) && contacts.find((c) => c.id === customerDetail.id) && (
         <CustomerDetailDialog
           key={customerDetail.id}
           contact={contacts.find((c) => c.id === customerDetail.id)!}
           analysisContact={analysisContext.analysisContacts.find(c=>c.id===customerDetail.id)}
           analysisContextReady={analysisContext.ready}
-          autoAnalyze={currentView !== "followups"}
+          autoAnalyze={!linkedCustomer && currentView !== "followups"}
           initialTab={customerDetail.tab}
           evidenceId={customerDetail.evidenceId}
           categories={categories}

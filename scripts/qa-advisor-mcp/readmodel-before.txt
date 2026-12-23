@@ -1,0 +1,5 @@
+Postgres: postgres (PostgreSQL) 17.10 (Debian 17.10-1.pgdg13+1)
+Fixture: 200 contacts, 500 canonical/500 projected policies, 1500 records, all synthetic; isolated loopback only, no remote access.
+overview {} 5 warm trials (ms): 6255.84,6640.83,8102.48,6363.84,6202.20 median 6363.84 cold 6869.26
+contacts {'status': 'due_tasks'} 5 warm trials (ms): 5927.91,5896.81,6163.26,6882.51,6345.63 median 6163.26 cold 6544.23
+policies {'status': 'due'} 5 warm trials (ms): 6779.58,7073.09,6299.34,6311.37,6228.54 median 6311.37 cold 7095.57

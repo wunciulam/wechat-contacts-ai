@@ -1,0 +1,8 @@
+Postgres: postgres (PostgreSQL) 17.10 (Debian 17.10-1.pgdg13+1)
+JIT enabled setting on available t
+Fixture: 200 contacts, 500 canonical/500 projected policies, 1500 records, all synthetic; isolated loopback only, no remote access.
+overview {} 3 warm trials (ms): 3082.55,3333.63,2908.09 median 3082.55 cold 3314.34
+contacts {'status': 'due_tasks'} 3 warm trials (ms): 3309.27,3274.26,3119.09 median 3274.26 cold 3354.74
+policies {'status': 'due'} 3 warm trials (ms): 3294.03,2999.92,3107.73 median 3107.73 cold 3373.77
+contact {'contactId': 'client-11'} 3 warm trials (ms): 3294.25,3364.54,3269.19 median 3294.25 cold 3013.8
+followups {'contactId': 'client-11', 'includeText': True} 3 warm trials (ms): 3481.69,3942.37,4047.05 median 3942.37 cold 3156.59
