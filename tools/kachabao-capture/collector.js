@@ -41,6 +41,8 @@ const MAX_BYTES = 32*1024*1024;
 const MAX_ORDERS = 1000;
 const PAGE_SIZE = 10;
 const ORDER_URL = 'https://www.kachabao.com/index/pcHome/order';
+let activeCapture=null;
+function checkCancelled(){if(activeCapture?.cancelled)throw sourceError('source_cancelled','已取消采集。');}
 function portalOrderPath() {
   const u = new URL(location.href);
   return u.origin === 'https://www.kachabao.com' && u.pathname.replace(/\/$/,'') === '/index/pcHome/order';
@@ -49,9 +51,11 @@ function requestError() {
   return new Error('咔嚓保未允许读取全部已完成订单。请确认已登录、通过网站校验，或在投保订单中选择“投保完成”并使用官方导出的 CSV。');
 }
 async function request(path, method, params) {
+  checkCancelled();
   const payload = new URLSearchParams(params);
   const url = path+(method === 'GET'?'?'+payload.toString():'');
   const controller = new AbortController();
+  const running=activeCapture;if(running)running.controller=controller;
   const timer = setTimeout(()=>controller.abort(),25000);
   try {
     const res = await fetch(url,{
@@ -77,11 +81,13 @@ async function request(path, method, params) {
     const data = new Uint8Array(length);
     let pos=0;
     for(const chunk of chunks){data.set(chunk,pos);pos+=chunk.byteLength;}
+    checkCancelled();
     return new TextDecoder('utf-8',{fatal:true}).decode(data);
   } catch(e) {
+    checkCancelled();
     if(e instanceof Error && e.message.includes('安全大小')) throw e;
     throw requestError();
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(timer);if(running?.controller===controller)running.controller=null; }
 }
 async function jsonRequest(path, params) {
   let result;
@@ -90,6 +96,37 @@ async function jsonRequest(path, params) {
   return result;
 }
 const identityText = value => typeof value==='string' ? value.trim().normalize('NFC') : '';
+// Account information is retrieved by the official header's normal /agent/info
+// request. Only the stable agent ID is used internally. The header's visible
+// name is masked; no identifier or raw account response leaves this content script.
+const SOURCE_PROOF_TTL = 10 * 60 * 1000;
+const isSourceReceipt = value => typeof value==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
+const trustedAppOrigin = value => ['https://baobao-46d.pages.dev','http://127.0.0.1:4197','http://localhost:4197'].includes(value);
+const validRequester = value => !!value && Number.isSafeInteger(value.tabId) && typeof value.documentId==='string' &&
+  value.documentId.length>0 && value.documentId.length<=80 && trustedAppOrigin(value.origin);
+const sameRequester = (a,b) => validRequester(a)&&validRequester(b)&&a.tabId===b.tabId&&a.documentId===b.documentId&&a.origin===b.origin;
+function sourceError(reason,message) {
+  const error=new Error(message);error.reason=reason;return error;
+}
+function maskSourceName(value) {
+  const chars=Array.from(identityText(value));
+  if(chars.length<2)return '已验证咔嚓保账号';
+  return chars[0]+'＊'.repeat(Math.min(3,chars.length-1));
+}
+async function readSourceAccount() {
+  if(!portalOrderPath())throw sourceError('source_unavailable','原咔嚓保订单页已离开，请打开当前账号订单页重新采集。');
+  let result;
+  try { result=JSON.parse(await request('/agent/info','POST',{})); }
+  catch { throw sourceError('source_identity_unverified','无法验证当前咔嚓保账号，请在官网登录并确认账号后重新采集。'); }
+  if(String(result?.ret)==='10017')throw sourceError('source_login_required','咔嚓保当前登录已失效，请在官网重新登录正确账号后再采集。');
+  const agent=result?.data?.agent;
+  const id=listOrderId(agent?.agentId);
+  if(String(result?.ret)!=='0'||!id||id.length>160)throw sourceError('source_identity_unverified','官网未返回可核验的当前账号标识，已停止采集。请重新登录后再试。');
+  return {id,label:maskSourceName(agent.truename)};
+}
+function requireSameAccount(before,after) {
+  if(before.id!==after.id)throw sourceError('source_changed','采集期间咔嚓保账号已切换，旧预览失效，请在正确账号下重新采集。');
+}
 function listOrderId(value) {
   if(typeof value==='string')return value.trim();
   if(typeof value==='number'&&Number.isSafeInteger(value)&&value>=0)return String(value);
@@ -175,18 +212,62 @@ const collectorVersion = chrome.runtime.getManifest().version;
 const collectorMarker = '__BAOBAO_KCB_COLLECTOR_LISTENER_VERSION__';
 if(portalOrderPath() && globalThis[collectorMarker] !== collectorVersion) {
   let collecting = false;
+  // Latest receipt in this document only. It is never persisted or returned with the raw agent ID.
+  let sourceBinding=null;
   chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
-    if(!['BAOBAO_KCB_COLLECTOR_PING','BAOBAO_KCB_COLLECT'].includes(message?.type)||
+    if(!['BAOBAO_KCB_COLLECTOR_PING','BAOBAO_KCB_COLLECT','BAOBAO_KCB_COLLECTOR_VERIFY_SOURCE','BAOBAO_KCB_COLLECTOR_CANCEL'].includes(message?.type)||
       sender.id!==chrome.runtime.id||sender.tab||!portalOrderPath()) return false;
     if(message.type==='BAOBAO_KCB_COLLECTOR_PING'){
       sendResponse({type:'BAOBAO_KCB_COLLECTOR_PONG',ready:true,version:collectorVersion});
       return false;
     }
+    if(!validRequester(message.requester)){sendResponse({ok:false,reason:'source_unavailable',message:'无法验证保宝窗口来源，请刷新后重新采集。'});return false;}
+    if(message.type==='BAOBAO_KCB_COLLECTOR_CANCEL'){
+      if(activeCapture&&message.captureId===activeCapture.captureId&&sameRequester(message.requester,activeCapture.requester)){activeCapture.cancelled=true;activeCapture.controller?.abort();}
+      if(sourceBinding&&message.captureId===sourceBinding.captureId&&sameRequester(message.requester,sourceBinding.requester))sourceBinding=null;
+      sendResponse({ok:true});return false;
+    }
+    if(message.type==='BAOBAO_KCB_COLLECTOR_VERIFY_SOURCE'){
+      const binding=sourceBinding;
+      if(collecting){sendResponse({ok:false,reason:'source_busy'});return false;}
+      if(!binding||!isSourceReceipt(message.sourceReceipt)||binding.receipt!==message.sourceReceipt||
+         !sameRequester(binding.requester,message.requester)||Date.now()>binding.expiresAt){
+        if(binding&&Date.now()>binding.expiresAt)sourceBinding=null;
+        sendResponse({ok:false,reason:'source_expired'});
+        return false;
+      }
+      readSourceAccount().then(account=>{
+        if(sourceBinding!==binding||collecting||Date.now()>binding.expiresAt){
+          sendResponse({ok:false,reason:'source_expired'});return;
+        }
+        if(account.id!==binding.accountId){
+          sourceBinding=null;sendResponse({ok:false,reason:'source_changed'});return;
+        }
+        sendResponse({ok:true});
+      }).catch(error=>{
+        if(sourceBinding===binding)sourceBinding=null;
+        sendResponse({ok:false,reason:error?.reason||'source_unavailable'});
+      });
+      return true;
+    }
     if(collecting){sendResponse({ok:false,message:'正在读取咔嚓保，请稍候。'});return false;}
+    if(!isSourceReceipt(message.captureId)){sendResponse({ok:false,reason:'source_unavailable'});return false;}
     collecting=true;
-    collectAll().then(result=>sendResponse({ok:true,...result}))
-      .catch(e=>sendResponse({ok:false,message:e instanceof Error?e.message:'咔嚓保读取失败，请使用官方 CSV。'}))
-      .finally(()=>{collecting=false;});
+    sourceBinding=null;
+    activeCapture={captureId:message.captureId,requester:message.requester,cancelled:false,controller:null};
+    const thisCapture=activeCapture;
+    const release=()=>{if(activeCapture===thisCapture){collecting=false;activeCapture=null;}};
+    (async()=>{
+      const account=await readSourceAccount();
+      const result=await collectAll();
+      const after=await readSourceAccount();
+      requireSameAccount(account,after);
+      checkCancelled();
+      const receipt=crypto.randomUUID();
+      sourceBinding={receipt,accountId:account.id,requester:message.requester,captureId:message.captureId,expiresAt:Date.now()+SOURCE_PROOF_TTL};
+      release();
+      sendResponse({ok:true,...result,sourceReceipt:receipt,sourceLabel:after.label});
+    })().catch(error=>{release();sendResponse({ok:false,reason:error?.reason,message:error instanceof Error?error.message:'咔嚓保读取失败，请使用官方 CSV。'});});
     return true;
   });
   globalThis[collectorMarker]=collectorVersion;

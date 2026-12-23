@@ -42,11 +42,11 @@ async function check(kind,extPath) {
       return page.evaluate(id=>window.results.find(r=>r.requestId===id)||null,requestId);
     };
     if(kind==='current'){
-      let pong=await ping(1,true);assert.equal(pong.version,'1.0.2');assert.equal(pong.ready,true);
+      let pong=await ping(1,true);assert.equal(pong.version,'1.0.3');assert.equal(pong.ready,true);
       // Chrome wakes an idle/stopped MV3 service worker on the next health ping.
       const cdp=await context.newCDPSession(page);
       await cdp.send('ServiceWorker.enable');await cdp.send('ServiceWorker.stopAllWorkers');await cdp.detach();
-      pong=await ping(2,true);assert.equal(pong.ready,true);assert.equal(pong.version,'1.0.2');
+      pong=await ping(2,true);assert.equal(pong.ready,true);assert.equal(pong.version,'1.0.3');
     } else assert.equal(await ping(3,false),null);
     assert.equal(dialogs,0);assert.equal(unexpected,0);assert.equal(context.pages().filter(p=>p.url().includes('kachabao.com')).length,0);
     console.log('PASS actual Chromium health: '+kind+' (zero portal requests or dialogs)');
