@@ -2,7 +2,8 @@
  * Does not use a browser profile or contact any external server. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
-const dist=path.resolve(process.env.KCB_PROD_DIST||'dist');
+const previewOnly=!!process.env.KCB_PREVIEW_DIST;
+const dist=path.resolve(process.env.KCB_PREVIEW_DIST||process.env.KCB_PROD_DIST||'dist');
 const setupText=fs.readFileSync(path.join(__dirname,'ui/setup.js'),'utf8');
 const source={orderId:'scope-fixture-01',policyNumber:'0001234',productName:'合成账户绑定保单',status:'投保完成',applicant:'独立合成客户',insured:'独立合成客户',premium:'100',coverage:'1000',effectiveDate:'2026-11-01',expiryDate:'2027-10-31',paymentYears:'缴1年',coveragePeriod:'保1年',personGroup:'g1'};
 const receipt='a0000000-0000-4000-8000-000000000001';
@@ -67,5 +68,18 @@ function installBridge({source,receipt}){
    console.log('PASS',mode,'scoped RPC calls',commits);
    await context.close();
  }
- try{for(const mode of ['normal','target-switch','expired','source-switch','logout-event'])await scenario(mode);}finally{await browser.close();server.close();}
+ async function demo(){
+   const context=await browser.newContext({viewport:{width:1304,height:880}});
+   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+   const page=await context.newPage();let commits=0;
+   await page.route('**/rest/v1/rpc/commit_kachabao_import_v1',route=>{commits++;return route.abort()});
+   await page.addInitScript(installBridge,{source,receipt});
+   await page.goto(origin+'/?previewData=1');
+   await page.getByRole('button',{name:/添加 \/ 导入/}).first().click();await page.getByRole('button',{name:'咔嚓保采集',exact:true}).click();await page.getByRole('button',{name:'打开咔嚓保并采集',exact:true}).click();
+   await page.getByRole('button',{name:'采集投保完成订单',exact:true}).click();
+   const d=page.getByRole('dialog',{name:'咔嚓保保单导入'});await d.getByText('这是试用预览，不会保存客户或保单。',{exact:false}).waitFor();
+   assert.equal(await d.getByRole('button',{name:/确认导入/}).count(),0);assert.equal(await d.getByRole('checkbox').count(),0);
+   assert.equal(commits,0);await context.close();console.log('PASS local preview no save action and zero RPC');
+ }
+ try{if(previewOnly)await demo();else for(const mode of ['normal','target-switch','expired','source-switch','logout-event'])await scenario(mode);}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
