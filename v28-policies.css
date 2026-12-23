@@ -310,14 +310,19 @@
   .wb-policy-import-totals>div>dd {margin:0!important;line-height:22px;font-size:17px}
   .wb-policy-import-name {display:flex;gap:8px;align-items:center;font-weight:550;overflow-wrap:anywhere}
   .wb-capture-intro {display:flex;align-items:flex-start;gap:12px;background:var(--work-tint);padding:16px;border-radius:var(--work-radius)}
-  :is(.fwd-capture-dialog,.mingya-capture-dialog) .wb-capture-steps>li {padding:14px;border-color:var(--work-line);border-radius:var(--work-radius)}
+  .policy-capture-dialog .wb-capture-steps>li {padding:14px;border-color:var(--work-line);border-radius:var(--work-radius)}
+  /* Same header and footer coordinates while detection, installation or collection changes. */
+  @media (min-width:768px) {
+    .kachabao-capture-dialog>div:first-child {height:min(566px,90dvh)}
+    .kachabao-capture-dialog [data-dialog-body] {flex:1 1 auto}
+  }
   .wb-capture-steps>li>:first-child {background:var(--work-tint)}
-  :is(.fwd-dialog,.mingya-dialog) table th {background:var(--work-tint);color:var(--work-muted)}
-  :is(.fwd-dialog,.mingya-dialog) table td {overflow-wrap:anywhere}
-  :is(.fwd-dialog,.mingya-dialog) table thead {z-index:1}
-  :is(.fwd-dialog,.mingya-dialog) details>summary {font-weight:500;line-height:22px}
-  :is(.fwd-dialog,.mingya-dialog) details>div {border-color:var(--work-line)}
-  :is(.fwd-dialog,.mingya-dialog) details>div.rounded-lg {border-radius:var(--work-radius)}
+  :is(.fwd-dialog,.mingya-dialog,.kachabao-import-dialog) table th {background:var(--work-tint);color:var(--work-muted)}
+  :is(.fwd-dialog,.mingya-dialog,.kachabao-import-dialog) table td {overflow-wrap:anywhere}
+  :is(.fwd-dialog,.mingya-dialog,.kachabao-import-dialog) table thead {z-index:1}
+  :is(.fwd-dialog,.mingya-dialog,.kachabao-import-dialog) details>summary {font-weight:500;line-height:22px}
+  :is(.fwd-dialog,.mingya-dialog,.kachabao-import-dialog) details>div {border-color:var(--work-line)}
+  :is(.fwd-dialog,.mingya-dialog,.kachabao-import-dialog) details>div.rounded-lg {border-radius:var(--work-radius)}
   @media(min-width:768px){
     .wb-renewals .wb-renewal-table :is(th,td):first-child {padding-left:var(--work-pad)!important}
     .wb-renewals .wb-renewal-table :is(th,td):last-child {padding-right:var(--work-pad)!important}
