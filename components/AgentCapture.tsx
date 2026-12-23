@@ -11,10 +11,10 @@ import type { Contact } from '../types';
 
 type Scope='read'|'detail'|'capture'|'act';
 const scopes: {value:Scope;title:string;description:string}[]=[
- {value:'read',title:'查询',description:'查看客户、保单、待办、日程、标签和工作台摘要。'},
- {value:'detail',title:'客户记录详情',description:'查看指定客户的跟进和分析依据，需勾选「查询」。'},
+ {value:'read',title:'查询',description:'查客户、保单、待办、日程、标签及工作台。'},
+ {value:'detail',title:'客户记录详情',description:'查看指定客户的跟进及分析依据，需查询权限。'},
  {value:'capture',title:'记录语音',description:'把口述的跟进、日程和待办记入保宝。'},
- {value:'act',title:'执行日常操作',description:'按指令新增或更新记录，不含删除、缴费和不续期。'},
+ {value:'act',title:'执行日常操作',description:'新增或更新记录；不含删除、缴费和不续期。'},
 ];
 type Grant={id:string;label:string;expiresAt:string;revoked:boolean;lastUsedAt?:string;scopes?:Scope[]};
 const grantScopes=(g:Grant)=>Array.isArray(g.scopes)?g.scopes:['capture'];
@@ -114,7 +114,7 @@ export function AgentConnections({onClose}:{onClose:()=>void}){
  const locked=busy||probe.kind==='checking';
  const selectedNames=scopes.filter(s=>selected.includes(s.value)).map(s=>s.title).join('、');
  if(legacyHost)return <WorkspaceDialog title="Agent 连接" subtitle="请使用保宝官网" onClose={onClose} size="import"><div className="p-5 space-y-3"><p className="text-sm text-gray-600">当前地址是旧版入口，不能在此配置 MCP。请在保宝官网登录、创建授权并检查连接。</p><a className="underline font-medium" href="https://baobao-46d.pages.dev/">在保宝官网连接 Agent</a></div></WorkspaceDialog>;
- const scopeOption=(scope:typeof scopes[number])=><label key={scope.value} className="flex items-start gap-2 p-3 rounded-lg border border-gray-200"><span className="shrink-0"><Checkbox aria-label={scope.title} checked={selected.includes(scope.value)} disabled={locked||(scope.value==='detail'&&!selected.includes('read'))} onChange={()=>toggleScope(scope.value)}/></span><span className="min-w-0"><span className="block text-sm font-medium">{scope.title}</span><span className="block text-sm text-gray-600">{scope.description}</span></span></label>;
+ const scopeOption=(scope:typeof scopes[number])=><label key={scope.value} className="flex items-start gap-2 p-2 sm:p-3 rounded-lg border border-gray-200"><span className="shrink-0"><Checkbox aria-label={scope.title} checked={selected.includes(scope.value)} disabled={locked||(scope.value==='detail'&&!selected.includes('read'))} onChange={()=>toggleScope(scope.value)}/></span><span className="min-w-0"><span className="block text-sm font-medium">{scope.title}</span><span className="block text-sm text-gray-600">{scope.description}</span></span></label>;
  return <WorkspaceDialog title="Agent 连接" onClose={onClose} closeDisabled={busy} size="import" bodyRef={bodyRef} className="agent-wizard" bodyClassName="min-h-0 overflow-y-auto p-4 sm:p-5">
  <div className="agent-wizard-content">
   <div className="agent-wizard-nav flex items-center justify-between gap-2">
@@ -135,7 +135,7 @@ export function AgentConnections({onClose}:{onClose:()=>void}){
    </div>
    <div className="space-y-1"><label className="text-sm font-medium" htmlFor="agent-tool-label">授权名称</label><Input id="agent-tool-label" className="w-full" aria-label="工具名称" maxLength={60} value={label} onChange={e=>changeLabel(e.target.value)}/></div>
    <fieldset className="agent-scope-options space-y-2"><legend className="text-sm font-medium mb-1">允许的操作</legend>
-    <p className="text-sm text-gray-600">助手可按勾选项查看客户资料或操作记录。不需要的可取消。</p>
+    <p className="text-sm text-gray-600">助手只能按勾选项查看或更新资料，可取消勾选。</p>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{scopes.map(scopeOption)}</div>
    </fieldset>
    <p className="text-sm text-gray-600">授权有效期 30 天，可随时撤销。</p>
