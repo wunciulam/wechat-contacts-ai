@@ -57,6 +57,6 @@
 * 读写权限检查在 SQL 和 Worker 的工具发现上均生效；记录 ID、令牌、工作空间绑定均重新核对。非 destructive 的写操作要求 `intentConfirmed:true`，由 Agent 仅在顾问明确要求时设置（不声称服务端能证明人亲自点击）。同一授权、同一 `requestId`+载荷重试只生效一次；换内容重用同号返回冲突。审计：变更回执记录动作、稳定 ID、摘要哈希；当日读取审计只记成功次数/类别，不保存查询或原文。并不记录每一个失败请求。
 * 保宝只授予产品业务工具，不提供直接 SQL、任意表名、service role、预签数据下载链接、跨租户搜索。只读与语音归档不同；给写工具分配读权限供其定位目标时应明确勾选，不能用写操作代替未授权查询。
 * 本版鉴权是**保宝私有个人访问令牌**，不是 OAuth 实现；参考 [MCP HTTP 传输](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) 和 [MCP Authorization](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)。面向公开第三方的下一阶段才考虑 OAuth 授权码＋PKCE、授权页与 scope/资源绑定、按客户端撤权、短 access token 与 refresh 轮转。不能把 PAT 写成 OAuth 或要求每个顾问分享保宝登录密码。
-* 发布前核对稳定基线/剪裁差异，首选预发布与单独合成租户。SQL 按 `20261223152401_agent_reads`、`20261223152402_agent_actions`、`20261223152403_agent_control_gate` 顺序；前两项仅增私有函数；第三项给既有私有令牌表增 scopes（旧值默认仅 capture），增两个私有回执/汇总计数表、权限校验及受限 RPC。前两项不会写业务记录，第三项不改客户、保单、任务、日程的表结构，也不重写它们的数据。只有顾问后续使用获授权动作才写其业务表。
+* 发布前核对稳定基线/剪裁差异，首选预发布与单独合成租户。SQL 按 `*_agent_reads.sql`、`*_agent_actions.sql`、`*_agent_control_gate.sql` 顺序，版本号以真实平台登记及仓库同名文件为准；前两项仅增私有函数；第三项给既有私有令牌表增 scopes（旧值默认仅 capture），增两个私有回执/汇总计数表、权限校验及受限 RPC。前两项不会写业务记录，第三项不改客户、保单、任务、日程的表结构，也不重写它们的数据。只有顾问后续使用获授权动作才写其业务表。
 * 不对 PostgREST 暴露 `buddy_capture` 私有 schema。Worker 保持使用与网页相同环境的 Supabase publishable/anon key，不用 service-role。禁止记录 Authorization、RPC 请求体、语音、跟进正文或工具结果原文。
 * 回退首先在 DB 撤销对新增业务 RPC 的执行权限并撤销新签发的读/详情/操作令牌，保留误差审计与既有业务记录；然后还原 Web/Worker。**保留旧 capture RPC 的 scope 守卫，不能只恢复旧处理函数**，否则原只读令牌可能变成能写语音的旧式授权。不要 DROP CASCADE 或对客户数据执行回填。运维先备份并在隔离库演练，再依正常发布授权操作。

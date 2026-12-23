@@ -6,7 +6,7 @@ share=pathlib.Path(os.environ.get('BB_PG_SHARE') or '/usr/share/postgresql/17')
 read_override=os.environ.get('BB_READMODEL_SQL')
 trials=max(2,min(20,int(os.environ.get('BB_BENCH_TRIALS','6'))))
 jit_off=os.environ.get('BB_BENCH_JIT','')=='off'
-names=['20261122024337','20261122030239','20261123021900','20261123053532','20261216133800','20261217012600','20261223060831','20261223152401']
+names=['20261122024337','20261122030239','20261123021900','20261123053532','20261216133800','20261217012600','20261223060831','agent_reads']
 with tempfile.TemporaryDirectory(prefix='bb-readbench-') as temp:
  t=pathlib.Path(temp); (t/'sock').mkdir(mode=0o700);import socket,secrets
  with socket.socket() as sock: sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(prefix='bb-readbench-') as temp:
 create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
 create table public.user_spaces(user_id uuid primary key references auth.users(id),app_id text not null unique);
 create table public.app_data(id uuid primary key default gen_random_uuid(),app_id text not null,data_type text not null,data jsonb,updated_at timestamptz,unique(app_id,data_type));""")
-  for n in names: q(pathlib.Path(read_override).read_text() if n=='20261223152401' and read_override else next((D/'supabase/migrations').glob(n+'*')).read_text())
+  for n in names: q(pathlib.Path(read_override).read_text() if n=='agent_reads' and read_override else next((D/'supabase/migrations').glob('*_agent_reads.sql' if n=='agent_reads' else n+'*')).read_text())
   q("insert into auth.users values('10000000-0000-4000-8000-000000000001');insert into public.user_spaces values('10000000-0000-4000-8000-000000000001','bench');")
   q("""insert into public.app_data(app_id,data_type,data)
 select 'bench','contacts',jsonb_agg(jsonb_build_object('id','client-'||i,'remarkName','客户'||i,'followUpStatus',case when i%2=0 then 'following' else 'idle' end,'tags',array['养老'],'progressHistory',
