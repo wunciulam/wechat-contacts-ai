@@ -2,8 +2,8 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {Copy,RefreshCw,Upload} from 'lucide-react';
 import {CaptureInstallGuide,CaptureAlternative,CaptureStatusCard,CaptureFooter,InstallDownload} from './PolicyCaptureUI';
 import Button from './ui/Button';
-export const KCB_CURRENT='1.0.2';
-export const KCB_ZIP='/downloads/kachabao-capture-v1.0.2.zip';
+export const KCB_CURRENT='1.0.3';
+export const KCB_ZIP='/downloads/kachabao-capture-v1.0.3.zip';
 export const KCB_RESUME='baobao-kcb-capture-resume';
 type Phase='checking'|'unsupported'|'ready'|'outdated'|'disconnected'|'missing';
 type Info={phase:Phase;version?:string};
@@ -27,7 +27,7 @@ export function useKachaBridge(){
  const disconnect=useCallback(()=>setInfo({phase:'disconnected',version:previous.current}),[]);
  return {info,retry,disconnect};
 }
-export function KachabaoBridgePanel({info,retry,start,onClose,chooseFile,busy,waiting,reading,error}:{info:Info;retry:()=>void;start:()=>void;chooseFile:()=>void;onClose:()=>void;busy:boolean;waiting:boolean;reading:boolean;error:string}){
+export function KachabaoBridgePanel({info,retry,start,onClose,chooseFile,busy,waiting,loginWaiting,reading,error}:{info:Info;retry:()=>void;start:()=>void;chooseFile:()=>void;onClose:()=>void;busy:boolean;waiting:boolean;loginWaiting:boolean;reading:boolean;error:string}){
  const {phase,version}=info,[hint,setHint]=useState(''),extensionUrl=/Edg\//.test(navigator.userAgent)?'edge://extensions':'chrome://extensions';
  async function copy(){try{await navigator.clipboard.writeText(extensionUrl);setHint('地址已复制。');}catch{setHint('请在地址栏输入 '+extensionUrl);}}
  function reload(){try{sessionStorage.setItem(KCB_RESUME,'1');}catch{/* Reload still works. */}window.location.reload();}
@@ -41,10 +41,10 @@ export function KachabaoBridgePanel({info,retry,start,onClose,chooseFile,busy,wa
  return <div data-kcb-bridge={phase} className="space-y-5 text-sm">
  {guide?<CaptureInstallGuide title={title} description={desc} url={KCB_ZIP} assistantName="咔嚓保采集助手" loginLabel="咔嚓保登录" extensionUrl={extensionUrl}
  returnDescription="回到保宝刷新并检测，点采集后在咔嚓保登录，完成后在保宝预览。" management={<><Button variant="secondary" onClick={copy}><Copy size={16} aria-hidden="true"/>复制扩展管理地址</Button>{hint&&<p role="status" className="text-xs text-gray-600">{hint}</p>}</>} alternative={alternative}/>:
- <><CaptureStatusCard title={reading?'正在准备导入预览':waiting?'正在读取咔嚓保订单':failed?'采集遇到问题':title}
- message={reading?'正在核对已有的客户和保单。':waiting?'正在核对投保完成订单与导出份数…':failed?error:desc}
+ <><CaptureStatusCard title={reading?'正在准备导入预览':loginWaiting?'等待咔嚓保登录':waiting?'正在读取咔嚓保订单':failed?'采集遇到问题':title}
+ message={reading?'正在核对已有的客户和保单。':loginWaiting?'请在咔嚓保官网完成登录，成功后将自动继续。无需把密码或验证码给保宝。':waiting?'正在核对投保完成订单与导出份数…':failed?error:desc}
  kind={failed||phase==='unsupported'?'error':waiting||reading?'collecting':phase==='checking'?'checking':'ready'}
- footnote={!reading&&!waiting&&phase==='ready'?'只读取当前账号可见的订单，预览后需确认才会保存。':undefined}/>
+ footnote={!reading&&!waiting&&phase==='ready'?'使用当前 Chrome 个人资料里已登录的咔嚓保账号；未登录时请在官网登录。账号会在预览里核对。':undefined}/>
  {phase==='unsupported'&&!reading?<div className="flex flex-wrap gap-2">{fileButton}{orderLink}</div>:!waiting&&!reading&&phase!=='checking'&&alternative}</>}
  {guide&&error&&<p role="alert" className="text-danger-600">{error}</p>}
  <CaptureFooter className="kachabao-capture-footer">

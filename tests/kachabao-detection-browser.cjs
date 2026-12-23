@@ -6,7 +6,7 @@ const path=require('node:path');
 const url=process.env.KCB_PREVIEW_URL||'http://127.0.0.1:4197/?previewData=1';
 const origin=new URL(url).origin;
 if(!['127.0.0.1','localhost'].includes(new URL(url).hostname)||new URL(url).searchParams.get('previewData')!=='1')throw Error('Safety: synthetic local preview only');
-const pluginName='kachabao-capture-v1.0.2.zip';
+const pluginName='kachabao-capture-v1.0.3.zip';
 const safari='Mozilla/5.0 (Macintosh; Intel Mac OS X 14_1) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
 const synthetic={orderId:'test-order',policyNumber:'000042',productName:'合成保单',status:'投保完成',applicant:'咔嚓检测甲',insured:'咔嚓检测甲',premium:'99',coverage:'1000',effectiveDate:'2026-12-01',expiryDate:'2027-11-30',paymentYears:'缴1年',coveragePeriod:'保1年',personGroup:'g1'};
 const titles={missing:'未检测到可用的咔嚓保助手',outdated:'采集助手需要更新',disconnected:'采集助手未接通',ready:'咔嚓保采集助手已就绪',unsupported:'请用电脑上的 Chrome 或 Edge'};
@@ -18,17 +18,21 @@ function installFixture({initial,row}) {
     const m=event.data||{};
     if(m.type==='BAOBAO_KCB_PING'){
       state.pings++;
-      const versions={ready:['1.0.2',true],future:['1.2.0',true],old:['1.0.0',true],disconnected:['1.0.2',false],wrong:['1.0.2',true]};
+      const versions={ready:['1.0.3',true],future:['1.2.0',true],old:['1.0.0',true],disconnected:['1.0.3',false],wrong:['1.0.3',true]};
       if(!versions[state.mode])return;
       const [version,ready]=versions[state.mode];
       window.postMessage({type:'BAOBAO_KCB_PONG',requestId:state.mode==='wrong'?'wrong-nonce':m.requestId,version,ready},location.origin);
+    }
+    if(m.type==='BAOBAO_KCB_VERIFY_SOURCE'){
+      state.verify=(state.verify||0)+1;
+      window.postMessage({type:'BAOBAO_KCB_SOURCE_RESULT',requestId:m.requestId,sourceReceipt:m.sourceReceipt,ok:state.sourceLive!==false},location.origin);
     }
     if(m.type==='BAOBAO_KCB_START'){
       state.starts++;
       if(!state.sendStart)return;
       if(state.mode!=='ready')return;
       window.postMessage({type:'BAOBAO_KCB_ACK',requestId:m.requestId},location.origin);
-      window.postMessage({type:'BAOBAO_KCB_DONE',requestId:m.requestId,rows:[row],total:1,filtered:0,exportTotal:3,exportOnly:2},location.origin);
+      window.postMessage({type:'BAOBAO_KCB_DONE',requestId:m.requestId,sourceReceipt:'b34eaf5e-8057-447b-8c6c-83a8e0bf0c35',sourceLabel:'合＊＊甲',rows:[row],total:1,filtered:0,exportTotal:3,exportOnly:2},location.origin);
     }
   });
 }
@@ -100,7 +104,13 @@ function installFixture({initial,row}) {
   await missing.getByRole('button',{name:'采集投保完成订单',exact:true}).click();
   await missing.getByText(/2 条仅存在于导出/).waitFor();
   assert.equal((await counts(missing)).starts,2);
-  assert.equal(await missing.getByRole('button',{name:'确认导入 1 份',exact:true}).isEnabled(),true);
+  await missing.getByText('合＊＊甲',{exact:true}).waitFor();
+  await missing.getByText(/这是试用预览，不会保存客户或保单/).waitFor();
+  assert.equal(await missing.getByRole('button',{name:/确认导入/}).count(),0);
+  await missing.evaluate(()=>{window.__kcbUiTest.sourceLive=false;window.dispatchEvent(new Event('focus'));});
+  await missing.getByText(/咔嚓保账号或订单页已变化，旧预览已清除/).waitFor();
+  assert.equal(await missing.getByText('合＊＊甲',{exact:true}).count(),0);
+  console.log('PASS: account switch erased preview; demo has no save action');
   console.log('PASS: explicit capture with simulated current bridge reaches preview without auto-saving');
   await missing.close();
   const old=await setup('old');await open(old);await wait(old,'outdated');await noCollect(old);await canCsv(old);

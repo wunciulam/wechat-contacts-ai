@@ -28,7 +28,7 @@ function bridgeMock(mode){
  window.addEventListener('message',event=>{
   if(event.source!==window||event.origin!==location.origin)return;
   const m=event.data||{};
-  if(m.type==='BAOBAO_KCB_PING'&&window.__visualKcb.mode==='ready')window.postMessage({type:'BAOBAO_KCB_PONG',requestId:m.requestId,version:'1.0.2',ready:true},location.origin);
+  if(m.type==='BAOBAO_KCB_PING'&&window.__visualKcb.mode==='ready')window.postMessage({type:'BAOBAO_KCB_PONG',requestId:m.requestId,version:'1.0.3',ready:true},location.origin);
   if(m.type==='BAOBAO_KCB_START'&&window.__visualKcb.mode==='ready'){
    window.__visualKcb.id=m.requestId;
    window.postMessage({type:'BAOBAO_KCB_ACK',requestId:m.requestId},location.origin);
@@ -109,7 +109,7 @@ function bridgeMock(mode){
    await page.getByLabel('选择咔嚓保 CSV').setInputFiles({name:'synthetic-visual.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
    const preview=page.getByRole('dialog',{name:'咔嚓保保单导入'});
    await page.getByText('读取 21 条 · 投保完成 21 条 · 过滤其他状态 0 条').waitFor();
-   assert.equal(await page.getByRole('button',{name:'确认导入 20 份',exact:true}).isDisabled(),true,'ownership review must block saving');
+   assert.equal(await page.getByRole('button',{name:/确认导入/}).count(),0,'demo never permits saving');
    console.log(size,'review loaded');const pm=await metrics(preview);checkBounds(size+' review',pm,viewport);
    await screen(page,'review-'+size);
    await page.getByRole('button',{name:'下一页',exact:true}).click();
