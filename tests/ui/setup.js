@@ -120,10 +120,13 @@ async (page) => {
   await page.route("**/api/renewal-email", (r) =>
     r.fulfill({ json: { configured: false } }),
   );
+  await page.route("**/auth/v1/user", route => route.fulfill({json:{id:"u1",aud:"authenticated",role:"authenticated",email:"fixture@example.com",app_metadata:{provider:"email"},user_metadata:{}}}));
   await page.route(/\/rest\/v1\//, async (route) => {
     const req = route.request(),
       u = new URL(req.url()),
       type = u.searchParams.get("data_type") || "";
+    if (u.pathname.endsWith("/user_spaces"))
+      return route.fulfill({json:{app_id:"app_yp9dq7mofjm"}});
     if (u.pathname.endsWith("/rpc/ensure_user_space"))
       return route.fulfill({ json: "app_yp9dq7mofjm" });
     const row = (data_type, data) => ({
