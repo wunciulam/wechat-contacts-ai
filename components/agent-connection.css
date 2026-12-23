@@ -1,0 +1,21 @@
+@layer components {
+  /* The full permission label is the touch target; keep the visual checkbox crisp. */
+  @media (max-width: 767px) {
+    .agent-scope-options .ui-checkbox-hit {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .agent-scope-options .ui-checkbox-hit > .ui-checkbox {
+      appearance: auto;
+      -webkit-appearance: checkbox;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      background: none;
+    }
+  }
+}
