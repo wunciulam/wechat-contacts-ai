@@ -27,6 +27,15 @@ async function directCommand(args) {
       });
       if (directContext.routeWebSocket) await directContext.routeWebSocket("**/*", socket => socket.close());
       directPage = await directContext.newPage();
+      // Navigation can abort an asynchronous fixture request before it finishes.
+      // Newer Playwright reports the late mock response as already handled.
+      const registerRoute = directPage.route.bind(directPage);
+      directPage.route = (url, handler, options) => registerRoute(url, async (...routeArgs) => {
+        try { return await handler(...routeArgs); }
+        catch (error) {
+          if (!String(error?.message).includes("Route is already handled!")) throw error;
+        }
+      }, options);
       directPage.on("console", msg => {
         if (process.env.UI_TRACE_CONSOLE) console.warn(msg.type(), msg.text());
       });
