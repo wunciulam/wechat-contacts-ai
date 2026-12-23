@@ -4,10 +4,11 @@ import Field from './ui/Field';
 import Input, {SearchInput} from './ui/Input';
 import Select from './ui/Select';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {Upload, Check, AlertCircle, ChevronDown, ChevronRight} from 'lucide-react';
+import {Upload, AlertCircle, ChevronDown, ChevronRight} from 'lucide-react';
 import type {ContactImportSnapshot} from '../services/supabaseService';
 import {parseFwdPayload, planFwdImport, resolveImportIssues, type FwdPayload, type Resolutions, type MergeMode, type ImportPlan} from '../services/fwdImport';
 import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
+import {PolicyImportReviewRow,PolicyImportSuccess,PolicyImportTotals} from './PolicyImportReviewUI';
 import {formatMoney, policyCurrency} from './PolicyPaymentSummary';
 interface Props {
   open:boolean; initialPayload:unknown; onClose:()=>void;
@@ -97,10 +98,7 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
     </div>:undefined}>
     <div className="space-y-4 text-sm">
       {(error||result.error)&&<p className="flex items-start gap-2 text-danger-600" role="alert"><AlertCircle size={16} className="mt-0.5 shrink-0"/>{error||result.error}</p>}
-      {done ? <div className="space-y-2" role="status">
-        <h3 className="flex items-center gap-2 font-semibold"><Check size={18}/>已导入保宝</h3>
-        <p className="text-gray-600">新增 {(appliedPlan||plan)?.addedPolicies} 份，补充或更新 {(appliedPlan||plan)?.updatedPolicies} 份保单。</p>
-      </div> : <>
+      {done ? <PolicyImportSuccess title="已导入保宝">新增 {(appliedPlan||plan)?.addedPolicies} 份，补充或更新 {(appliedPlan||plan)?.updatedPolicies} 份保单。</PolicyImportSuccess> : <>
         {busy&&!plan&&<p role="status" className="text-gray-500">正在读取当前客户…</p>}
         {!payload ? <div className="space-y-4">
           <p className="text-gray-600">选择 FWD 插件导出的 JSON 文件，或从插件点「导入保宝」。</p>
@@ -109,9 +107,7 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
           <p className="text-xs text-gray-500">预览，尚未保存。</p>
           {plan.filteredPolicies>0&&<p className="text-xs text-gray-500">已过滤 {plan.filteredPolicies} 份非正式保单。</p>}
           {!payload.status.complete&&<p className="text-sm text-gray-600">这是部分采集结果，仅合并已取得的信息。</p>}
-          <dl className="wb-policy-import-totals grid grid-cols-2 sm:grid-cols-4">
-            {([['新增客户',plan.addedContacts],['补充客户',plan.updatedContacts],['新增保单',plan.addedPolicies],['更新保单',plan.updatedPolicies]] as const).map(([k,v])=><div key={k}><dt className="text-xs text-gray-500">{k}</dt><dd className="text-lg font-semibold">{v}</dd></div>)}
-          </dl>
+          <PolicyImportTotals items={[['新增客户',plan.addedContacts],['补充客户',plan.updatedContacts],['新增保单',plan.addedPolicies],['更新保单',plan.updatedPolicies]]}/>
           <p className="text-xs leading-relaxed text-gray-500">已有保单默认保留你填过的内容，只补 FWD 有、系统里空着的字段；新保单照常新增。</p>
           <details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer text-gray-600">合并规则</summary><p className="mt-3 text-xs leading-relaxed text-gray-500">客户按投保人归属，姓名繁体与系统简体匹配去重；保留微信备注、标签和跟进记录。同号续保按生效日期区分。新增保单缺少的字段用 FWD 字段补充。</p></details>
           {plan.issues.length>0&&<section className="space-y-4 border-t border-gray-100 pt-4">
@@ -124,12 +120,12 @@ export default function FwdImportModal({open,initialPayload,onClose,onLoad,onApp
                             {bulkAutoCount>0&&<p className="text-xs leading-relaxed text-gray-500">点击后合并 {bulkAutoCount} 位只有一个同名候选的客户。</p>}
               {bulkConflictCount+bulkAmbiguousCount>0&&<p className="text-xs leading-relaxed text-amber-700">{bulkAutoCount===0?"这些客户无法自动合并，请逐个选择归属。":"其余 "}{bulkAutoCount>0?`${bulkConflictCount+bulkAmbiguousCount} 位`:null}需逐个处理：{[bulkAmbiguousCount>0?`${bulkAmbiguousCount} 位有多个同名客户`:null,bulkConflictCount>0?`${bulkConflictCount} 位的保单号与已有保单冲突`:null].filter(Boolean).join("，")}。</p>}
             </div>
-            {plan.issues.map(issue=><div key={issue.key} className="grid items-start gap-x-6 gap-y-3 border-b border-gray-100 pb-4 sm:grid-cols-2">
+            {plan.issues.map(issue=><PolicyImportReviewRow key={issue.key}>
               <div><h4 className="wb-policy-import-name">{issue.name && <WorkbenchAvatar name={issue.name} size={25}/>}{issue.name||'未提供姓名'}</h4><p className="mt-1.5 text-xs leading-relaxed text-gray-500">{issue.reason}</p>{!issue.allowNew&&issue.candidates.length===1?<p className="mt-1 text-xs leading-relaxed text-amber-700">这份保单已记录在「{issue.candidates[0].name}」名下，但保险公司不同。确认后选择合并到该客户，或本次跳过。</p>:issue.candidates.length>1?<p className="mt-1 text-xs leading-relaxed text-gray-500">有 {issue.candidates.length} 位同名客户，请选择其中一位。</p>:null}</div>
               <label className="min-w-0"><span className="sr-only">{issue.name}的归属</span><Select className="" disabled={busy} value={resolutions[issue.key]||''} onValueChange={selectedValue => setResolutions({...resolutions,[issue.key]:selectedValue})}>
                 <option value="">请选择处理方式</option>{issue.candidates.map(c=><option key={c.id} value={c.id}>合并到 {c.name}{phoneTail(c.phone)?`（手机尾号 ${phoneTail(c.phone)}）`:''}</option>)}{issue.allowNew&&<option value="new">建立独立客户</option>}<option value="skip">本次跳过</option>
               </Select></label>
-            </div>)}
+            </PolicyImportReviewRow>)}
           </section>}
           <details className="border-t border-gray-100 pt-4" open><summary className="cursor-pointer">保单明细（{plan.rows.length}）{pendingRows?`，其中待核对 ${pendingRows} 份`:''}{plan.duplicateRows?`，已忽略 ${plan.duplicateRows} 条重复`:''}</summary>
             <div className="mt-4 flex flex-wrap items-center gap-2">

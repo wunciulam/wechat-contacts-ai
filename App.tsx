@@ -22,7 +22,7 @@ import {
 } from "./services/followupStorage";
 import { profileWritePayload } from "./services/customerProfileMutation";
 import { patchPolicyContacts, type SavedPolicyPatch } from "./services/renewalReminderActions";
-import { rememberRenewalSnapshot, loadRenewalSnapshot } from "./services/renewalCache";
+import { getRenewalSnapshot, rememberRenewalSnapshot, loadRenewalSnapshot } from "./services/renewalCache";
 import { useFollowupEvidence } from "./services/useFollowupEvidence";
 import { revision as analysisRevision } from "./services/followupDomain";
 import {
@@ -70,6 +70,8 @@ import type { PolicyTab } from "./components/PolicyDashboard";
 import ImportModal from "./components/ImportModal";
 import MingyaImportModal from "./components/MingyaImportModal";
 import MingyaCaptureDialog, {RESUME_KEY as MINGYA_CAPTURE_RESUME_KEY} from "./components/MingyaCaptureDialog";
+import { KCB_RESUME } from "./components/KachabaoBridgePanel";
+import KachabaoImportModal, { type KachaPlan } from "./components/KachabaoImportModal";
 import FwdImportModal from "./components/FwdImportModal";
 import FwdCaptureDialog from "./components/FwdCaptureDialog";
 import {
@@ -323,6 +325,14 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const [isMingyaCaptureOpen, setIsMingyaCaptureOpen] = useState(false);
   const [mingyaPayload, setMingyaPayload] = useState<unknown>(null);
   const [mingyaAutoCaptured, setMingyaAutoCaptured] = useState(false);
+  const [kachaOpen, setKachaOpen] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(KCB_RESUME)==='1') {
+        sessionStorage.removeItem(KCB_RESUME); setKachaOpen(true);
+      }
+    } catch { /* session storage can be disabled; direct entry remains available. */ }
+  },[]);
   const [isFwdImportOpen, setIsFwdImportOpen] = useState(false);
   const [isFwdCaptureOpen, setIsFwdCaptureOpen] = useState(false);
   const [fwdPayload, setFwdPayload] = useState<unknown>(null);
@@ -722,6 +732,31 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     const snapshot = await readContactImportSnapshot();
     adoptCloudContactsIfStale(snapshot);
     return { ...snapshot, localVersion: JSON.stringify(contactsRef.current) };
+  };
+
+  const loadKachaSnapshot = async (): Promise<ContactImportSnapshot> => {
+    await beforePolicySave();
+    if (!previewMode) return loadFwdSnapshot();
+    const current=contactsRef.current,renewalData=getRenewalSnapshot() || {...emptyData, policies:migrate(current)};
+    return { id:"local",appId:"local",revision:"local",contacts:current,localVersion:JSON.stringify(current),renewalRevision:null,renewalData };
+  };
+  const applyKacha = async (snapshot:ContactImportSnapshot, plan:KachaPlan) => {
+    if (importSavingRef.current||plan.unresolved||!plan.changed) throw Error("请先完成核对。");
+    importSavingRef.current=true;
+    try {
+      await beforePolicySave();
+      if (JSON.stringify(contactsRef.current)!==snapshot.localVersion || (previewMode && snapshot.renewalData!==getRenewalSnapshot())) throw Error("资料已变化，请重新预览。");
+      const changedKeys=new Set(plan.items.filter(item=>item.action==="新增"||item.action==="补充").map(item=>item.key));
+      const expected=plan.renewalData.policies.filter(p=>p.kachabao&&changedKeys.has(JSON.stringify([p.kachabao.orderId.trim(),p.policyNumber.trim().toUpperCase(),p.effectiveDate.trim()])));
+      if(expected.length!==plan.changed) throw Error("导入预览数据不一致，请重新采集。");
+      if(!previewMode) await commitContactImport(snapshot,plan.contacts,plan.renewalData);
+      const saved=previewMode?plan:await readContactImportSnapshot();
+      const managed=new Map(saved.renewalData.policies.map(p=>[p.id,p]));
+      const owners=new Map(saved.contacts.map(c=>[c.id,c]));
+      if(expected.some(p=>managed.get(p.id)?.kachabao?.orderId!==p.kachabao?.orderId||managed.get(p.id)?.applicantId!==p.applicantId||!p.applicantId||!owners.get(p.applicantId)?.policies?.some(x=>x.id===p.id&&x.kachabao?.orderId===p.kachabao?.orderId))) throw Error("保存后校验未通过，请重新预览，不要重复提交。");
+      rememberRenewalSnapshot(saved.renewalData);skipImportSyncRef.current=saved.contacts;
+      contactsRef.current=saved.contacts;setContacts(saved.contacts);changeView("policies");
+    } finally {importSavingRef.current=false;}
   };
 
   const withSaveTimeout = <T,>(promise: Promise<T>, ms: number, message: string): Promise<T> => {
@@ -2147,6 +2182,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           </div>
         </WorkspaceDialog>
       )}
+      {kachaOpen && <KachabaoImportModal onClose={()=>setKachaOpen(false)} onLoad={loadKachaSnapshot} onApply={applyKacha}/>}
       <FwdImportModal
         open={isFwdImportOpen}
         initialPayload={fwdPayload}
@@ -2246,6 +2282,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           setMingyaAutoCaptured(false);
           setIsMingyaCaptureOpen(true);
         }}
+        onKachaImport={() => {setIsModalOpen(false);setKachaOpen(true);}}
         onFwdImport={() => {
           setIsModalOpen(false);
           setFwdPayload(null);

@@ -4,10 +4,11 @@ import Field from './ui/Field';
 import Input,{SearchInput} from './ui/Input';
 import Select from './ui/Select';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {Upload, Check, AlertCircle} from 'lucide-react';
+import {Upload, AlertCircle} from 'lucide-react';
 import type {ContactImportSnapshot} from '../services/supabaseService';
 import {parseMingyaPayload, planMingyaImport, type MingyaPayload, type Resolutions, type MergeMode, type ImportPlan} from '../services/mingyaImport';
 import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
+import {PolicyImportReviewRow,PolicyImportSuccess,PolicyImportTotals} from './PolicyImportReviewUI';
 interface Props {
   open:boolean; initialPayload:unknown; autoCaptured?:boolean; onClose:()=>void;
   onLoad:()=>Promise<ContactImportSnapshot>;
@@ -39,10 +40,7 @@ export default function MingyaImportModal({open,initialPayload,autoCaptured=fals
   return <WorkspaceDialog title="明亚保单导入" size="import" closeDisabled={busy} className="mingya-dialog" onClose={()=>{if(!busy)onClose();}}>
     <div className="space-y-4 text-sm">
       {(error||result.error)&&<p className="flex items-start gap-2 text-danger-600" role="alert"><AlertCircle size={16} className="mt-0.5 shrink-0"/>{error||result.error}</p>}
-      {done ? <div className="space-y-2" role="status">
-        <h3 className="flex items-center gap-2 font-semibold"><Check size={18}/>已导入跟单仔</h3>
-        <p className="text-gray-600">新增 {plan?.addedPolicies} 份，补充或更新 {plan?.updatedPolicies} 份保单。</p>
-      </div> : <>
+      {done ? <PolicyImportSuccess title="已导入跟单仔">新增 {plan?.addedPolicies} 份，补充或更新 {plan?.updatedPolicies} 份保单。</PolicyImportSuccess> : <>
         {busy&&!plan&&<p role="status" className="text-gray-500">正在读取当前客户…</p>}
         {!payload ? <div className="space-y-4">
           <p className="text-gray-600">选择明亚插件导出的 JSON 文件。</p>
@@ -51,9 +49,7 @@ export default function MingyaImportModal({open,initialPayload,autoCaptured=fals
           <p className="text-xs text-gray-500">预览，尚未保存。</p>
           {plan.filteredPolicies>0&&<p className="text-xs text-gray-500">已过滤 {plan.filteredPolicies} 份终止或撤单保单。</p>}
           {!payload.status.complete&&<p className="text-sm text-gray-600">这是部分采集结果，仅合并已取得的信息。</p>}
-          <dl className="wb-policy-import-totals grid grid-cols-2 sm:grid-cols-4">
-            {([['新增客户',plan.addedContacts],['补充客户',plan.updatedContacts],['新增保单',plan.addedPolicies],['更新保单',plan.updatedPolicies]] as const).map(([label,value])=><div key={label}><dt className="text-xs text-gray-500">{label}</dt><dd className="mt-1.5 text-sm font-semibold tabular-nums">{value}</dd></div>)}
-          </dl>
+          <PolicyImportTotals items={[['新增客户',plan.addedContacts],['补充客户',plan.updatedContacts],['新增保单',plan.addedPolicies],['更新保单',plan.updatedPolicies]]} compact/>
           <Field className="grid gap-1.5 sm:max-w-md" label={<>已有保单处理方式</>}>
 
             <Select id="mingya-mode" className="" disabled={busy} value={mode} onValueChange={selectedValue => setMode(selectedValue as MergeMode)}>
@@ -63,12 +59,12 @@ export default function MingyaImportModal({open,initialPayload,autoCaptured=fals
           <details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer text-gray-600">合并规则</summary><p className="mt-3 text-xs leading-relaxed text-gray-500">客户按投保人归属；保留微信备注、标签和跟进记录。同号续保按生效日期区分。</p></details>
           {plan.issues.length>0&&<section className="space-y-4 border-t border-gray-100 pt-4">
             <h3 className="font-semibold">需要核对的客户（{plan.issues.length}）</h3>
-            {plan.issues.map(issue=><div key={issue.key} className="grid items-start gap-x-6 gap-y-3 border-b border-gray-100 pb-4 sm:grid-cols-2">
+            {plan.issues.map(issue=><PolicyImportReviewRow key={issue.key}>
               <div><h4 className="wb-policy-import-name">{issue.name && <WorkbenchAvatar name={issue.name} size={25}/>}{issue.name||'未提供姓名'}</h4><p className="mt-1.5 text-xs leading-relaxed text-gray-500">{issue.reason}</p></div>
               <label className="min-w-0"><span className="sr-only">{issue.name}的归属</span><Select className="" disabled={busy} value={resolutions[issue.key]||''} onValueChange={selectedValue => setResolutions({...resolutions,[issue.key]:selectedValue})}>
                 <option value="">请选择处理方式</option>{issue.allowNew&&issue.candidates.map(c=><option key={c.id} value={c.id}>合并到 {c.name}{c.phone?` · ${c.phone}`:''}</option>)}{issue.allowNew&&<option value="new">建立独立客户</option>}<option value="skip">本次跳过</option>
               </Select></label>
-            </div>)}
+            </PolicyImportReviewRow>)}
           </section>}
           <details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer">保单明细（{plan.rows.length}）{plan.duplicateRows?`，已忽略 ${plan.duplicateRows} 条重复`:''}</summary>
             <SearchInput className="mt-4" aria-label="搜索导入保单" placeholder="搜索客户、保单号或产品" value={query} onChange={e=>setQuery(e.target.value)}/>
