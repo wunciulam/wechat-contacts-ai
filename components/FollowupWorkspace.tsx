@@ -1,3 +1,4 @@
+import { AgentAgenda } from "./AgentCapture";
 import BuddyEmptyState from "./BuddyEmptyState";
 import { resolveSpaceId } from "../services/appSpace";
 import {notify} from '../services/notifications';
@@ -104,6 +105,7 @@ export default function FollowupWorkspace({
   onBoardChange: (open: boolean) => void;
   renderCategories: (open: (c: Contact) => void, compact: boolean) => React.ReactNode;
 }) {
+  const [showAgenda,setShowAgenda]=useState(false);
   const [compactBoard, setCompactBoard] = useState(false);
   const tabId = React.useId();
   const leadsTab = useRef<HTMLButtonElement>(null);
@@ -591,6 +593,8 @@ export default function FollowupWorkspace({
             onClick={() => onBoardChange(true)}>跟进看板</Button>
         </div>
         <div className="followup-tabs-tools">
+          <Button variant="plain" className="followup-rules-action" onClick={()=>setShowAgenda(true)}><CalendarDays size={16}/>我的日程</Button>
+          {showAgenda && <AgentAgenda contacts={allContacts} onClose={()=>setShowAgenda(false)} onPerson={id=>{const c=allContacts.find(x=>x.id===id);if(c)onOpenCustomer?.(c);}}/>}
           {boardOpen && (
             <Button variant="plain" className="followup-rules-action wb-density"
               aria-pressed={compactBoard} onClick={() => setCompactBoard(value => !value)}

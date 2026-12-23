@@ -1,15 +1,17 @@
 import React from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { LogOut, Settings, UserRound, UserPlus } from "lucide-react";
+import { Cable, LogOut, Settings, UserRound, UserPlus } from "lucide-react";
 import Button, { IconButton } from "./Button";
 
 export default function SettingsMenu({
   onProfile,
   onInvite,
+  onAgent,
   onSignOut,
 }: {
   onProfile: () => void;
   onInvite: () => void;
+  onAgent: () => void;
   onSignOut: () => void;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -19,6 +21,7 @@ export default function SettingsMenu({
   const items = [
     { label: "修改个人信息", icon: UserRound, action: onProfile },
     { label: "邀请朋友", icon: UserPlus, action: onInvite },
+    { label: "Agent 连接", icon: Cable, action: onAgent },
     { label: "退出登录", icon: LogOut, action: onSignOut },
   ];
 

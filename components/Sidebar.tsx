@@ -24,7 +24,7 @@ interface SidebarProps extends FilterProps {
   onCloseMobile?: () => void;
   userEmail?: string;
   onSignOut?: () => void;
-  onOpenAccount?: (mode: "profile" | "invite") => void;
+  onOpenAccount?: (mode: "profile" | "invite" | "agent") => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = (props) => {
@@ -119,7 +119,7 @@ const Sidebar: React.FC<SidebarProps> = (props) => {
             {workbench && !compact && <WorkbenchAvatar name={userEmail || "已登录"} />}
             {!compact && <span className="text-xs text-gray-500 truncate" title={userEmail || undefined}>{userEmail || "已登录"}</span>}
             <div className="hidden md:block">
-              <SettingsMenu onProfile={() => onOpenAccount?.("profile")} onInvite={() => onOpenAccount?.("invite")} onSignOut={() => onSignOut?.()} />
+              <SettingsMenu onAgent={() => onOpenAccount?.("agent")} onProfile={() => onOpenAccount?.("profile")} onInvite={() => onOpenAccount?.("invite")} onSignOut={() => onSignOut?.()} />
             </div>
           </div>
         </div>

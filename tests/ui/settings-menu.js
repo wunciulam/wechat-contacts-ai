@@ -22,7 +22,7 @@ async (page) => {
   await page.keyboard.press('ArrowDown');
   const menu = page.getByRole('menu',{name:'账号设置'});
   await menu.waitFor();
-  assert(await menu.getByRole('menuitem').count() === 3,'菜单必须有三个入口');
+  assert(await menu.getByRole('menuitem').count() === 4,'菜单应含 Agent 连接，共四个入口');
   assert(await page.getByRole('dialog').count() === 0 && reads === 0,'设置不能直接打开弹窗或读取邀请');
   assert(await page.getByRole('menuitem',{name:'修改个人信息'}).evaluate(e=>e===document.activeElement),'首项应获得焦点');
   await page.keyboard.press('End');
@@ -88,7 +88,7 @@ async (page) => {
   await account.waitFor();
   assert(await account.locator('.account-identity .wb-avatar').count() === 1, '手机我的应复用工作台圆头像');
   const rowBoxes = await account.getByRole('button').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
-  assert(rowBoxes.length === 3 && rowBoxes.every(row => row.height >= 44 && row.x === rowBoxes[0].x), '手机账号三项操作应对齐且可点击');
+  assert(rowBoxes.length === 4 && rowBoxes.every(row => row.height >= 44 && row.x === rowBoxes[0].x), '手机账号四项操作应对齐且可点击');
   await page.screenshot({path:'output/ui-regression/settings-mobile-menu.png'});
   const box = await account.boundingBox();
   assert(box.x===0 && box.width===390 && box.y>=55,'手机账号页应停留在应用内容区');

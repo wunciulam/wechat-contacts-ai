@@ -1,3 +1,4 @@
+import { AgentConnections } from "./AgentCapture";
 import { notify } from "../services/notifications";
 import React, { useState } from "react";
 import WorkspaceDialog, { WorkspaceDialogFooter } from "./WorkspaceDialog";
@@ -7,9 +8,9 @@ import PasswordInput from "./ui/PasswordInput";
 import { WorkbenchAvatar } from "./WorkbenchAvatar";
 import { changePassword, isWorkbenchAccountPreview as preview } from "../services/authService";
 import InviteFriendsDialog from "./InviteFriendsDialog";
-import { ChevronRight, LogOut, UserPlus, UserRound } from "lucide-react";
+import { Cable, ChevronRight, LogOut, UserPlus, UserRound } from "lucide-react";
 
-export type AccountMode = "menu" | "profile" | "invite";
+export type AccountMode = "menu" | "profile" | "invite" | "agent";
 
 function AccountIdentity({ userEmail }: { userEmail: string }) {
   const account = userEmail || "已登录";
@@ -48,6 +49,7 @@ export function AccountMenu({
             icon: UserPlus,
             action: () => onModeChange("invite"),
           },
+          { label: "Agent 连接", icon: Cable, action: () => onModeChange("agent") },
           { label: "退出登录", icon: LogOut, action: onSignOut },
         ].map(({ label, icon: Icon, action }) => (
           <Button
@@ -79,6 +81,7 @@ export default function AccountDialog({
   onModeChange: (mode: AccountMode) => void;
   onSignOut: () => void;
 }) {
+  if (mode === "agent") return <AgentConnections onClose={onClose}/>;
   if (mode === "menu")
     return (
       <WorkspaceDialog

@@ -89,6 +89,7 @@ function command(args) {
         launchOptions: {
           channel: process.env.CI ? "chromium" : "chrome",
           headless: true,
+          ...(process.env.UI_BROWSER_EXECUTABLE_PATH ? { executablePath: process.env.UI_BROWSER_EXECUTABLE_PATH } : {}),
           ...(process.env.UI_BROWSER_PROXY_SERVER ? {proxy: {server: process.env.UI_BROWSER_PROXY_SERVER, bypass: "127.0.0.1,localhost"}} : {}),
         },
         ...(contextOptions ? { contextOptions } : {}),
@@ -139,6 +140,8 @@ function command(args) {
   await run("follow-up failure/retry", "followup.js");
   await run("fixture reset", "setup.js");
   await run("settings menu and separate account dialogs", "settings-menu.js");
+  await run("fixture reset", "setup.js");
+  await run("agent capture settings and agenda", "agent-capture.js");
   await run("fixture reset", "setup.js");
   await run("account gate, login and logout", "account.js");
   await run("fixture reset", "setup.js");
