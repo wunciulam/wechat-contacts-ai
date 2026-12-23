@@ -72,6 +72,8 @@ import MingyaImportModal from "./components/MingyaImportModal";
 import MingyaCaptureDialog, {RESUME_KEY as MINGYA_CAPTURE_RESUME_KEY} from "./components/MingyaCaptureDialog";
 import { KCB_RESUME } from "./components/KachabaoBridgePanel";
 import KachabaoImportModal, { type KachaPlan } from "./components/KachabaoImportModal";
+import { KachaScopeGuard, type KachaScope } from "./services/kachabaoAuthScope";
+import { getBoundSpaceIdentity } from "./services/appSpace";
 import FwdImportModal from "./components/FwdImportModal";
 import FwdCaptureDialog from "./components/FwdCaptureDialog";
 import {
@@ -111,6 +113,7 @@ import {
   subscribeToDataChanges,
   broadcastDataChange,
   readContactImportSnapshot,
+  readKachaAuthority, commitKachaScopedImport, supabase,
   commitContactImport,
   archiveMingyaCapture,
   archiveFwdCapture,
@@ -326,12 +329,42 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   const [mingyaPayload, setMingyaPayload] = useState<unknown>(null);
   const [mingyaAutoCaptured, setMingyaAutoCaptured] = useState(false);
   const [kachaOpen, setKachaOpen] = useState(false);
-  useEffect(() => {
+  const [kachaTarget,setKachaTarget]=useState<{label:string;scope:KachaScope|null;generation:number}>({label:'本地预览',scope:null,generation:0});
+  const kachaGuard=useRef(new KachaScopeGuard(readKachaAuthority)).current;
+  const kachaOpenVersion=useRef(0);
+  const kachaExpectedUid=useRef<string|null>(null);
+  const kachaResume=useRef(false);
+  try { if(sessionStorage.getItem(KCB_RESUME)==='1')kachaResume.current=true; }catch{}
+  const kachaSnapshots=useRef(new WeakMap<ContactImportSnapshot,KachaScope>());
+  const closeKacha=()=>{kachaOpenVersion.current++;kachaGuard.invalidate();kachaExpectedUid.current=null;setKachaOpen(false);setKachaTarget({label:'本地预览',scope:null,generation:kachaOpenVersion.current});};
+  const openKacha=async()=>{
+    closeKacha();
+    const generation=kachaOpenVersion.current;
+    kachaExpectedUid.current=getBoundSpaceIdentity().userId;
+    if(previewMode || import.meta.env.VITE_AUTH_BYPASS==='1'){
+      kachaResume.current=false;setKachaTarget({label:'本地预览',scope:null,generation});setKachaOpen(true);return;
+    }
+    try{
+      const scope=await kachaGuard.bind();
+      if(generation!==kachaOpenVersion.current)return;
+      kachaResume.current=false;setKachaTarget({label:scope.label,scope,generation});setKachaOpen(true);
+    }catch{
+      if(generation!==kachaOpenVersion.current)return;
+      notify('无法验证当前保宝账号，请重新登录后再导入。');
+    }
+  };
+  useEffect(()=>{
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+      if(previewMode || import.meta.env.VITE_AUTH_BYPASS==='1')return;
+      const bound=getBoundSpaceIdentity();
+      if(event==='SIGNED_OUT'||event==='PASSWORD_RECOVERY'||(event!=='INITIAL_SESSION'&&(!session||(session.user.id!==bound.userId||(kachaExpectedUid.current&&session.user.id!==kachaExpectedUid.current)))))closeKacha();
+    });
     try {
-      if (sessionStorage.getItem(KCB_RESUME)==='1') {
-        sessionStorage.removeItem(KCB_RESUME); setKachaOpen(true);
+      if (kachaResume.current) {
+        sessionStorage.removeItem(KCB_RESUME); void openKacha();
       }
     } catch { /* session storage can be disabled; direct entry remains available. */ }
+    return()=>{subscription.unsubscribe();kachaOpenVersion.current++;kachaGuard.invalidate();};
   },[]);
   const [isFwdImportOpen, setIsFwdImportOpen] = useState(false);
   const [isFwdCaptureOpen, setIsFwdCaptureOpen] = useState(false);
@@ -736,21 +769,36 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
   const loadKachaSnapshot = async (): Promise<ContactImportSnapshot> => {
     await beforePolicySave();
-    if (!previewMode) return loadFwdSnapshot();
+    if (!previewMode && import.meta.env.VITE_AUTH_BYPASS!=='1') {
+      const scope=kachaTarget.scope;if(!scope)throw Error('当前保宝账号未完成验证。');
+      await kachaGuard.verify(scope);
+      const snapshot=await readContactImportSnapshot();
+      await kachaGuard.verify(scope);
+      if(snapshot.appId!==scope.appId)throw Error('当前保宝数据空间已变化。');
+      adoptCloudContactsIfStale(snapshot);
+      const result={...snapshot,localVersion:JSON.stringify(contactsRef.current)};
+      kachaSnapshots.current.set(result,scope);return result;
+    }
     const current=contactsRef.current,renewalData=getRenewalSnapshot() || {...emptyData, policies:migrate(current)};
     return { id:"local",appId:"local",revision:"local",contacts:current,localVersion:JSON.stringify(current),renewalRevision:null,renewalData };
   };
-  const applyKacha = async (snapshot:ContactImportSnapshot, plan:KachaPlan) => {
+  const applyKacha = async (snapshot:ContactImportSnapshot, plan:KachaPlan, verifySource?:()=>Promise<void>) => {
+    if(previewMode||import.meta.env.VITE_AUTH_BYPASS==='1')throw Error('本地预览仅供核对，不可保存真实订单。');
+    const scope=kachaSnapshots.current.get(snapshot);
+    if(!scope||scope!==kachaTarget.scope)throw Error('当前保宝账号已变化，请重新预览。');
     if (importSavingRef.current||plan.unresolved||!plan.changed) throw Error("请先完成核对。");
     importSavingRef.current=true;
     try {
+      await kachaGuard.verify(scope);
       await beforePolicySave();
       if (JSON.stringify(contactsRef.current)!==snapshot.localVersion || (previewMode && snapshot.renewalData!==getRenewalSnapshot())) throw Error("资料已变化，请重新预览。");
       const changedKeys=new Set(plan.items.filter(item=>item.action==="新增"||item.action==="补充").map(item=>item.key));
       const expected=plan.renewalData.policies.filter(p=>p.kachabao&&changedKeys.has(JSON.stringify([p.kachabao.orderId.trim(),p.policyNumber.trim().toUpperCase(),p.effectiveDate.trim()])));
       if(expected.length!==plan.changed) throw Error("导入预览数据不一致，请重新采集。");
-      if(!previewMode) await commitContactImport(snapshot,plan.contacts,plan.renewalData);
-      const saved=previewMode?plan:await readContactImportSnapshot();
+      await kachaGuard.commit(scope,verifySource||(()=>Promise.resolve()),authority=>commitKachaScopedImport(authority,snapshot,plan.contacts,plan.renewalData));
+      const saved=await readContactImportSnapshot();
+      await kachaGuard.verify(scope);
+      if(saved.appId!==scope.appId)throw Error('保存后账号已切换，请重新查看。');
       const managed=new Map(saved.renewalData.policies.map(p=>[p.id,p]));
       const owners=new Map(saved.contacts.map(c=>[c.id,c]));
       if(expected.some(p=>managed.get(p.id)?.kachabao?.orderId!==p.kachabao?.orderId||managed.get(p.id)?.applicantId!==p.applicantId||!p.applicantId||!owners.get(p.applicantId)?.policies?.some(x=>x.id===p.id&&x.kachabao?.orderId===p.kachabao?.orderId))) throw Error("保存后校验未通过，请重新预览，不要重复提交。");
@@ -2182,7 +2230,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           </div>
         </WorkspaceDialog>
       )}
-      {kachaOpen && <KachabaoImportModal onClose={()=>setKachaOpen(false)} onLoad={loadKachaSnapshot} onApply={applyKacha}/>}
+      {kachaOpen && <KachabaoImportModal {...{key:kachaTarget.generation,targetAccountLabel:kachaTarget.label,previewOnly:!kachaTarget.scope}} onClose={closeKacha} onLoad={loadKachaSnapshot} onApply={applyKacha}/>}
       <FwdImportModal
         open={isFwdImportOpen}
         initialPayload={fwdPayload}
@@ -2282,7 +2330,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           setMingyaAutoCaptured(false);
           setIsMingyaCaptureOpen(true);
         }}
-        onKachaImport={() => {setIsModalOpen(false);setKachaOpen(true);}}
+        onKachaImport={() => {setIsModalOpen(false);void openKacha();}}
         onFwdImport={() => {
           setIsModalOpen(false);
           setFwdPayload(null);
