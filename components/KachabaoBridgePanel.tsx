@@ -42,7 +42,7 @@ export function KachabaoBridgePanel({info,retry,start,onClose,chooseFile,busy,wa
  {guide?<CaptureInstallGuide title={title} description={desc} url={KCB_ZIP} assistantName="咔嚓保采集助手" loginLabel="咔嚓保登录" extensionUrl={extensionUrl}
  returnDescription="回到保宝刷新并检测，点采集后在咔嚓保登录，完成后在保宝预览。" management={<><Button variant="secondary" onClick={copy}><Copy size={16} aria-hidden="true"/>复制扩展管理地址</Button>{hint&&<p role="status" className="text-xs text-gray-600">{hint}</p>}</>} alternative={alternative}/>:
  <><CaptureStatusCard title={reading?'正在准备导入预览':loginWaiting?'等待咔嚓保登录':waiting?'正在读取咔嚓保订单':failed?'采集遇到问题':title}
- message={reading?'正在核对已有的客户和保单。':loginWaiting?'请在咔嚓保官网完成登录，成功后将自动继续。无需把密码或验证码给保宝。':waiting?'正在核对投保完成订单与导出份数…':failed?error:desc}
+ message={reading?'正在核对已有的客户和保单。':loginWaiting?'请在刚打开的咔嚓保标签页登录。若停在首页，进入「投保订单」即可自动继续；请保留此保宝窗口。':waiting?'正在核对投保完成订单与导出份数…':failed?error:desc}
  kind={failed||phase==='unsupported'?'error':waiting||reading?'collecting':phase==='checking'?'checking':'ready'}
  footnote={!reading&&!waiting&&phase==='ready'?'使用当前 Chrome 个人资料里已登录的咔嚓保账号；未登录时请在官网登录。账号会在预览里核对。':undefined}/>
  {phase==='unsupported'&&!reading?<div className="flex flex-wrap gap-2">{fileButton}{orderLink}</div>:!waiting&&!reading&&phase!=='checking'&&alternative}</>}
@@ -50,6 +50,6 @@ export function KachabaoBridgePanel({info,retry,start,onClose,chooseFile,busy,wa
  <CaptureFooter className="kachabao-capture-footer">
  <Button variant="secondary" onClick={onClose}>{guide?'稍后安装':'关闭'}</Button>
  {guide?<><Button variant="secondary" onClick={reload}><RefreshCw size={16} aria-hidden="true"/>安装好了，刷新并检测</Button><InstallDownload url={KCB_ZIP}/></>:
- !waiting&&!reading&&phase==='ready'?<><Button variant="secondary" onClick={retry}>重新检测</Button><Button variant="primary" onClick={start} disabled={busy}>{failed?'重新尝试':'采集投保完成订单'}</Button></>:null}
+ !waiting&&!reading&&phase==='ready'?<><Button variant="secondary" onClick={retry}>重新检测</Button><Button variant="primary" onClick={start} disabled={busy}>{failed?(/登录/.test(error)?'我已登录，继续采集':'重新尝试'):'采集投保完成订单'}</Button></>:null}
  </CaptureFooter></div>;
 }
