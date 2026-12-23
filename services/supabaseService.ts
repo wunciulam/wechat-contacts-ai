@@ -1,6 +1,7 @@
 
 import { createClient } from '@supabase/supabase-js';
-import { resolveSpaceId } from './appSpace';
+import { resolveSpaceId, getBoundSpaceIdentity } from './appSpace';
+import {maskKachaAccount, type KachaAuthority} from './kachabaoAuthScope';
 import { isPreviewDataMode } from './previewData';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
@@ -340,6 +341,30 @@ export const commitContactImport = async (snapshot: ContactImportSnapshot, conta
   if(error?.code==='PT409')throw new Error('客户或续期记录已变化，请重新预览后导入。');
   if(error)throw new Error('导入未保存，请检查网络后重试。');
 };
+
+// Strict server-verified user and space; no legacy/cache fallback for Kachabao.
+export async function readKachaAuthority():Promise<KachaAuthority>{
+  if(isPreviewDataMode() || import.meta.env.VITE_AUTH_BYPASS==='1')throw Error('本地预览不可保存真实订单。');
+  const bound=getBoundSpaceIdentity();
+  const {data:{user},error}=await supabase.auth.getUser();
+  if(error||!user||user.id!==bound.userId||!bound.appId)throw Error('当前保宝账号未完成身份验证。');
+  const {data:space,error:spaceError}=await supabase.from('user_spaces').select('app_id').eq('user_id',user.id).maybeSingle();
+  const current=getBoundSpaceIdentity();
+  const {data:{user:latest},error:latestError}=await supabase.auth.getUser();
+  if(spaceError||space?.app_id!==bound.appId||current.userId!==user.id||current.appId!==bound.appId||latestError||latest?.id!==user.id)throw Error('当前保宝账号或数据空间已变化。');
+  return {userId:user.id,appId:bound.appId,label:maskKachaAccount(user.email||'')};
+}
+export async function commitKachaScopedImport(authority:KachaAuthority,snapshot:ContactImportSnapshot,contacts:import('../types').Contact[],renewalData:import('./renewal').RenewalData):Promise<void>{
+  const bound=getBoundSpaceIdentity();
+  if(isPreviewDataMode()||import.meta.env.VITE_AUTH_BYPASS==='1'||bound.userId!==authority.userId||bound.appId!==authority.appId||snapshot.appId!==authority.appId)throw Error('当前保宝账号或数据空间已变化。');
+  const {error}=await supabase.rpc('commit_kachabao_import_v1',{
+    p_expected_user_id:authority.userId,
+    p_app_id:authority.appId,p_contact_id:snapshot.id,p_contact_revision:snapshot.revision,
+    p_renewal_revision:snapshot.renewalRevision,p_contacts:contacts,p_renewal:renewalData
+  });
+  if(error?.code==='PT409')throw Error('客户或续期记录已变化，请重新预览后导入。');
+  if(error)throw Error('导入未保存，请检查网络后重试。');
+}
 
 export const archiveMingyaCapture = async (snapshot: ContactImportSnapshot, payload: unknown): Promise<string> => {
   const appId = resolveSpaceId() || getStoredAppId();

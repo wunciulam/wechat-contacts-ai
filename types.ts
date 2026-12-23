@@ -88,6 +88,7 @@ export interface Policy {
   coverage?: string;
   mingya?: MingyaPolicyData;
   fwd?: FwdPolicyData;
+  kachabao?: { orderId: string; rawStatus: string };
 }
 
 export interface FwdPerson {

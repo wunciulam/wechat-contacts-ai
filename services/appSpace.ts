@@ -8,11 +8,14 @@
 const legacyConfiguredAppId = import.meta.env.VITE_APP_ID || '';
 
 let currentAppId: string | null = null;
+let currentUserId: string | null = null;
+export const getBoundSpaceIdentity = () => ({ userId: currentUserId, appId: currentAppId });
 
 const spaceKeyForUser = (userId: string) => `wechat_app_id:${userId}`;
 
 export const setCurrentSpace = (userId: string, appId: string): void => {
   currentAppId = appId;
+  currentUserId = userId;
   try {
     localStorage.setItem(spaceKeyForUser(userId), appId);
   } catch {
@@ -30,6 +33,7 @@ export const getStoredSpaceForUser = (userId: string): string | null => {
 
 export const resetCurrentSpace = (): void => {
   currentAppId = null;
+  currentUserId = null;
 };
 
 export const resolveSpaceId = (): string | null => {
