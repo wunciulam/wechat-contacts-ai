@@ -164,9 +164,14 @@ export function AgentConnections({onClose}:{onClose:()=>void}){
    <StepHeading number={3}>在助手中完成连接</StepHeading>
    <div className="space-y-2 text-sm">
     {client==='workbuddy'?<>
-     <p className="font-medium">打开 WorkBuddy › 专家·技能·连接器 › 连接器 › 自定义连接器</p>
-     <p>看到 JSON 配置框，粘贴完整配置后保存。若已有配置，只合并 baobao 条目。</p>
-     <Button variant="secondary" disabled={!issued} onClick={()=>copyIssued('config')}><Copy size={14}/>复制完整配置</Button>
+     <div className="rounded-lg border border-gray-200 p-3 space-y-3">
+      <ol className="agent-wizard-list">
+       <li>打开 WorkBuddy。</li>
+       <li>进入「专家·技能·连接器 › 连接器 › 自定义连接器」。</li>
+       <li className="space-y-2"><p>看到 JSON 配置框时，粘贴完整配置并保存。</p><Button variant="secondary" disabled={!issued} onClick={()=>copyIssued('config')}><Copy size={14}/>复制完整配置</Button></li>
+      </ol>
+      <p className="text-gray-600">若已有配置，只合并 baobao 条目。</p>
+     </div>
     </>:<><p className="font-medium">Remote MCP · Streamable HTTP</p><p>添加远程服务，填写下方地址和密钥后保存。</p><div className="flex flex-wrap gap-2"><Button size="sm" onClick={()=>void copy(endpoint)}><Copy size={14}/>复制地址</Button><Button size="sm" disabled={!issued} onClick={()=>copyIssued('token')}><Copy size={14}/>复制密钥</Button></div></>}
     <p className="text-gray-600">只粘贴到可信客户端的配置，不发到聊天。</p>
     <Button variant="text" aria-expanded={showHelp} className="text-sm" onClick={()=>setShowHelp(v=>!v)}>{showHelp?'收起连接帮助':client==='workbuddy'?'如果是分项表单，展开按字段填写':'找不到对应字段？'}</Button>
