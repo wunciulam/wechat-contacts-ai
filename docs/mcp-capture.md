@@ -38,7 +38,7 @@ bearer_token_env_var = "BAOBAO_CAPTURE_TOKEN"
 ## 管理员：上线前检查
 
 1. 在生产基线 `2ebe68d` 上复审本分支的 SQL、既有跟进事务 `save_followup_bundle_v1`、`user_spaces`、`app_data` 和原有工作台的待办投影；确认数据库已经包含本分支依赖的旧迁移。不要把其他开发分支一并上线。备份并先用隔离预发布账号/虚拟客户演练。
-2. 在**相应环境**应用 `supabase/migrations/20261223011933_agent_voice_capture.sql`。授权密钥和草稿均在不对外暴露的 `buddy_capture` schema，避免将该 schema 添加到 PostgREST 暴露清单。在日志、APM、失败上报或 Worker 调试中不要记请求体、Authorization 或 SQL 参数。若要求严格定时清理闲置草稿，请另行部署运维定时清理并监控。
+2. 在**相应环境**应用 `supabase/migrations/20261223060831_agent_voice_capture.sql`。授权密钥和草稿均在不对外暴露的 `buddy_capture` schema，避免将该 schema 添加到 PostgREST 暴露清单。在日志、APM、失败上报或 Worker 调试中不要记请求体、Authorization 或 SQL 参数。若要求严格定时清理闲置草稿，请另行部署运维定时清理并监控。
 3. 在 Cloudflare Pages 同一环境配置 `BAOBAO_SUPABASE_URL` 和 `BAOBAO_SUPABASE_PUBLISHABLE_KEY`，都指向与前端登录所用完全相同的 Supabase 项目。只用项目 publishable/anon key，**绝不配置 service_role**。构建新的静态页面并连同 `public/_worker.js` 发布，确保 `/api/mcp` 直接到达 Pages Worker 而不是旧 API 代理。
 4. 先用单独测试账号自行授权，确认设置里的连接地址正确；从实际 Agent 列出四项工具，口述虚拟客户样例，在保宝界面核对跟进、日期待办、自定义待办和预约。再验证同名确认、重复请求和撤销。通过才面向真实客户开放。立即停用入口可取消 Worker 绑定/回退 Worker；停用已发授权请逐个撤销，避免只回退页面而遗留授予数据库 RPC 的持有者。
 5. 单元/协议/存储验收使用真实 MCP SDK、真实 HTTP 本机握手、PGlite 内存 PostgreSQL 及独立原生 PostgreSQL 多连接（含原有跟进审计投影的 SQL；四个并发请求只写一次）。应用 UI 验收使用真实 Chromium、虚拟会话及模拟 Supabase 响应，只在本机回环运行。均不等于生产预发布联通或真实录音转写验收。
