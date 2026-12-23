@@ -52,35 +52,38 @@ try{
   assert.equal(grants.length,0);assert.equal(mcpCalls.length,0);assert.equal(await d.getByLabel('新建的密钥').count(),0);await footerVisible(create());
   await back().click();await only(1);assert.equal(await d.getByLabel('工具名称').inputValue(),'隔离测试助手');await next().click();await only(2);assert.equal(grants.length,0);
   createFail=true;await create().click();assert.equal(await d.getByRole('button',{name:'关闭',exact:true}).isEnabled(),false);await page.keyboard.press('Escape');await d.getByText('操作未完成，请稍后重试。',{exact:true}).waitFor();assert.equal(await r2().count(),1);assert.equal(grants.length,0);assert.equal(await d.getByLabel('新建的密钥').count(),0);assert.ok((await r2().innerText()).includes('隔离测试助手'));createFail=false;
-  await create().click();await d.getByLabel('新建的密钥').waitFor();assert.ok(!(await d.getByLabel('新建的密钥').inputValue()).startsWith('bbcap_'));assert.equal(await page.evaluate(()=>window.fixtureCopies?.length||0),0);
-  await d.getByRole('button',{name:'复制密钥',exact:true}).click();token=await page.evaluate(()=>window.fixtureCopies.at(-1));assert.match(token,/^bbcap_[0-9a-f]{64}$/);
+  await create().click();await d.getByRole('button',{name:'复制完整配置',exact:true}).waitFor();assert.equal(await d.getByLabel('新建的密钥').count(),0);assert.equal(await d.getByLabel('MCP 地址').count(),0);assert.equal(await page.evaluate(()=>window.fixtureCopies?.length||0),0);
+  await d.getByRole('button',{name:'复制完整配置',exact:true}).click();const config=JSON.parse(await page.evaluate(()=>window.fixtureCopies.at(-1)));token=config.mcpServers.baobao.headers.Authorization.replace(/^Bearer /,'');assert.match(token,/^bbcap_[0-9a-f]{64}$/);
+  assert.deepEqual(config,{mcpServers:{baobao:{type:'streamableHttp',url:base+'/api/mcp',headers:{Authorization:'Bearer '+token}}}});
   assert.equal(createHash('sha256').update(token).digest('hex'),hash);assert.deepEqual([...created.scopes].sort(),['act','capture','detail','read']);assert.equal(mcpCalls.length,0);
   const leaked=await page.evaluate(token=>[document.body.innerHTML,location.href,JSON.stringify(localStorage),JSON.stringify(sessionStorage)].some(x=>x.includes(token)),token);assert.equal(leaked,false);
   await footerVisible(next());await page.screenshot({path:join(out,'02-桌面-连接信息.png')});
  });
  await check('高级参数默认折叠；IDE 预览始终脱敏、完整配置仅显式复制',async()=>{
-  assert.equal(await d.getByRole('button',{name:'复制 Bearer 值',exact:true}).count(),0);assert.equal(await d.getByLabel('MCP 地址').inputValue(),base+'/api/mcp');
-  await d.getByRole('button',{name:'查看高级连接参数'}).click();await d.getByRole('button',{name:'复制 Bearer 值',exact:true}).click();assert.equal(await page.evaluate(()=>window.fixtureCopies.at(-1)),'Bearer '+token);
+  assert.equal(await d.getByRole('button',{name:'复制 Bearer 值',exact:true}).count(),0);assert.equal(await d.getByLabel('MCP 地址').count(),0);
+  await d.getByRole('button',{name:'分项表单 / 查看高级连接参数'}).click();assert.equal(await d.getByLabel('MCP 地址').inputValue(),base+'/api/mcp');assert.ok(!(await d.getByLabel('新建的密钥').inputValue()).includes(token));await d.getByRole('button',{name:'复制密钥',exact:true}).click();assert.equal(await page.evaluate(()=>window.fixtureCopies.at(-1)),token);await d.getByRole('button',{name:'复制 Bearer 值',exact:true}).click();assert.equal(await page.evaluate(()=>window.fixtureCopies.at(-1)),'Bearer '+token);
   await d.getByRole('button',{name:'查看 WorkBuddy Code IDE 5+ 配置方式'}).click();const preview=d.getByLabel('IDE 脱敏配置预览');
   const before=await preview.innerText();assert.ok(!before.includes(token));assert.equal(JSON.parse(before).mcpServers.baobao.url,base+'/api/mcp');
   await d.getByRole('button',{name:'复制完整 IDE 配置'}).click();const config=JSON.parse(await page.evaluate(()=>window.fixtureCopies.at(-1)));assert.deepEqual(config,{mcpServers:{baobao:{type:'streamableHttp',url:base+'/api/mcp',headers:{Authorization:'Bearer '+token}}}});assert.ok(!(await preview.innerText()).includes(token));
   await d.getByRole('button',{name:'收起高级连接参数'}).click();
  });
  await check('第三步 WorkBuddy 独立指引；未主动自检不发请求；真实 worker tools/list 仅一次且不写业务',async()=>{
-  await next().click();await only(3);await r3().getByText(/专家·技能·连接器/).waitFor();assert.equal(await r3().getByText(/仅支持 OAuth/).count(),0);
+  await next().click();await only(3);await r3().getByText(/专家·技能·连接器/).waitFor();assert.equal(await r3().getByText(/仅支持 OAuth/).count(),0);assert.equal(await d.getByRole('button',{name:'复制地址',exact:true}).count(),0);
+  await d.getByRole('button',{name:'复制完整配置',exact:true}).click();assert.equal(JSON.parse(await page.evaluate(()=>window.fixtureCopies.at(-1))).mcpServers.baobao.headers.Authorization,'Bearer '+token);
+  await d.getByRole('button',{name:'如果是分项表单，展开按字段填写'}).click();await d.getByRole('button',{name:'复制地址',exact:true}).click();assert.equal(await page.evaluate(()=>window.fixtureCopies.at(-1)),base+'/api/mcp');await d.getByRole('button',{name:'复制密钥',exact:true}).click();assert.equal(await page.evaluate(()=>window.fixtureCopies.at(-1)),token);await d.getByRole('button',{name:'复制 Bearer 值',exact:true}).click();assert.equal(await page.evaluate(()=>window.fixtureCopies.at(-1)),'Bearer '+token);await d.getByRole('button',{name:'收起连接帮助'}).click();
   assert.equal(mcpCalls.length,0);await d.getByRole('button',{name:'检查保宝连接'}).click();await d.getByText(/保宝授权可用 · \d+ 项可用工具/).waitFor();
   assert.equal(mcpCalls.length,1);assert.deepEqual(networkCalls,['auth']);assert.equal(mcpCalls[0].headers.authorization,'Bearer '+token);assert.equal(await d.getByText(/以客户端状态为准/).count(),1);
   await footerVisible(d.getByRole('button',{name:'完成',exact:true}));await page.screenshot({path:join(out,'03-桌面-连接与自检.png')});
  });
  await check('无效授权、频率及服务异常提示安全；上一步保留本次已有密钥',async()=>{
   for(const [code,expected] of [[401,/授权已过期/],[429,/过于频繁/],[503,/暂时无法检查/]]){forcedProbeStatus=code;await d.getByRole('button',{name:'检查保宝连接'}).click();await d.getByText(expected).waitFor();assert.equal(await d.getByText(/SECRET_NOT_FOR_UI/).count(),0);}forcedProbeStatus=0;
-  await back().click();await only(2);await d.getByRole('button',{name:'复制密钥',exact:true}).click();assert.equal(await page.evaluate(()=>window.fixtureCopies.at(-1)),token);
+  await back().click();await only(2);await d.getByRole('button',{name:'复制完整配置',exact:true}).click();assert.equal(JSON.parse(await page.evaluate(()=>window.fixtureCopies.at(-1))).mcpServers.baobao.headers.Authorization,'Bearer '+token);
  });
  await check('改助手或权限需要明确新建；既有授权不撤销；通用配置不混 WorkBuddy',async()=>{
   const first=created;await back().click();await only(1);await r1().getByRole('button',{name:/其他 MCP 客户端/}).click();
   await capture.uncheck();await act.uncheck();await detail.uncheck();await d.getByLabel('工具名称').fill('第二个测试助手');await next().click();await only(2);
   assert.equal(await d.getByLabel('新建的密钥').count(),0);assert.equal(grants.length,1);await create().click();await d.getByLabel('新建的密钥').waitFor();assert.notEqual(created.id,first.id);assert.equal(grants.length,2);assert.equal(first.revoked,false);assert.equal(old.revoked,false);
-  await d.getByRole('button',{name:'查看高级连接参数'}).click();assert.equal(await d.getByRole('button',{name:/WorkBuddy Code IDE/}).count(),0);await next().click();await only(3);await r3().getByRole('button',{name:'找不到对应字段？'}).click();await r3().getByText(/仅支持 OAuth/).waitFor();assert.equal(await r3().getByText(/WorkBuddy/).count(),0);
+  assert.equal(await d.getByRole('button',{name:'复制完整配置',exact:true}).count(),0);await d.getByRole('button',{name:'查看高级连接参数'}).click();assert.equal(await d.getByRole('button',{name:/WorkBuddy Code IDE/}).count(),0);await next().click();await only(3);await r3().getByRole('button',{name:'找不到对应字段？'}).click();await r3().getByText(/仅支持 OAuth/).waitFor();assert.equal(await r3().getByText(/WorkBuddy/).count(),0);
   await page.screenshot({path:join(out,'07-桌面-通用MCP.png')});
  });
  await check('切换授权管理清除一次性密钥，重开不再显示，只有显式撤销才撤权',async()=>{
@@ -96,9 +99,9 @@ try{
  await check('手机三步完整往返，主操作固定底部且无横向溢出',async()=>{
   const noOverflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
   await only(1);assert.ok(await read.isChecked());await noOverflow();await footerVisible(next());await page.screenshot({path:join(out,'04-手机-选择助手.png')});
-  await next().click();await only(2);await noOverflow();await footerVisible(create());await create().click();await d.getByLabel('新建的密钥').waitFor();await footerVisible(next());await page.screenshot({path:join(out,'05-手机-连接信息.png')});
+  await next().click();await only(2);await noOverflow();await footerVisible(create());await create().click();await d.getByRole('button',{name:'复制完整配置',exact:true}).waitFor();assert.equal(await d.getByRole('button',{name:'复制密钥',exact:true}).count(),0);await footerVisible(next());await page.screenshot({path:join(out,'05-手机-连接信息.png')});
   await next().click();await only(3);await noOverflow();await footerVisible(d.getByRole('button',{name:'完成',exact:true}));await page.screenshot({path:join(out,'06-手机-连接与检查.png')});
-  await back().click();await only(2);await d.getByLabel('新建的密钥').waitFor();await footerVisible(next());await next().click();await only(3);await d.getByRole('button',{name:'完成',exact:true}).click();await d.waitFor({state:'hidden'});
+  await back().click();await only(2);await d.getByRole('button',{name:'复制完整配置',exact:true}).waitFor();await footerVisible(next());await next().click();await only(3);await d.getByRole('button',{name:'完成',exact:true}).click();await d.waitFor({state:'hidden'});
  });
  await check('旧 Vercel 域名只提供官网普通导航、不提供密钥或跨域测试',async()=>{
   // A synthetic document from the legacy origin is fulfilled locally; no network to that domain.

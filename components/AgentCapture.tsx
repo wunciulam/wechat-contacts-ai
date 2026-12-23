@@ -34,7 +34,7 @@ type AgentClient='workbuddy'|'generic';
 type WizardStep=1|2|3;
 const clientName=(c:AgentClient)=>c==='workbuddy'?'WorkBuddy':'其他 MCP 客户端';
 const defaultLabel=(c:AgentClient)=>c==='workbuddy'?'我的 WorkBuddy':'我的 MCP 助手';
-function makeIdeConfig(endpoint:string,secret:string){
+function makeConnectionConfig(endpoint:string,secret:string){
  return JSON.stringify({mcpServers:{baobao:{type:'streamableHttp',url:endpoint,headers:{Authorization:'Bearer '+secret}}}},null,2);
 }
 type Probe={kind:'idle'|'checking'|'ok'|'error';message?:string};
@@ -88,9 +88,9 @@ export function AgentConnections({onClose}:{onClose:()=>void}){
   await reload();
  }
  async function copy(text:string){try{await navigator.clipboard.writeText(text);if(live.current){setMsg('已复制');notify('已复制');}}catch{if(live.current){setMsg('复制失败，请检查浏览器剪贴板权限。');notify('复制失败，请检查剪贴板权限。');}}}
- function copyIssued(format:'token'|'authorization'|'ide'){
+ function copyIssued(format:'token'|'authorization'|'config'){
   const token=secret.current;if(!token)return;
-  const value=format==='ide'?makeIdeConfig(endpoint,token):format==='authorization'?'Bearer '+token:token;
+  const value=format==='config'?makeConnectionConfig(endpoint,token):format==='authorization'?'Bearer '+token:token;
   void copy(value);
  }
  async function checkConnection(){
@@ -147,24 +147,30 @@ export function AgentConnections({onClose}:{onClose:()=>void}){
     <p className="font-semibold">{clientName(client)}</p><p className="text-sm text-gray-600">授权名称：{label.trim()}</p><p className="text-sm text-gray-600">权限：{selectedNames} · 30 天</p>
    </div>
    {!issued?<div className="space-y-2"><p className="text-sm text-gray-600">点击下方「创建授权」，保宝会生成该助手专用的密钥。新建不会变更任何旧授权。</p><p className="text-sm font-medium">密钥只在这次连接期间可复制。</p></div>:<div className="space-y-3">
-    <div className="space-y-1"><p className="text-sm font-medium">连接地址 · Server URL</p><div className="flex items-center gap-2"><Input className="min-w-0 flex-1" aria-label="MCP 地址" readOnly value={endpoint}/><Button className="shrink-0 whitespace-nowrap" size="sm" onClick={()=>void copy(endpoint)}><Copy size={14}/>复制地址</Button></div></div>
-    <div className="space-y-1"><p className="text-sm font-medium">授权密钥 · Token</p><div className="flex items-center gap-2"><Input className="min-w-0 flex-1" aria-label="新建的密钥" readOnly value={maskedSecret}/><Button className="shrink-0 whitespace-nowrap" size="sm" onClick={()=>copyIssued('token')}>复制密钥</Button></div><p className="text-sm text-gray-600">离开引导、关闭或刷新后，密钥不可恢复。只粘贴到助手的可信配置界面。</p></div>
-    {client==='generic'&&<p className="text-sm text-gray-600">传输方式 · Streamable HTTP</p>}
-    <Button variant="text" className="text-sm" aria-expanded={showTech} onClick={()=>setShowTech(v=>!v)}>{showTech?'收起':'查看'}高级连接参数</Button>
+    {client==='workbuddy'&&<div className="space-y-2 rounded-lg border border-gray-200 p-3"><p className="font-semibold">推荐：复制完整配置</p><p className="text-sm text-gray-600">看到 JSON 配置框时，粘贴整段配置。若已有连接器，只合并 baobao 条目，不覆盖其他配置。</p><Button variant="secondary" onClick={()=>copyIssued('config')}><Copy size={14}/>复制完整配置</Button></div>}
+    {(client==='generic'||showTech)&&<>
+     <div className="space-y-1"><p className="text-sm font-medium">连接地址 · Server URL</p><div className="flex items-center gap-2"><Input className="min-w-0 flex-1" aria-label="MCP 地址" readOnly value={endpoint}/><Button className="shrink-0 whitespace-nowrap" size="sm" onClick={()=>void copy(endpoint)}><Copy size={14}/>复制地址</Button></div></div>
+     <div className="space-y-1"><p className="text-sm font-medium">授权密钥 · Token</p><div className="flex items-center gap-2"><Input className="min-w-0 flex-1" aria-label="新建的密钥" readOnly value={maskedSecret}/><Button className="shrink-0 whitespace-nowrap" size="sm" onClick={()=>copyIssued('token')}>复制密钥</Button></div></div>
+     <p className="text-sm text-gray-600">传输方式 · Streamable HTTP</p>
+    </>}
+    <p className="text-sm text-gray-600">离开引导、关闭或刷新后，密钥不可恢复。只粘贴到助手的可信配置界面。</p>
+    <Button variant="text" className="text-sm" aria-expanded={showTech} onClick={()=>setShowTech(v=>!v)}>{showTech?'收起':client==='workbuddy'?'分项表单 / 查看':'查看'}高级连接参数</Button>
     {showTech&&<div className="space-y-2 rounded-lg border border-gray-200 p-3 text-sm">
-     {client==='workbuddy'&&<p>传输方式 · Streamable HTTP</p>}
      <p className="font-medium">自定义请求头 · Header</p><div className="flex flex-wrap items-center gap-2"><code className="text-sm break-all">Authorization: Bearer {maskedSecret}</code><Button size="sm" className="shrink-0" onClick={()=>copyIssued('authorization')}>复制 Bearer 值</Button></div>
-     {client==='workbuddy'&&<><Button variant="text" className="text-sm" aria-expanded={showIde} onClick={()=>setShowIde(x=>!x)}>{showIde?'收起':'查看'} WorkBuddy Code IDE 5+ 配置方式</Button>{showIde&&<div className="space-y-2"><p>这是 Code IDE 的配置，不代表 WorkBuddy 工作台表单。打开「配置 MCP」，将 baobao 条目合并到自己的 <code className="break-all">~/.codebuddy/mcp.json</code> 中已有的 mcpServers；不要覆盖其他连接器。</p><pre aria-label="IDE 脱敏配置预览" className="p-3 rounded-lg bg-gray-50 text-xs overflow-x-auto whitespace-pre-wrap break-all">{makeIdeConfig(endpoint,IDE_MASK)}</pre><div className="flex flex-wrap gap-2 items-center"><Button size="sm" onClick={()=>copyIssued('ide')}>复制完整 IDE 配置</Button><a className="underline text-gray-700" href={codeBuddyDocs} target="_blank" rel="noopener noreferrer">IDE 官方 MCP 指引</a></div></div>}</>}
+     {client==='workbuddy'&&<><Button variant="text" className="text-sm" aria-expanded={showIde} onClick={()=>setShowIde(x=>!x)}>{showIde?'收起':'查看'} WorkBuddy Code IDE 5+ 配置方式</Button>{showIde&&<div className="space-y-2"><p>这是 Code IDE 的配置，不代表 WorkBuddy 工作台表单。打开「配置 MCP」，将 baobao 条目合并到自己的 <code className="break-all">~/.codebuddy/mcp.json</code> 中已有的 mcpServers；不要覆盖其他连接器。</p><pre aria-label="IDE 脱敏配置预览" className="p-3 rounded-lg bg-gray-50 text-xs overflow-x-auto whitespace-pre-wrap break-all">{makeConnectionConfig(endpoint,IDE_MASK)}</pre><div className="flex flex-wrap gap-2 items-center"><Button size="sm" onClick={()=>copyIssued('config')}>复制完整 IDE 配置</Button><a className="underline text-gray-700" href={codeBuddyDocs} target="_blank" rel="noopener noreferrer">IDE 官方 MCP 指引</a></div></div>}</>}
     </div>}
    </div>}
   </section>:<section className="space-y-3" aria-label="第三步 连接与检查">
    <StepHeading number={3}>在助手中完成连接</StepHeading>
    <div className="space-y-2 text-sm">
-    {client==='workbuddy'?<><p className="font-medium">专家·技能·连接器 › 连接器 › 自定义连接器</p><p>在 WorkBuddy 添加远程 MCP，填写下方地址和密钥后保存。</p></>:<><p className="font-medium">Remote MCP · Streamable HTTP</p><p>添加远程服务，填写下方地址和密钥后保存。</p></>}
-    <div className="flex flex-wrap gap-2"><Button size="sm" onClick={()=>void copy(endpoint)}><Copy size={14}/>复制地址</Button><Button size="sm" disabled={!issued} onClick={()=>copyIssued('token')}><Copy size={14}/>复制密钥</Button></div>
+    {client==='workbuddy'?<>
+     <p className="font-medium">打开 WorkBuddy › 专家·技能·连接器 › 连接器 › 自定义连接器</p>
+     <p>看到 JSON 配置框，粘贴完整配置后保存。若已有配置，只合并 baobao 条目。</p>
+     <Button variant="secondary" disabled={!issued} onClick={()=>copyIssued('config')}><Copy size={14}/>复制完整配置</Button>
+    </>:<><p className="font-medium">Remote MCP · Streamable HTTP</p><p>添加远程服务，填写下方地址和密钥后保存。</p><div className="flex flex-wrap gap-2"><Button size="sm" onClick={()=>void copy(endpoint)}><Copy size={14}/>复制地址</Button><Button size="sm" disabled={!issued} onClick={()=>copyIssued('token')}><Copy size={14}/>复制密钥</Button></div></>}
     <p className="text-gray-600">只粘贴到可信客户端的配置，不发到聊天。</p>
-    <Button variant="text" aria-expanded={showHelp} className="text-sm" onClick={()=>setShowHelp(v=>!v)}>{showHelp?'收起连接帮助':'找不到对应字段？'}</Button>
-    {showHelp&&<div className="rounded-lg border border-gray-200 p-3 space-y-2"><p>有 Token / Bearer 栏时复制密钥；若使用 Headers，填入 Authorization 请求头，值为 Bearer 加密钥。</p><Button size="sm" disabled={!issued} onClick={()=>copyIssued('authorization')}>复制 Bearer 值</Button><p>仅支持 OAuth 或不能自定义请求头的客户端暂不能直接接入。</p>{client==='workbuddy'&&<p><a className="underline text-gray-700" href={workBuddyDocs} target="_blank" rel="noopener noreferrer">WorkBuddy 官方连接器指引</a>（具体入口以实际版本为准）</p>}</div>}
+    <Button variant="text" aria-expanded={showHelp} className="text-sm" onClick={()=>setShowHelp(v=>!v)}>{showHelp?'收起连接帮助':client==='workbuddy'?'如果是分项表单，展开按字段填写':'找不到对应字段？'}</Button>
+    {showHelp&&<div className="rounded-lg border border-gray-200 p-3 space-y-2"><p>远程 MCP 传输方式选 Streamable HTTP。有 Token / Bearer 栏时复制密钥；若使用 Headers，填入 Authorization 请求头，值为 Bearer 加密钥。</p><div className="flex flex-wrap gap-2">{client==='workbuddy'&&<><Button size="sm" onClick={()=>void copy(endpoint)}>复制地址</Button><Button size="sm" disabled={!issued} onClick={()=>copyIssued('token')}>复制密钥</Button></>}<Button size="sm" disabled={!issued} onClick={()=>copyIssued('authorization')}>复制 Bearer 值</Button></div><p>仅支持 OAuth 或不能自定义请求头的客户端暂不能直接接入。</p>{client==='workbuddy'&&<p><a className="underline text-gray-700" href={workBuddyDocs} target="_blank" rel="noopener noreferrer">WorkBuddy 官方连接器指引</a>（具体入口以实际版本为准）</p>}</div>}
    </div>
    <div className="space-y-2 rounded-lg border border-gray-200 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">检查保宝授权</p><span className="text-sm text-gray-600" role="status">{probe.message|| (probe.kind==='checking'?'正在检查…':'未检查')}</span></div><Button variant="secondary" size="sm" disabled={!issued||locked} onClick={()=>void checkConnection()}><RefreshCw size={14}/>{probe.kind==='checking'?'正在检查…':'检查保宝连接'}</Button>
    <p className="text-sm text-gray-600">仅查询工具列表，不改业务记录。助手是否连上，以客户端状态为准。</p></div>
