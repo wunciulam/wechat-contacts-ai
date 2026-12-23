@@ -74,8 +74,8 @@ export async function captureMcp(request,env,network=fetch){
  // Dedicated public/anon project key ONLY. No general-purpose database credentials.
  const base=env.BAOBAO_SUPABASE_URL, pub=env.BAOBAO_SUPABASE_PUBLISHABLE_KEY;
  if(!base||!pub||!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(base))return reply({error:'服务尚未配置'},503);
- const rpc=async(op,args)=>{const res=await network(base.replace(/\/$/,'')+'/rest/v1/rpc/bb_agent_capture_v1',{method:'POST',redirect:'error',headers:{apikey:pub,'Content-Type':'application/json'},body:JSON.stringify({p_token:token,p_op:op,p_args:args}),signal:AbortSignal.timeout(15000)});
- if(!res.ok){const e=new Error('请求未成功');e.http=res.status;throw e;}return await res.json();};
+ const rpc=async(op,args)=>{const res=await network(base.replace(/\/$/,'')+'/rest/v1/rpc/bb_agent_capture_v1',{method:'POST',redirect:'manual',headers:{apikey:pub,'Content-Type':'application/json'},body:JSON.stringify({p_token:token,p_op:op,p_args:args}),signal:AbortSignal.timeout(15000)});
+ if(!res.ok){const e=new Error('请求未成功');e.http=res.status>=300&&res.status<400?502:res.status;throw e;}return await res.json();};
  let msg;try{msg=await readCapped(request);}catch(e){return reply({error:'请求格式或大小有误'},e.message==='size'?413:400);}
  let id=msg?.id;const err=(code,message,status=200,data)=>reply({jsonrpc:'2.0',id:id??null,error:{code,message,...(data?{data}:{})}},status);
  const ok=result=>reply({jsonrpc:'2.0',id,result:modern?{resultType:'complete',_meta:{'io.modelcontextprotocol/serverInfo':info},...result}:result});let method=msg?.method;const p=msg?.params??{},meta=p?._meta??{};
