@@ -12,9 +12,9 @@ import type { Contact } from '../types';
 type Scope='read'|'detail'|'capture'|'act';
 const scopes: {value:Scope;title:string;description:string}[]=[
  {value:'read',title:'查询',description:'查看客户、保单、待办、日程、标签和工作台摘要。'},
- {value:'detail',title:'客户记录详情',description:'按指定客户查看跟进内容与分析依据，可能涉及个人信息。'},
- {value:'capture',title:'记录语音',description:'将明确的跟进、日程和待办归档到保宝。'},
- {value:'act',title:'执行日常操作',description:'按明确指令新增或更新常用业务记录，不含删除、缴费和不续期。'},
+ {value:'detail',title:'客户记录详情',description:'查看指定客户的跟进和分析依据，需勾选「查询」。'},
+ {value:'capture',title:'记录语音',description:'把口述的跟进、日程和待办记入保宝。'},
+ {value:'act',title:'执行日常操作',description:'按指令新增或更新记录，不含删除、缴费和不续期。'},
 ];
 type Grant={id:string;label:string;expiresAt:string;revoked:boolean;lastUsedAt?:string;scopes?:Scope[]};
 const grantScopes=(g:Grant)=>Array.isArray(g.scopes)?g.scopes:['capture'];
@@ -42,8 +42,8 @@ function StepHeading({number,children}:{number:WizardStep;children:React.ReactNo
  return <div className="space-y-1"><p className="text-sm text-gray-600">第 {number} 步 / 共 3 步</p><h3 className="font-semibold text-lg">{children}</h3></div>;
 }
 export function AgentConnections({onClose}:{onClose:()=>void}){
- const [rows,setRows]=useState<Grant[]>([]),[label,setLabel]=useState(defaultLabel('workbuddy')),[selected,setSelected]=useState<Scope[]>(['read']);
- const [issued,setIssued]=useState<Issued|null>(null),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false),[rev,setRev]=useState<string|null>(null),[client,setClient]=useState<AgentClient>('workbuddy'),[mode,setMode]=useState<'wizard'|'manage'>('wizard'),[step,setStep]=useState<WizardStep>(1),[showPermissions,setShowPermissions]=useState(false),[showTech,setShowTech]=useState(false),[showHelp,setShowHelp]=useState(false),[showIde,setShowIde]=useState(false),[probe,setProbe]=useState<Probe>({kind:'idle'});
+ const [rows,setRows]=useState<Grant[]>([]),[label,setLabel]=useState(defaultLabel('workbuddy')),[selected,setSelected]=useState<Scope[]>(['read','detail','capture','act']);
+ const [issued,setIssued]=useState<Issued|null>(null),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false),[rev,setRev]=useState<string|null>(null),[client,setClient]=useState<AgentClient>('workbuddy'),[mode,setMode]=useState<'wizard'|'manage'>('wizard'),[step,setStep]=useState<WizardStep>(1),[showTech,setShowTech]=useState(false),[showHelp,setShowHelp]=useState(false),[showIde,setShowIde]=useState(false),[probe,setProbe]=useState<Probe>({kind:'idle'});
  // Keep the bearer out of React-rendered data, persistent storage, URLs and logs.
  const secret=useRef<string|null>(null), live=useRef(true), busyLock=useRef(false), probeAbort=useRef<AbortController|null>(null),bodyRef=useRef<HTMLDivElement>(null);
  const legacyHost=window.location.hostname==='insurance-rose-seven.vercel.app';
@@ -135,12 +135,10 @@ export function AgentConnections({onClose}:{onClose:()=>void}){
    </div>
    <div className="space-y-1"><label className="text-sm font-medium" htmlFor="agent-tool-label">授权名称</label><Input id="agent-tool-label" className="w-full" aria-label="工具名称" maxLength={60} value={label} onChange={e=>changeLabel(e.target.value)}/></div>
    <fieldset className="agent-scope-options space-y-2"><legend className="text-sm font-medium mb-1">允许的操作</legend>
-    {scopeOption(scopes[0])}
-    <Button variant="text" className="text-sm" aria-expanded={showPermissions} onClick={()=>setShowPermissions(x=>!x)}>{showPermissions?'收起':'展开'}更多权限</Button>
-    {showPermissions&&<div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{scopes.slice(1).map(scopeOption)}</div>}
-    {!showPermissions&&selected.some(s=>s!=='read')&&<p className="text-sm text-gray-600">已选：{selectedNames}</p>}
+    <p className="text-sm text-gray-600">助手可按勾选项查看客户资料或操作记录。不需要的可取消。</p>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{scopes.map(scopeOption)}</div>
    </fieldset>
-   <p className="text-sm text-gray-600">每个助手单独授权，有效期 30 天；可随时撤销。建议先只开启查询。</p>
+   <p className="text-sm text-gray-600">授权有效期 30 天，可随时撤销。</p>
   </section>:step===2?<section className="space-y-3" aria-label="第二步 创建授权">
    <StepHeading number={2}>取得连接信息</StepHeading>
    <div className="space-y-1 rounded-lg border border-gray-200 p-3">

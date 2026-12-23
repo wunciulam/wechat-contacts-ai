@@ -37,14 +37,14 @@ try{
  const only=async n=>{await [r1,r2,r3][n-1]().waitFor();for(const [i,r] of [r1,r2,r3].entries())if(i!==n-1)assert.equal(await r().count(),0);assert.equal(await mr().count(),0);};
  const footerVisible=async button=>{const box=await button.boundingBox();assert.ok(box&&box.y>=0&&box.y+box.height<=await page.evaluate(()=>innerHeight));};
  const read=d.getByRole('checkbox',{name:'查询',exact:true}),detail=d.getByRole('checkbox',{name:'客户记录详情',exact:true}),capture=d.getByRole('checkbox',{name:'记录语音',exact:true}),act=d.getByRole('checkbox',{name:'执行日常操作',exact:true});
- await check('首步只展示助手选择；默认只读；管理单独显示且旧授权未升级',async()=>{
-  await only(1);assert.ok(await read.isChecked());assert.equal(await detail.count(),0);assert.equal(await create().count(),0);assert.equal(grants.length,0);
+ await check('首步四项权限默认全部可见且勾选；打开无授权写入；旧授权未升级',async()=>{
+  await only(1);for(const card of [read,detail,capture,act]){assert.equal(await card.isVisible(),true);assert.equal(await card.isChecked(),true);}assert.equal(await r1().getByRole('checkbox').count(),4);assert.equal(await d.getByRole('button',{name:/更多权限/}).count(),0);assert.equal(await create().count(),0);assert.equal(grants.length,0);
   assert.equal(await r1().getByRole('button',{name:/WorkBuddy/}).getAttribute('aria-pressed'),'true');await footerVisible(next());await page.screenshot({path:join(out,'01-桌面-选择助手.png')});
   await manage().click();await mr().waitFor();assert.equal(await r1().count(),0);const legacy=d.getByText(old.label,{exact:true}).locator('..');await legacy.getByText('记录语音',{exact:true}).waitFor();assert.equal(await legacy.getByText('查询',{exact:true}).count(),0);
   await wizard().click();await only(1);
  });
- await check('更多权限可选且详情依赖查询；无权限禁止继续',async()=>{
-  await d.getByRole('button',{name:'展开更多权限'}).click();await detail.check();await read.uncheck();assert.equal(await detail.isChecked(),false);assert.equal(await detail.isEnabled(),false);assert.equal(await next().isEnabled(),false);await read.check();
+ await check('逐项取消可用；取消查询联动取消详情；全部取消禁止继续',async()=>{
+  await detail.uncheck();assert.equal(await read.isChecked(),true);await detail.check();await capture.uncheck();await act.uncheck();await read.uncheck();assert.equal(await detail.isChecked(),false);assert.equal(await detail.isEnabled(),false);assert.equal(await next().isEnabled(),false);await read.check();
  });
  let token;
  await check('第二步先明确创建才生成密钥；不会自动发送或探测服务',async()=>{
@@ -82,7 +82,7 @@ try{
  await check('改助手或权限需要明确新建；既有授权不撤销；通用配置不混 WorkBuddy',async()=>{
   const first=created;await back().click();await only(1);await r1().getByRole('button',{name:/其他 MCP 客户端/}).click();
   await capture.uncheck();await act.uncheck();await detail.uncheck();await d.getByLabel('工具名称').fill('第二个测试助手');await next().click();await only(2);
-  assert.equal(await d.getByLabel('新建的密钥').count(),0);assert.equal(grants.length,1);await create().click();await d.getByLabel('新建的密钥').waitFor();assert.notEqual(created.id,first.id);assert.equal(grants.length,2);assert.equal(first.revoked,false);assert.equal(old.revoked,false);
+  assert.equal(await d.getByLabel('新建的密钥').count(),0);assert.equal(grants.length,1);await create().click();await d.getByLabel('新建的密钥').waitFor();assert.notEqual(created.id,first.id);assert.equal(grants.length,2);assert.deepEqual(created.scopes,['read']);assert.deepEqual([...first.scopes].sort(),['act','capture','detail','read']);assert.equal(first.revoked,false);assert.equal(old.revoked,false);assert.equal(old.scopes,undefined);
   assert.equal(await d.getByRole('button',{name:'复制完整配置',exact:true}).count(),0);await d.getByRole('button',{name:'查看高级连接参数'}).click();assert.equal(await d.getByRole('button',{name:/WorkBuddy Code IDE/}).count(),0);await next().click();await only(3);await r3().getByRole('button',{name:'找不到对应字段？'}).click();await r3().getByText(/仅支持 OAuth/).waitFor();assert.equal(await r3().getByText(/WorkBuddy/).count(),0);
   await page.screenshot({path:join(out,'07-桌面-通用MCP.png')});
  });
@@ -98,7 +98,7 @@ try{
  await page.setViewportSize({width:390,height:844});await page.goto(base+'/?view=followups&customer=c1&tab=followup');await page.getByRole('dialog',{name:'示例客户的客户详情',exact:true}).waitFor();await page.keyboard.press('Escape');await page.goto(base+'/?view=contacts');await page.getByRole('button',{name:'我的',exact:true}).click();await page.getByRole('button',{name:'Agent 连接'}).click();d=page.getByRole('dialog',{name:'Agent 连接',exact:true});
  await check('手机三步完整往返，主操作固定底部且无横向溢出',async()=>{
   const noOverflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
-  await only(1);assert.ok(await read.isChecked());await noOverflow();await footerVisible(next());await page.screenshot({path:join(out,'04-手机-选择助手.png')});
+  await only(1);for(const card of [read,detail,capture,act]){assert.ok(await card.isVisible());assert.ok(await card.isChecked());}assert.equal(await d.getByRole('button',{name:/更多权限/}).count(),0);await noOverflow();await footerVisible(next());await page.screenshot({path:join(out,'04-手机-选择助手.png')});
   await next().click();await only(2);await noOverflow();await footerVisible(create());await create().click();await d.getByRole('button',{name:'复制完整配置',exact:true}).waitFor();assert.equal(await d.getByRole('button',{name:'复制密钥',exact:true}).count(),0);await footerVisible(next());await page.screenshot({path:join(out,'05-手机-连接信息.png')});
   await next().click();await only(3);await noOverflow();await footerVisible(d.getByRole('button',{name:'完成',exact:true}));await page.screenshot({path:join(out,'06-手机-连接与检查.png')});
   await back().click();await only(2);await d.getByRole('button',{name:'复制完整配置',exact:true}).waitFor();await footerVisible(next());await next().click();await only(3);await d.getByRole('button',{name:'完成',exact:true}).click();await d.waitFor({state:'hidden'});
