@@ -58,18 +58,14 @@ export function CollectorInstallSteps({url,assistantName,downloadLabel,returnDes
  return <section className="space-y-2" aria-label="安装教程">
   {cannotInstallHere()&&<p role="note" className="rounded-lg bg-gray-50 px-2 py-1.5 text-xs text-gray-600">{cannotInstallHere()}</p>}
   <div className="flex items-center gap-2">
-   <span className="hidden shrink-0 text-xs text-gray-500 sm:inline">浏览器</span>
-   <div className="grid min-w-0 flex-1 grid-cols-4 gap-1" role="group" aria-label="浏览器版本">{browsers.map(b=><Button key={b.id} variant={b.id===browser?'primary':'secondary'} size="sm" className="!min-h-11 min-w-0 !px-1 sm:!min-h-10 whitespace-nowrap" aria-label={b.name} aria-pressed={b.id===browser} onClick={()=>{setBrowser(b.id);setCopyHint('');}}>{b.id==='other'?<Globe2 size={16} className="shrink-0" aria-hidden="true"/>:<img className="h-4 w-4 shrink-0 object-contain" src={assets+'brands/'+b.id+'.png'} alt=""/>}{b.id==='360'?<><span className="sm:hidden">360</span><span className="hidden sm:inline">360安全浏览器</span></>:b.id==='other'?'其他':b.name}</Button>)}</div>
+   <div className="grid min-w-0 flex-1 grid-cols-4 gap-1" role="group" aria-label="浏览器版本">{browsers.map(b=><Button key={b.id} variant="secondary" size="sm" className={'!min-h-11 min-w-0 !px-1 sm:!min-h-10 whitespace-nowrap '+(b.id===browser?'!border-gray-900 !bg-white !text-gray-900 !ring-1 !ring-inset !ring-gray-900':'!bg-white')} aria-label={b.name} aria-pressed={b.id===browser} onClick={()=>{setBrowser(b.id);setCopyHint('');}}>{b.id==='other'?<Globe2 size={16} className="shrink-0" aria-hidden="true"/>:<img className="h-4 w-4 shrink-0 object-contain" src={assets+'brands/'+b.id+'.png'} alt=""/>}{b.id==='360'?<><span className="sm:hidden">360</span><span className="hidden sm:inline">360安全浏览器</span></>:b.id==='other'?'其他':b.name}</Button>)}</div>
   </div>
   {browser==='360'&&<p className="text-xs text-gray-600">请切换到极速模式，是否支持保宝以实际检测为准。</p>}
   {browser==='other'&&<p className="text-xs text-gray-600">需支持解压扩展；不支持请换 Chrome 或 Edge。</p>}
   <div className="overflow-hidden rounded-xl border border-gray-200">
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 sm:px-4">
-     <h4 className="flex items-center gap-2 font-semibold text-gray-900" aria-live="polite"><span className="font-mono text-xs text-gray-500">{String(step+1).padStart(2,'0')}</span>{steps[step][1]}</h4>
-     <ol className="wb-capture-steps flex max-w-full flex-wrap items-center gap-0 sm:gap-0.5" aria-label="安装进度">
-       {steps.map((entry,i)=><li key={entry[0]} className="!p-0"><Button variant="plain" className={'flex !h-11 !min-h-11 !w-11 !min-w-11 !p-0 items-center justify-center rounded-full text-xs tabular-nums sm:!h-8 sm:!min-h-8 sm:!w-8 sm:!min-w-0 '+(i===step?'bg-gray-900 font-semibold text-white':'text-gray-500 hover:bg-gray-100')} aria-label={'第'+(i+1)+'步 '+entry[1]} aria-current={i===step?'step':undefined} onClick={()=>selectStep(i)}>{i+1}</Button></li>)}
-     </ol>
-    </div>
+    <ol className="wb-capture-steps grid grid-cols-4 gap-1 px-2 pt-2 sm:grid-cols-7 sm:px-3" aria-label="安装进度">
+      {steps.map((entry,i)=><li key={entry[0]} className="min-w-0 !p-0"><Button variant="plain" className={'flex w-full min-w-0 !min-h-[56px] !px-1 !py-1.5 !flex-col !items-center !justify-center gap-1 rounded-lg text-xs tabular-nums '+(i===step?'!bg-gray-100 !border !border-gray-900 font-semibold text-gray-900':'!bg-white text-gray-600 hover:!bg-gray-100')} aria-label={'第'+(i+1)+'步 '+entry[1]} aria-current={i===step?'step':undefined} onClick={()=>selectStep(i)}><span className={'flex h-6 w-6 shrink-0 self-center items-center justify-center rounded-full text-xs '+(i===step?'bg-gray-900 text-white':'bg-gray-100 text-gray-500')}>{String(i+1).padStart(2,'0')}</span><span className="w-full whitespace-normal break-words text-center text-xs leading-tight">{entry[1]}</span></Button></li>)}
+    </ol>
     <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2 pt-1 sm:px-4">
      <p className="min-w-0 flex-1 text-xs leading-relaxed text-gray-600">{shortTexts[step]}</p>
      {step===0&&<a className="btn btn-primary btn-sm shrink-0 text-sm" href={url} download aria-label={downloadLabel}><Download size={14}/>{downloadLabel}</a>}

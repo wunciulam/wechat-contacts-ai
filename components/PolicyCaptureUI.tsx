@@ -14,7 +14,6 @@ export function CaptureInstallGuide({title,description,url,downloadLabel='下载
       <div className="flex items-center gap-2 text-xs text-gray-500">
         <ShieldCheck size={15} className="shrink-0 text-gray-600" aria-hidden="true"/>
       <span className="font-medium text-gray-900">{title}</span>
-        {typeof location!=='undefined'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port!=='4197'&&<span role="note" className="ml-auto text-xs text-gray-500">教学预览 · 正式站检测</span>}
       </div>
       <CollectorInstallSteps url={url} assistantName={assistantName} downloadLabel={downloadLabel} returnDescription={returnDescription} management={management} detail={description}/>
       {alternative}

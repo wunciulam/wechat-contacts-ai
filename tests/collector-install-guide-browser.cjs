@@ -12,7 +12,7 @@ const variants=[
 (async()=>{
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 try{
- for(const size of [{width:1304,height:880},{width:390,height:844}]){
+ for(const size of [{width:1304,height:880},{width:390,height:844},{width:320,height:740}]){
   for(const p of variants){
    const page=await browser.newPage({viewport:size,acceptDownloads:true});
    await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
@@ -23,6 +23,8 @@ try{
    await page.getByRole('button',{name:p.open,exact:true}).click();
    const d=page.getByRole('dialog',{name:p.title,exact:true}),steps=d.locator('.wb-capture-steps>li');
    await steps.first().waitFor();assert.equal(await steps.count(),7);
+   const expectedStepNames=['下载插件','解压文件','打开扩展管理','开启开发者模式','加载解压扩展','选择插件文件夹','回保宝检测'];for(let i=0;i<expectedStepNames.length;i++){const label=steps.nth(i).getByText(expectedStepNames[i],{exact:true});assert.equal(await label.isVisible(),true);assert.equal(await steps.nth(i).getByText(String(i+1).padStart(2,'0'),{exact:true}).isVisible(),true);}
+   const selectedBrowser = d.getByRole('button',{name:'Chrome',exact:true});assert.equal(await selectedBrowser.getAttribute('aria-pressed'),'true');assert.equal(await selectedBrowser.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');assert.equal(await d.getByText('教学预览 · 正式站检测',{exact:true}).count(),0);
    const browserMarks=d.getByRole('group',{name:'浏览器版本'}).locator('img');assert.equal(await browserMarks.count(),3);assert.deepEqual(await browserMarks.evaluateAll(async imgs=>await Promise.all(imgs.map(async img=>{await img.decode();return img.naturalWidth>0&&img.naturalHeight>0;}))),[true,true,true]);
    assert.equal(await d.getByText('安装遇到问题？',{exact:true}).isVisible(),true);
    const media=d.locator('[data-install-media]');
@@ -35,6 +37,7 @@ try{
    await media.locator('img').evaluate(img=>img.decode());assert.match(await media.locator('img').getAttribute('src'),/\.gif/);
    const link=d.getByRole('link',{name:/下载.*采集助手/}).first();
    const href=await link.getAttribute('href');assert.ok(href.endsWith(p.zip));const response=await page.request.get(origin+href);assert.equal(response.status(),200);assert.equal((await response.body()).subarray(0,4).toString('hex'),'504b0304');
+   await d.locator('[data-dialog-body]').evaluate(el=>el.scrollTop=0);
    await page.screenshot({path:path.join(out,p.name+'-download-'+size.width+'.png'),animations:'disabled'});
    for(let i=1;i<7;i++){
     await d.getByRole('button',{name:'下一步',exact:false}).click();await media.locator('img').evaluate(img=>img.decode());
