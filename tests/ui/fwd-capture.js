@@ -50,6 +50,7 @@ async (page) => {
   }
   if (await guide.getByRole("listitem").count() !== 7) throw Error("FWD guide must show seven installation steps");
   if (await guide.getByRole("button", { name: "复制扩展管理地址", exact: true }).count()) throw Error("copy-address button must be removed");
+  await guide.getByText("安装遇到问题？", { exact: true }).click();
   const extensionsButton = guide.getByRole("button", { name: "打开扩展管理页", exact: true });
   await extensionsButton.waitFor();
   await extensionsButton.click();
