@@ -13,7 +13,7 @@ async (page) => {
   const capture = page.getByRole("dialog", { name: "明亚保单采集", exact: true });
   await capture.getByText("需要安装一次采集助手", { exact: true }).waitFor();
   const downloadLinks = capture.getByRole("link", { name: "下载采集助手", exact: true });
-  if (await downloadLinks.count() < 2) throw Error("install guide must offer direct download and fixed download action");
+  if (await downloadLinks.count() !== 1 || await capture.locator(".workspace-dialog-footer").getByRole("link", { name: "下载采集助手", exact: true }).count() !== 1) throw Error("install guide must offer one visible fixed download action without repetition");
   const directDownload = downloadLinks.first();
   await directDownload.waitFor();
   const fixedDownload = downloadLinks.last();
@@ -109,7 +109,7 @@ async (page) => {
   if (smallActions.length) throw Error("mobile touch targets below 44px: " + JSON.stringify(smallActions));
   const refreshBox = await mobileGuide.getByRole("button", { name: "安装好了，刷新并检测", exact: true }).boundingBox();
   const mobileDownloadLinks = mobileGuide.getByRole("link", { name: "下载采集助手", exact: true });
-  if (await mobileDownloadLinks.count() < 2) throw Error("mobile install guide must keep direct and fixed download actions");
+  if (await mobileDownloadLinks.count() !== 1 || await mobileGuide.locator(".workspace-dialog-footer").getByRole("link", { name: "下载采集助手", exact: true }).count() !== 1) throw Error("mobile install guide must keep one fixed download action");
   const directDownloadBox = await mobileDownloadLinks.first().boundingBox();
   const downloadAction = await mobileDownloadLinks.last().boundingBox();
   if (!refreshBox || !directDownloadBox || !downloadAction || downloadAction.y + downloadAction.height > 812)

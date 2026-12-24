@@ -15,7 +15,7 @@ export function CaptureInstallGuide({title,description,url,downloadLabel='下载
         <ShieldCheck size={15} className="shrink-0 text-gray-600" aria-hidden="true"/>
       <span className="font-medium text-gray-900">{title}</span>
       </div>
-      <CollectorInstallSteps url={url} assistantName={assistantName} downloadLabel={downloadLabel} returnDescription={returnDescription} management={management} detail={description}/>
+      <CollectorInstallSteps url={url} assistantName={assistantName} downloadLabel={downloadLabel} returnDescription={returnDescription} management={management} detail={description} footerDownload/>
       {alternative}
     </div>;}
 export function CaptureStatusCard({title,message,kind='ready',progress,footnote}:{title:string;message:ReactNode;kind?:'ready'|'error'|'collecting'|'checking';progress?:ReactNode;footnote?:ReactNode}){

@@ -28,7 +28,7 @@ try{
    const selectedBrowser = d.getByRole('button',{name:'Chrome',exact:true});assert.equal(await selectedBrowser.getAttribute('aria-pressed'),'true');assert.equal(await selectedBrowser.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');assert.equal(await d.getByText('教学预览 · 正式站检测',{exact:true}).count(),0);
    const browserMarks=d.getByRole('group',{name:'浏览器版本'}).locator('img');assert.equal(await browserMarks.count(),3);assert.deepEqual(await browserMarks.evaluateAll(async imgs=>await Promise.all(imgs.map(async img=>{await img.decode();return img.naturalWidth>0&&img.naturalHeight>0;}))),[true,true,true]);
    assert.equal(await d.getByText('安装遇到问题？',{exact:true}).isVisible(),true);
-   const media=d.locator('[data-install-media]');
+   const media=d.locator('[data-install-media]');assert.equal(await d.locator('[data-install-action]').count(),0);assert.equal(await d.locator('.wb-capture-steps [aria-current=step]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
    await media.locator('img').evaluate(img=>img.decode());
    assert.equal(await media.getAttribute('data-install-media'),'playing');
    await d.getByRole('button',{name:'暂停演示',exact:false}).click();
@@ -43,7 +43,8 @@ try{
    for(let i=1;i<7;i++){
     await d.getByRole('button',{name:'下一步',exact:false}).click();await media.locator('img').evaluate(img=>img.decode());
     if(i===2){await d.getByRole('button',{name:'Edge',exact:true}).click();await d.getByText('edge://extensions',{exact:true}).waitFor();await d.getByRole('button',{name:'360安全浏览器',exact:true}).click();await d.getByText('请切换到极速模式，是否支持保宝以实际检测为准。',{exact:true}).waitFor();await d.getByRole('button',{name:'其他浏览器',exact:true}).click();assert.equal(await d.getByText('chrome://extensions',{exact:true}).count(),0);await d.getByRole('button',{name:'Chrome',exact:true}).click();await d.getByText('chrome://extensions',{exact:true}).waitFor();}
-    if(i===5){await d.getByText(new RegExp('请选择：'+p.folder.replaceAll('.','\\.'))).first().waitFor();await page.screenshot({path:path.join(out,p.name+'-folder-'+size.width+'.png'),animations:'disabled'});}
+    assert.equal(await d.locator('[data-install-action]').count(),i===2||i===5?1:0);if(i===2)assert.equal(await d.getByRole('button',{name:'复制地址',exact:true}).isVisible(),true);
+    if(i===5){assert.ok((await d.getByLabel('请选择的插件目录').textContent()).includes(p.folder));await page.screenshot({path:path.join(out,p.name+'-folder-'+size.width+'.png'),animations:'disabled'});}
     const overflow=await d.evaluate(el=>{const body=el.querySelector('[data-dialog-body]');return Math.max(el.scrollWidth-el.clientWidth,body.scrollWidth-body.clientWidth);});assert.ok(overflow<=1,'horizontal overflow '+overflow);
    }
    assert.equal(await d.getByRole('button',{name:'下一步',exact:false}).isDisabled(),true);
@@ -85,6 +86,7 @@ try{
      await d.getByText('请用电脑上的 Chrome 或 Edge',{exact:true}).waitFor();
      await d.getByRole('button',{name:'选择官网 CSV',exact:true}).waitFor();
      await d.getByText('查看电脑安装步骤',{exact:true}).click();
+     const fallbackDownload=d.locator('[data-install-action]').getByRole('link',{name:'下载采集助手',exact:true});await fallbackDownload.waitFor();assert.ok((await fallbackDownload.getAttribute('href')).endsWith(p.zip));
    }
    await d.getByText(/手机只能查看教程|当前 Safari 或 Firefox 无法安装/).first().waitFor();
    assert.equal(await d.locator('.wb-capture-steps>li').count(),7);

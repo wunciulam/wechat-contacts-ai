@@ -44,7 +44,7 @@ async (page) => {
   const guide = page.getByRole("dialog", { name: "FWD 保单采集", exact: true });
   await guide.getByText("未检测到 FWD 采集助手", { exact: true }).waitFor();
   const downloadLinks = guide.getByRole("link", { name: /下载.*采集助手/, exact: false });
-  if (await downloadLinks.count() < 2) throw Error("FWD guide must offer direct and fixed download actions");
+  if (await guide.locator(".workspace-dialog-footer").getByRole("link", { name: "下载采集助手", exact: true }).count() !== 1) throw Error("FWD guide must offer the fixed direct download action");
   for (let i = 0; i < await downloadLinks.count(); i++) {
     if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.1.6.zip")) throw Error("FWD download must use v1.1.6");
   }

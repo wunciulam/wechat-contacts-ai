@@ -27,7 +27,7 @@ function detectedBrowser():Browser{
  return /Chrome\//.test(ua)?'chrome':'other';
 }
 function reducedMotion(){return typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;}
-export function CollectorInstallSteps({url,assistantName,downloadLabel,returnDescription,management,detail}:{url:string;assistantName:string;downloadLabel:string;returnDescription:string;management:ReactNode;detail?:string}){
+export function CollectorInstallSteps({url,assistantName,downloadLabel,returnDescription,management,detail,footerDownload=false}:{url:string;assistantName:string;downloadLabel:string;returnDescription:string;management:ReactNode;detail?:string;footerDownload?:boolean}){
  const [browser,setBrowser]=useState<Browser>(detectedBrowser),[step,setStep]=useState(0),[playing,setPlaying]=useState(()=>!reducedMotion()),[replay,setReplay]=useState(0),[copyHint,setCopyHint]=useState(''),[broken,setBroken]=useState(false);
  const selected=browsers.find(b=>b.id===browser)!;
  const base=steps[step][0];
@@ -46,15 +46,6 @@ export function CollectorInstallSteps({url,assistantName,downloadLabel,returnDes
  const selectStep=(i:number)=>{setStep(i);setBroken(false);setCopyHint('');setReplay(v=>v+1);setPlaying(!reducedMotion());};
  const replayCurrent=()=>{setBroken(false);setReplay(v=>v+1);setPlaying(true);};
  async function copy(){if(!selected.uri)return;try{await navigator.clipboard.writeText(selected.uri);setCopyHint('已复制，请在浏览器地址栏粘贴。');}catch{setCopyHint('无法自动复制，请手动选择下方地址。');}}
- const shortTexts=[
-  '下载 ZIP 安装包。',
-  'Mac 双击 ZIP；Windows 右键 → 全部解压缩。',
-  selected.uri?'复制地址到浏览器地址栏，按回车。':'在浏览器菜单中打开扩展管理。',
-  '打开「'+extensionName+'」。',
-  '点击「'+loadName+'」。',
-  '请选择：'+folder,
-  '返回保宝，点击安装好了并检测。',
- ];
  return <section className="space-y-2" aria-label="安装教程">
   {cannotInstallHere()&&<p role="note" className="rounded-lg bg-gray-50 px-2 py-1.5 text-xs text-gray-600">{cannotInstallHere()}</p>}
   <div className="flex items-center gap-2">
@@ -64,13 +55,13 @@ export function CollectorInstallSteps({url,assistantName,downloadLabel,returnDes
   {browser==='other'&&<p className="text-xs text-gray-600">需支持解压扩展；不支持请换 Chrome 或 Edge。</p>}
   <div className="overflow-hidden rounded-xl border border-gray-200">
     <ol className="wb-capture-steps grid grid-cols-4 gap-1 px-2 pt-2 sm:grid-cols-7 sm:px-3" aria-label="安装进度">
-      {steps.map((entry,i)=><li key={entry[0]} className="min-w-0 !p-0"><Button variant="plain" className={'flex w-full min-w-0 !h-[72px] !min-h-[72px] sm:!h-14 sm:!min-h-14 !px-1 !py-1.5 !flex-col !items-center !justify-start gap-1 rounded-lg border border-transparent text-xs tabular-nums '+(i===step?'!bg-gray-100 !border !border-gray-900 font-semibold text-gray-900':'!bg-white text-gray-600 hover:!bg-gray-100')} aria-label={'第'+(i+1)+'步 '+entry[1]} aria-current={i===step?'step':undefined} onClick={()=>selectStep(i)}><span className={'flex h-6 w-6 shrink-0 self-center items-center justify-center rounded-full text-xs '+(i===step?'bg-gray-900 text-white':'bg-gray-100 text-gray-500')}>{String(i+1).padStart(2,'0')}</span><span className="w-full min-h-[30px] whitespace-normal break-words text-center text-xs leading-tight sm:min-h-0 sm:whitespace-nowrap">{entry[1]}</span></Button></li>)}
+      {steps.map((entry,i)=><li key={entry[0]} className="min-w-0 !p-0"><Button variant="plain" className={'flex w-full min-w-0 !h-[72px] !min-h-[72px] sm:!h-14 sm:!min-h-14 !px-1 !py-1.5 !flex-col !items-center !justify-start gap-1 rounded-lg border border-transparent text-xs tabular-nums '+(i===step?'!bg-transparent !border-transparent font-semibold text-gray-900':'!bg-transparent text-gray-600 hover:!bg-gray-50')} aria-label={'第'+(i+1)+'步 '+entry[1]} aria-current={i===step?'step':undefined} onClick={()=>selectStep(i)}><span className={'flex h-6 w-6 shrink-0 self-center items-center justify-center rounded-full text-xs '+(i===step?'bg-gray-900 text-white':'bg-gray-100 text-gray-500')}>{String(i+1).padStart(2,'0')}</span><span className="w-full min-h-[30px] whitespace-normal break-words text-center text-xs leading-tight sm:min-h-0 sm:whitespace-nowrap">{entry[1]}</span></Button></li>)}
     </ol>
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2 pt-1 sm:px-4">
-     <p className="min-w-0 flex-1 text-xs leading-relaxed text-gray-600">{shortTexts[step]}</p>
-     {step===0&&<a className="btn btn-primary btn-sm shrink-0 text-sm" href={url} download aria-label={downloadLabel}><Download size={14}/>{downloadLabel}</a>}
-     {step===2&&selected.uri&&<div className="flex flex-wrap items-center gap-2"><code className="break-all rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-xs">{selected.uri}</code><Button variant="secondary" size="sm" onClick={copy}><Copy size={14}/>复制地址</Button>{copyHint&&<span className="text-xs text-gray-600" role="status">{copyHint}</span>}</div>}
-    </div>
+    {((step===0&&!footerDownload)||(step===2&&selected.uri)||step===5)&&<div data-install-action className="flex flex-wrap items-center gap-2 px-3 pb-2 pt-1 sm:px-4">
+     {step===0&&!footerDownload&&<a className="btn btn-primary btn-sm shrink-0 text-sm" href={url} download aria-label={downloadLabel}><Download size={14}/>{downloadLabel}</a>}
+     {step===2&&selected.uri&&<><code className="break-all rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-xs">{selected.uri}</code><Button variant="secondary" size="sm" onClick={copy}><Copy size={14}/>复制地址</Button>{copyHint&&<span className="text-xs text-gray-600" role="status">{copyHint}</span>}</>}
+     {step===5&&<code className="break-all rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-xs" aria-label="请选择的插件目录">{folder}</code>}
+    </div>}
     <div className="relative w-full overflow-hidden bg-gray-50 aspect-[1080/624] sm:aspect-auto sm:h-[345px]" data-install-media={playing?'playing':'paused'}>
      {!broken?<img key={base+String(playing)+replay} src={assets+base+(playing?'.gif':'.webp')+'?play='+replay} alt={'Chrome 安装示例：'+steps[step][1]} className="h-full w-full object-contain" onError={()=>setBroken(true)}/>:<div className="flex h-full items-center justify-center p-4 text-sm text-gray-500">请按上方步骤操作。</div>}
     </div>
