@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react';
-import {AlertCircle,Check,Download,LoaderCircle,Puzzle,ShieldCheck} from 'lucide-react';
+import {AlertCircle,Check,Download,LoaderCircle,ShieldCheck} from 'lucide-react';
 import Button from './ui/Button';
+import {CollectorInstallSteps} from './CollectorInstallSteps';
 import WorkspaceDialog, {WorkspaceDialogFooter} from './WorkspaceDialog';
 
 export function CaptureDialogShell({title,className,onClose,children,locked=false}:{title:string;className:string;onClose:()=>void;children:ReactNode;locked?:boolean}){
@@ -9,29 +10,13 @@ export function CaptureDialogShell({title,className,onClose,children,locked=fals
 export function CaptureAlternative({children,title='已经有以前导出的文件'}:{title?:string;children:ReactNode}){
   return <details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer text-xs text-gray-500">{title}</summary>{children}</details>;
 }
-export function CaptureInstallGuide({title,description,url,downloadLabel='下载采集助手',assistantName,extensionUrl='chrome://extensions',loginLabel,returnDescription,management,alternative}:{title:string;description:string;url:string;downloadLabel?:string;assistantName:string;extensionUrl?:string;loginLabel:string;returnDescription:string;management:ReactNode;alternative:ReactNode}){return <div className="space-y-5 text-sm">
+export function CaptureInstallGuide({title,description,url,downloadLabel='下载采集助手',assistantName,extensionUrl='chrome://extensions',loginLabel,returnDescription,management,alternative}:{title:string;description:string;url:string;downloadLabel?:string;assistantName:string;extensionUrl?:string;loginLabel:string;returnDescription:string;management:ReactNode;alternative:ReactNode}){return <div className="space-y-3 text-sm">
       <div className="wb-capture-intro">
         <ShieldCheck size={20} className="mt-0.5 shrink-0 text-gray-600" aria-hidden="true"/>
       <div><p className="font-medium text-gray-900">{title}</p><p className="mt-1 leading-relaxed text-gray-600">{description}</p></div>
       </div>
-      <ol className="wb-capture-steps grid gap-3 sm:grid-cols-3">
-        <li className="rounded-xl border border-gray-200 p-4">
-          <a className="flex h-16 items-center justify-center gap-2 rounded-lg bg-gray-50 text-gray-700 hover:bg-gray-100" href={url} download aria-label={downloadLabel} title={downloadLabel}><Download size={23} aria-hidden="true"/><span className="text-sm font-medium">{assistantName}</span></a>
-          <p className="mt-3 text-xs font-semibold text-gray-900">1. 下载并解压</p><p className="mt-1 text-xs leading-relaxed text-gray-500">解压后保留这个文件夹，不要移动其中文件。</p>
-        </li>
-        <li className="rounded-xl border border-gray-200 p-4">
-          <div className="flex h-16 flex-col justify-center rounded-lg bg-gray-50 px-3 text-gray-700">
-            <div className="flex items-center gap-2"><Puzzle size={18} aria-hidden="true"/><span className="text-xs font-medium">扩展管理</span></div>
-            <span className="mt-2 truncate rounded border border-gray-200 bg-white px-2 py-1 font-mono text-[13px] text-gray-600">{extensionUrl}</span>
-          </div>
-          <p className="mt-3 text-xs font-semibold text-gray-900">2. 加载解压后的文件夹</p><p className="mt-1 text-xs leading-relaxed text-gray-500">开启开发者模式，点“加载已解压的扩展程序”。</p>
-        </li>
-        <li className="rounded-xl border border-gray-200 p-4">
-          <div className="flex h-16 items-center justify-center gap-3 rounded-lg bg-gray-50 text-gray-700"><span className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium">{loginLabel}</span><span aria-hidden="true" className="text-gray-400">→</span><span className="rounded-lg bg-gray-900 px-3 py-2 text-xs font-medium text-white">保宝预览</span></div>
-          <p className="mt-3 text-xs font-semibold text-gray-900">3. 返回保宝采集</p><p className="mt-1 text-xs leading-relaxed text-gray-500">{returnDescription}</p>
-        </li>
-      </ol>
-      <div className="flex flex-wrap items-center gap-2">{management}</div>
+      {typeof location!=='undefined'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port!=='4197'&&title!=='首次安装采集助手'&&<p role="note" className="rounded-lg bg-gray-50 p-3 text-xs leading-relaxed text-gray-600">教学预览：此本地地址用于查看安装步骤，不代表真实扩展的安装状态。正式检测请在保宝网站打开。</p>}
+      <CollectorInstallSteps url={url} assistantName={assistantName} downloadLabel={downloadLabel} returnDescription={returnDescription} management={management}/>
       {alternative}
     </div>;}
 export function CaptureStatusCard({title,message,kind='ready',progress,footnote}:{title:string;message:ReactNode;kind?:'ready'|'error'|'collecting'|'checking';progress?:ReactNode;footnote?:ReactNode}){
@@ -45,3 +30,17 @@ export function CaptureStatusCard({title,message,kind='ready',progress,footnote}
 export function CaptureFooter({className,children}:{className:string;children:ReactNode}){return <WorkspaceDialogFooter className={className}>{children}</WorkspaceDialogFooter>;}
 export function InstallDownload({url}:{url:string}){return <a className="btn btn-primary text-sm" href={url} download><Download size={16} aria-hidden="true"/>下载采集助手</a>;}
 export function LegacyImport({onClick}:{onClick:()=>void}){return <CaptureAlternative><Button className="mt-3" variant="secondary" onClick={onClick}>导入采集文件</Button></CaptureAlternative>;}
+
+// Development-only teaching deep link. It neither probes nor starts any installed extension.
+export function CollectorGuideDemo({kind,onClose}:{kind:'mingya'|'fwd'|'kachabao';onClose:()=>void}){
+ if(!import.meta.env.DEV)return null;
+ const data={
+  mingya:{title:'明亚保单采集',name:'明亚采集助手',url:'/downloads/mingya-capture-extension-v1.5.5.zip'},
+  fwd:{title:'FWD 保单采集',name:'FWD 采集助手',url:'/downloads/fwd-capture-extension-v1.1.6.zip'},
+  kachabao:{title:'咔嚓保保单采集',name:'咔嚓保采集助手',url:'/downloads/kachabao-capture-v1.0.3.zip'},
+ }[kind];
+ return <CaptureDialogShell title={data.title} className="collector-guide-demo" onClose={onClose}>
+  <CaptureInstallGuide title="首次安装采集助手" description="按下方教程完成安装。此页面只展示教学，不检测已安装扩展、不采集真实保单。" url={data.url} assistantName={data.name} loginLabel="" returnDescription="回到正式保宝页面，点击安装好了并检测。检测成功后在服务商官网正常登录并采集。" management={null} alternative={null}/>
+  <CaptureFooter className="kachabao-capture-footer"><Button variant="secondary" onClick={onClose}>关闭教学</Button><Button variant="secondary" disabled>正式站检测</Button><InstallDownload url={data.url}/></CaptureFooter>
+ </CaptureDialogShell>;
+}

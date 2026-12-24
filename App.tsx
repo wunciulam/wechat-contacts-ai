@@ -72,6 +72,7 @@ import MingyaImportModal from "./components/MingyaImportModal";
 import MingyaCaptureDialog, {RESUME_KEY as MINGYA_CAPTURE_RESUME_KEY} from "./components/MingyaCaptureDialog";
 import { KCB_RESUME } from "./components/KachabaoBridgePanel";
 import KachabaoImportModal, { type KachaPlan } from "./components/KachabaoImportModal";
+import {CollectorGuideDemo} from "./components/PolicyCaptureUI";
 import { KachaScopeGuard, type KachaScope } from "./services/kachabaoAuthScope";
 import { getBoundSpaceIdentity } from "./services/appSpace";
 import FwdImportModal from "./components/FwdImportModal";
@@ -308,6 +309,11 @@ const cacheContactsLocally = (value: Contact[]) => {
 
 const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userEmail, onSignOut }) => {
   const previewMode = isPreviewDataMode();
+  const [demoGuide,setDemoGuide]=useState<'mingya'|'fwd'|'kachabao'|null>(()=>{
+    if(!import.meta.env.DEV||!previewMode)return null;
+    const guide=new URLSearchParams(location.search).get('installGuide');
+    return guide==='mingya'||guide==='fwd'||guide==='kachabao'?guide:null;
+  });
   const [mobileHeaderActionsTarget, setMobileHeaderActionsTarget] =
     useState<HTMLDivElement | null>(null);
   const [policyImportFiles, setPolicyImportFiles] = useState<FileList | null>(
@@ -2257,6 +2263,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           </div>
         </WorkspaceDialog>
       )}
+      {import.meta.env.DEV&&demoGuide&&<CollectorGuideDemo kind={demoGuide} onClose={()=>setDemoGuide(null)}/>}
       {kachaOpen && <KachabaoImportModal {...{key:kachaTarget.generation,targetAccountLabel:kachaTarget.label,previewOnly:!kachaTarget.scope}} onClose={closeKacha} onLoad={loadKachaSnapshot} onApply={applyKacha}/>}
       <FwdImportModal
         open={isFwdImportOpen}

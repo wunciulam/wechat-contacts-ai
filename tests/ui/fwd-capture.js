@@ -48,7 +48,7 @@ async (page) => {
   for (let i = 0; i < await downloadLinks.count(); i++) {
     if (!(await downloadLinks.nth(i).getAttribute("href"))?.includes("fwd-capture-extension-v1.1.6.zip")) throw Error("FWD download must use v1.1.6");
   }
-  if (await guide.getByRole("listitem").count() !== 3) throw Error("FWD guide must show three installation steps");
+  if (await guide.getByRole("listitem").count() !== 7) throw Error("FWD guide must show seven installation steps");
   if (await guide.getByRole("button", { name: "复制扩展管理地址", exact: true }).count()) throw Error("copy-address button must be removed");
   const extensionsButton = guide.getByRole("button", { name: "打开扩展管理页", exact: true });
   await extensionsButton.waitFor();

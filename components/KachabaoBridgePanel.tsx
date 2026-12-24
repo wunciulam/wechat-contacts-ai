@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {Copy,RefreshCw,Upload} from 'lucide-react';
 import {CaptureInstallGuide,CaptureAlternative,CaptureStatusCard,CaptureFooter,InstallDownload} from './PolicyCaptureUI';
 import Button from './ui/Button';
+import {CollectorInstallSteps} from './CollectorInstallSteps';
 export const KCB_CURRENT='1.0.3';
 export const KCB_ZIP='/downloads/kachabao-capture-v1.0.3.zip';
 export const KCB_RESUME='baobao-kcb-capture-resume';
@@ -33,7 +34,7 @@ export function KachabaoBridgePanel({info,retry,start,onClose,chooseFile,busy,wa
  function reload(){try{sessionStorage.setItem(KCB_RESUME,'1');}catch{/* Reload still works. */}window.location.reload();}
  const guide=['missing','outdated','disconnected'].includes(phase)&&!reading&&!waiting;
  const title={checking:'正在检测咔嚓保采集助手…',missing:'未检测到可用的咔嚓保助手',outdated:'采集助手需要更新',disconnected:'采集助手未接通',ready:'咔嚓保采集助手已就绪',unsupported:'请用电脑上的 Chrome 或 Edge'}[phase];
- const desc={checking:'只检测浏览器扩展，不读取订单。',missing:'请按以下三步安装助手。已安装却检测不到时，请确认扩展已启用，再刷新保宝。',outdated:'当前 v'+version+'，请更新至 v'+KCB_CURRENT+' 或更高版本后再采集。',disconnected:'请在扩展管理中确认助手已启用，重新加载扩展后刷新保宝。',ready:'助手 v'+version+' · 读取投保完成的订单，含续保和非续保。',unsupported:'此浏览器无法运行桌面扩展。也可以选择咔嚓保导出的 CSV 文件。'}[phase];
+ const desc={checking:'只检测浏览器扩展，不读取订单。',missing:'请按下方步骤安装助手。已安装却检测不到时，请确认扩展已启用，再刷新保宝。',outdated:'当前 v'+version+'，请更新至 v'+KCB_CURRENT+' 或更高版本后再采集。',disconnected:'请在扩展管理中确认助手已启用，重新加载扩展后刷新保宝。',ready:'助手 v'+version+' · 读取投保完成的订单，含续保和非续保。',unsupported:'手机只能查看教程；Safari、Firefox 无法安装这三个采集助手。请在电脑 Chrome 或 Edge 安装，也可以直接选择咔嚓保导出的 CSV 文件。'}[phase];
  const orderLink=<a className="btn btn-secondary text-sm" href="https://www.kachabao.com/index/pcHome/order" target="_blank" rel="noopener noreferrer">打开咔嚓保</a>;
  const fileButton=<Button variant="secondary" disabled={busy} onClick={chooseFile}><Upload size={16} aria-hidden="true"/>选择官网 CSV</Button>;
  const alternative=<CaptureAlternative><div className="mt-3 flex flex-wrap gap-2">{fileButton}{orderLink}</div></CaptureAlternative>;
@@ -45,7 +46,7 @@ export function KachabaoBridgePanel({info,retry,start,onClose,chooseFile,busy,wa
  message={reading?'正在核对已有的客户和保单。':loginWaiting?'请在刚打开的咔嚓保标签页登录。若停在首页，进入「投保订单」即可自动继续；请保留此保宝窗口。':waiting?'正在核对投保完成订单与导出份数…':failed?error:desc}
  kind={failed||phase==='unsupported'?'error':waiting||reading?'collecting':phase==='checking'?'checking':'ready'}
  footnote={!reading&&!waiting&&phase==='ready'?'使用当前 Chrome 个人资料里已登录的咔嚓保账号；未登录时请在官网登录。账号会在预览里核对。':undefined}/>
- {phase==='unsupported'&&!reading?<div className="flex flex-wrap gap-2">{fileButton}{orderLink}</div>:!waiting&&!reading&&phase!=='checking'&&alternative}</>}
+ {phase==='unsupported'&&!reading?<><div className="flex flex-wrap gap-2">{fileButton}{orderLink}</div><details className="border-t border-gray-100 pt-3"><summary className="cursor-pointer">查看电脑安装步骤</summary><div className="mt-3"><CollectorInstallSteps url={KCB_ZIP} assistantName="咔嚓保采集助手" downloadLabel="下载采集助手" returnDescription="在电脑正式保宝页面安装后点击采集助手检测。" management={null}/></div></details></>:!waiting&&!reading&&phase!=='checking'&&alternative}</>}
  {guide&&error&&<p role="alert" className="text-danger-600">{error}</p>}
  <CaptureFooter className="kachabao-capture-footer">
  <Button variant="secondary" onClick={onClose}>{guide?'稍后安装':'关闭'}</Button>
