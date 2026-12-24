@@ -23,6 +23,8 @@ try{
    await page.getByRole('button',{name:p.open,exact:true}).click();
    const d=page.getByRole('dialog',{name:p.title,exact:true}),steps=d.locator('.wb-capture-steps>li');
    await steps.first().waitFor();assert.equal(await steps.count(),7);
+   const browserMarks=d.getByRole('group',{name:'浏览器版本'}).locator('img');assert.equal(await browserMarks.count(),3);assert.deepEqual(await browserMarks.evaluateAll(async imgs=>await Promise.all(imgs.map(async img=>{await img.decode();return img.naturalWidth>0&&img.naturalHeight>0;}))),[true,true,true]);
+   assert.equal(await d.getByText('安装遇到问题？',{exact:true}).isVisible(),true);
    const media=d.locator('[data-install-media]');
    await media.locator('img').evaluate(img=>img.decode());
    assert.equal(await media.getAttribute('data-install-media'),'playing');
@@ -36,8 +38,8 @@ try{
    await page.screenshot({path:path.join(out,p.name+'-download-'+size.width+'.png'),animations:'disabled'});
    for(let i=1;i<7;i++){
     await d.getByRole('button',{name:'下一步',exact:false}).click();await media.locator('img').evaluate(img=>img.decode());
-    if(i===2){await d.getByRole('button',{name:'Edge',exact:true}).click();await d.getByText('edge://extensions',{exact:true}).waitFor();await d.getByRole('button',{name:'360安全浏览器',exact:true}).click();await d.getByText(/是否支持保宝以实际检测为准/).waitFor();await d.getByRole('button',{name:'其他浏览器',exact:true}).click();assert.equal(await d.getByText('chrome://extensions',{exact:true}).count(),0);await d.getByRole('button',{name:'Chrome',exact:true}).click();await d.getByText('chrome://extensions',{exact:true}).waitFor();}
-    if(i===5){await d.getByText(new RegExp('请选择：'+p.folder.replaceAll('.','\\.'))).waitFor();await page.screenshot({path:path.join(out,p.name+'-folder-'+size.width+'.png'),animations:'disabled'});}
+    if(i===2){await d.getByRole('button',{name:'Edge',exact:true}).click();await d.getByText('edge://extensions',{exact:true}).waitFor();await d.getByRole('button',{name:'360安全浏览器',exact:true}).click();await d.getByText('请切换到极速模式，是否支持保宝以实际检测为准。',{exact:true}).waitFor();await d.getByRole('button',{name:'其他浏览器',exact:true}).click();assert.equal(await d.getByText('chrome://extensions',{exact:true}).count(),0);await d.getByRole('button',{name:'Chrome',exact:true}).click();await d.getByText('chrome://extensions',{exact:true}).waitFor();}
+    if(i===5){await d.getByText(new RegExp('请选择：'+p.folder.replaceAll('.','\\.'))).first().waitFor();await page.screenshot({path:path.join(out,p.name+'-folder-'+size.width+'.png'),animations:'disabled'});}
     const overflow=await d.evaluate(el=>{const body=el.querySelector('[data-dialog-body]');return Math.max(el.scrollWidth-el.clientWidth,body.scrollWidth-body.clientWidth);});assert.ok(overflow<=1,'horizontal overflow '+overflow);
    }
    assert.equal(await d.getByRole('button',{name:'下一步',exact:false}).isDisabled(),true);

@@ -1,5 +1,5 @@
 import {useEffect,useState,type ReactNode} from 'react';
-import {ChevronLeft,ChevronRight,Copy,Download,Pause,Play,RotateCcw} from 'lucide-react';
+import {ChevronLeft,ChevronRight,Copy,Download,Globe2,Pause,Play,RotateCcw} from 'lucide-react';
 import Button from './ui/Button';
 
 type Browser='chrome'|'edge'|'360'|'other';
@@ -11,12 +11,12 @@ const browsers:{id:Browser;name:string;uri?:string;docs?:string;note:string}[]=[
 ];
 const assets='/images/collector-install-guide/';
 const steps=[
- ['01-download','下载安装包'],['02-unzip','解压文件'],['03-open-extensions','打开扩展管理'],['04-developer-mode','开启开发者模式'],['05-load-unpacked','加载解压扩展'],['06-select-folder','选择插件目录'],['07-detect','回保宝检测']
+ ['01-download','下载插件'],['02-unzip','解压文件'],['03-open-extensions','打开扩展管理'],['04-developer-mode','开启开发者模式'],['05-load-unpacked','加载解压扩展'],['06-select-folder','选择插件文件夹'],['07-detect','回保宝检测']
 ] as const;
 function cannotInstallHere(){
  const ua=navigator.userAgent;
- if(/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return '手机只能查看教程，请在电脑 Chrome 或 Edge 安装；Safari、Firefox 无法安装这三个采集助手。';
- if(/Firefox\//i.test(ua)||(/Safari\//.test(ua)&&!/Chrome\/|Chromium\/|Edg\//.test(ua)))return '当前 Safari 或 Firefox 无法安装这三个采集助手。请使用电脑上的 Chrome 或 Edge。';
+ if(/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return '手机只能查看教程，请在电脑 Chrome 或 Edge 安装。';
+ if(/Firefox\//i.test(ua)||(/Safari\//.test(ua)&&!/Chrome\/|Chromium\/|Edg\//.test(ua)))return '当前 Safari 或 Firefox 无法安装，请使用电脑 Chrome 或 Edge。';
  return '';
 }
 function detectedBrowser():Browser{
@@ -27,7 +27,7 @@ function detectedBrowser():Browser{
  return /Chrome\//.test(ua)?'chrome':'other';
 }
 function reducedMotion(){return typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;}
-export function CollectorInstallSteps({url,assistantName,downloadLabel,returnDescription,management}:{url:string;assistantName:string;downloadLabel:string;returnDescription:string;management:ReactNode}){
+export function CollectorInstallSteps({url,assistantName,downloadLabel,returnDescription,management,detail}:{url:string;assistantName:string;downloadLabel:string;returnDescription:string;management:ReactNode;detail?:string}){
  const [browser,setBrowser]=useState<Browser>(detectedBrowser),[step,setStep]=useState(0),[playing,setPlaying]=useState(()=>!reducedMotion()),[replay,setReplay]=useState(0),[copyHint,setCopyHint]=useState(''),[broken,setBroken]=useState(false);
  const selected=browsers.find(b=>b.id===browser)!;
  const base=steps[step][0];
@@ -46,40 +46,48 @@ export function CollectorInstallSteps({url,assistantName,downloadLabel,returnDes
  const selectStep=(i:number)=>{setStep(i);setBroken(false);setCopyHint('');setReplay(v=>v+1);setPlaying(!reducedMotion());};
  const replayCurrent=()=>{setBroken(false);setReplay(v=>v+1);setPlaying(true);};
  async function copy(){if(!selected.uri)return;try{await navigator.clipboard.writeText(selected.uri);setCopyHint('已复制，请在浏览器地址栏粘贴。');}catch{setCopyHint('无法自动复制，请手动选择下方地址。');}}
+ const shortTexts=[
+  '下载 ZIP 安装包。',
+  'Mac 双击 ZIP；Windows 右键 → 全部解压缩。',
+  selected.uri?'复制地址到浏览器地址栏，按回车。':'在浏览器菜单中打开扩展管理。',
+  '打开「'+extensionName+'」。',
+  '点击「'+loadName+'」。',
+  '请选择：'+folder,
+  '返回保宝，点击安装好了并检测。',
+ ];
  return <section className="space-y-2" aria-label="安装教程">
-  {cannotInstallHere()&&<p role="note" className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">{cannotInstallHere()}</p>}
-  <div className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-gray-900">选择浏览器</h3><span className="text-xs text-gray-500">建议 Chrome 或 Edge（电脑端）</span></div>
-  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="浏览器版本">{browsers.map(b=><Button key={b.id} variant={b.id===browser?'primary':'secondary'} className="min-w-0 whitespace-normal" aria-pressed={b.id===browser} onClick={()=>{setBrowser(b.id);setCopyHint('');}}>{b.name}</Button>)}</div>
-  <p className="text-xs leading-relaxed text-gray-600">{selected.note}{selected.docs&&<> <a href={selected.docs} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center underline sm:min-h-0">官方帮助</a></>}</p></div>
-  <div className="space-y-3">
-   <h3 className="font-semibold text-gray-900">首次安装 · 7 个步骤</h3>
-   <ol className="wb-capture-steps grid grid-cols-4 gap-1 sm:grid-cols-7 sm:gap-2" aria-label="安装进度">
-   {steps.map((entry,i)=><li key={entry[0]} className="min-w-0 rounded-lg border border-gray-200 !p-0"><Button variant="plain" className={'flex min-h-11 w-full items-center justify-center gap-2 px-1 py-2 text-left sm:flex-col sm:gap-1 sm:px-1 '+(i===step?'bg-gray-100 font-semibold text-gray-900':'text-gray-600')} aria-label={'第'+(i+1)+'步 '+entry[1]} aria-current={i===step?'step':undefined} onClick={()=>selectStep(i)}><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs tabular-nums">{String(i+1).padStart(2,'0')}</span><span className="hidden min-w-0 break-words text-center text-xs sm:block">{entry[1]}</span></Button></li>)}
-   </ol>
+  {cannotInstallHere()&&<p role="note" className="rounded-lg bg-gray-50 px-2 py-1.5 text-xs text-gray-600">{cannotInstallHere()}</p>}
+  <div className="flex items-center gap-2">
+   <span className="hidden shrink-0 text-xs text-gray-500 sm:inline">浏览器</span>
+   <div className="grid min-w-0 flex-1 grid-cols-4 gap-1" role="group" aria-label="浏览器版本">{browsers.map(b=><Button key={b.id} variant={b.id===browser?'primary':'secondary'} size="sm" className="!min-h-11 min-w-0 !px-1 sm:!min-h-10 whitespace-nowrap" aria-label={b.name} aria-pressed={b.id===browser} onClick={()=>{setBrowser(b.id);setCopyHint('');}}>{b.id==='other'?<Globe2 size={16} className="shrink-0" aria-hidden="true"/>:<img className="h-4 w-4 shrink-0 object-contain" src={assets+'brands/'+b.id+'.png'} alt=""/>}{b.id==='360'?<><span className="sm:hidden">360</span><span className="hidden sm:inline">360安全浏览器</span></>:b.id==='other'?'其他':b.name}</Button>)}</div>
   </div>
+  {browser==='360'&&<p className="text-xs text-gray-600">请切换到极速模式，是否支持保宝以实际检测为准。</p>}
+  {browser==='other'&&<p className="text-xs text-gray-600">需支持解压扩展；不支持请换 Chrome 或 Edge。</p>}
   <div className="overflow-hidden rounded-xl border border-gray-200">
-    <div className="space-y-2 p-3 sm:px-4 sm:py-2">
-     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h4 className="font-semibold text-gray-900" aria-live="polite">{step+1}. {steps[step][1]} <span className="ml-2 text-xs font-normal tabular-nums text-gray-500">{step+1} / {steps.length}</span></h4>
-      <nav className="flex items-center gap-2" aria-label="教程步骤切换"><Button variant="secondary" size="sm" disabled={step===0} onClick={()=>selectStep(step-1)}><ChevronLeft size={15}/>上一步</Button><Button variant="primary" size="sm" disabled={step===steps.length-1} onClick={()=>selectStep(step+1)}>下一步<ChevronRight size={15}/></Button></nav>
-     </div>
-     <div className="flex flex-wrap items-start gap-2 sm:flex-nowrap sm:items-center">
-      <p className="min-w-0 flex-1 basis-full text-sm leading-relaxed text-gray-600 sm:basis-auto">{texts[step]}</p>
-      {step===0&&<a className="btn btn-primary shrink-0 text-sm" href={url} download aria-label={downloadLabel}><Download size={16}/>{downloadLabel}</a>}
-     </div>
-     {step===2&&selected.uri&&<div className="space-y-2"><div className="flex flex-wrap items-center gap-2"><code className="break-all rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm">{selected.uri}</code><Button variant="secondary" onClick={copy}><Copy size={16}/>复制此地址</Button></div>{copyHint&&<p className="text-xs text-gray-600" role="status">{copyHint}</p>}</div>}
-     {step===5&&<p className="rounded-lg bg-gray-50 p-3 text-sm font-medium text-gray-700">请选择：{folder}</p>}
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 sm:px-4">
+     <h4 className="flex items-center gap-2 font-semibold text-gray-900" aria-live="polite"><span className="font-mono text-xs text-gray-500">{String(step+1).padStart(2,'0')}</span>{steps[step][1]}</h4>
+     <ol className="wb-capture-steps flex max-w-full flex-wrap items-center gap-0 sm:gap-0.5" aria-label="安装进度">
+       {steps.map((entry,i)=><li key={entry[0]} className="!p-0"><Button variant="plain" className={'flex !h-11 !min-h-11 !w-11 !min-w-11 !p-0 items-center justify-center rounded-full text-xs tabular-nums sm:!h-8 sm:!min-h-8 sm:!w-8 sm:!min-w-0 '+(i===step?'bg-gray-900 font-semibold text-white':'text-gray-500 hover:bg-gray-100')} aria-label={'第'+(i+1)+'步 '+entry[1]} aria-current={i===step?'step':undefined} onClick={()=>selectStep(i)}>{i+1}</Button></li>)}
+     </ol>
     </div>
-    <div className="flex flex-wrap items-center gap-2 border-y border-gray-100 px-3 py-2 sm:px-4">
-     <Button variant="secondary" size="sm" disabled={broken} onClick={()=>{setPlaying(v=>!v);setReplay(v=>v+1);}}>{playing?<Pause size={14}/>:<Play size={14}/>} {playing?'暂停演示':'播放演示'}</Button>
-     <Button variant="text" size="sm" onClick={replayCurrent}><RotateCcw size={14}/>重新播放</Button>
-     <a href={assets+base+(playing?'.gif':'.webp')} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm text-sm" aria-label="放大查看当前演示">放大查看</a>
-     <span className="ml-auto text-xs text-gray-500">示例：Chrome 桌面浏览器</span>
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2 pt-1 sm:px-4">
+     <p className="min-w-0 flex-1 text-xs leading-relaxed text-gray-600">{shortTexts[step]}</p>
+     {step===0&&<a className="btn btn-primary btn-sm shrink-0 text-sm" href={url} download aria-label={downloadLabel}><Download size={14}/>{downloadLabel}</a>}
+     {step===2&&selected.uri&&<div className="flex flex-wrap items-center gap-2"><code className="break-all rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-xs">{selected.uri}</code><Button variant="secondary" size="sm" onClick={copy}><Copy size={14}/>复制地址</Button>{copyHint&&<span className="text-xs text-gray-600" role="status">{copyHint}</span>}</div>}
     </div>
-    <div className="relative aspect-video w-full overflow-hidden bg-gray-50 sm:aspect-auto sm:h-[200px]" data-install-media={playing?'playing':'paused'}>
-     {!broken?<img key={base+String(playing)+replay} src={assets+base+(playing?'.gif':'.webp')+'?play='+replay} alt={'Chrome 安装示例：'+steps[step][1]} className="h-full w-full object-contain" onError={()=>setBroken(true)}/>:<div className="flex h-full items-center justify-center p-4 text-sm text-gray-500">请按上方文字步骤操作。</div>}
+    <div className="relative w-full overflow-hidden bg-gray-50 aspect-[1080/624] sm:aspect-auto sm:h-[345px]" data-install-media={playing?'playing':'paused'}>
+     {!broken?<img key={base+String(playing)+replay} src={assets+base+(playing?'.gif':'.webp')+'?play='+replay} alt={'Chrome 安装示例：'+steps[step][1]} className="h-full w-full object-contain" onError={()=>setBroken(true)}/>:<div className="flex h-full items-center justify-center p-4 text-sm text-gray-500">请按上方步骤操作。</div>}
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-1 px-3 py-2 sm:px-4">
+     <div className="flex flex-wrap items-center gap-1">
+      <Button variant="text" size="sm" className="!min-w-11 sm:!min-w-7" disabled={broken} aria-label={playing?'暂停演示':'播放演示'} onClick={()=>{setPlaying(v=>!v);setReplay(v=>v+1);}}>{playing?<Pause size={14}/>:<Play size={14}/>}</Button>
+      <Button variant="text" size="sm" className="!min-w-11 sm:!min-w-7" aria-label="重新播放" onClick={replayCurrent}><RotateCcw size={14}/></Button>
+      <a href={assets+base+(playing?'.gif':'.webp')} target="_blank" rel="noopener noreferrer" className="btn btn-text btn-sm text-xs" aria-label="放大查看当前演示">放大</a>
+      <span className="text-xs text-gray-400">{browser==='chrome'?'Chrome 示例':'演示为 Chrome'}</span>
+     </div>
+     <nav className="flex items-center gap-1" aria-label="教程步骤切换"><Button variant="secondary" size="sm" disabled={step===0} onClick={()=>selectStep(step-1)}><ChevronLeft size={15}/>上一步</Button><Button variant="primary" size="sm" disabled={step===steps.length-1} onClick={()=>selectStep(step+1)}>下一步<ChevronRight size={15}/></Button></nav>
     </div>
   </div>
-  {browser==='chrome'&&detectedBrowser()==='chrome'&&<div className="flex flex-wrap items-center gap-2">{management}</div>}
+  <details className="border-t border-gray-100 pt-2"><summary className="cursor-pointer text-xs text-gray-500">安装遇到问题？</summary><div className="space-y-2 pt-2 text-xs leading-relaxed text-gray-600"><p>{selected.note} {selected.docs&&<a href={selected.docs} target="_blank" rel="noopener noreferrer" className="underline">官方帮助</a>}</p><p>{texts[step]}</p>{detail&&<p>{detail}</p>}{browser==='chrome'&&detectedBrowser()==='chrome'&&management}</div></details>
  </section>;
 }

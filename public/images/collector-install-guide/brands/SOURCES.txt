@@ -1,0 +1,4 @@
+Browser marks used for identification only. Not affiliated with or endorsed by these browser vendors.
+Chrome: https://www.google.com/chrome/static/images/favicons/favicon-96x96.png
+Edge: https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/mscle/documents/presentations/Microsoft_Edge_trademark_guidelines_2025.pdf#page=6 (official product icon; resized)
+360 安全浏览器: https://p4.ssl.qhimg.com/t110b9a93016f838be146a5b14d.png (linked favicon on official site)

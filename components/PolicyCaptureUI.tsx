@@ -10,13 +10,13 @@ export function CaptureDialogShell({title,className,onClose,children,locked=fals
 export function CaptureAlternative({children,title='已经有以前导出的文件'}:{title?:string;children:ReactNode}){
   return <details className="border-t border-gray-100 pt-4"><summary className="cursor-pointer text-xs text-gray-500">{title}</summary>{children}</details>;
 }
-export function CaptureInstallGuide({title,description,url,downloadLabel='下载采集助手',assistantName,extensionUrl='chrome://extensions',loginLabel,returnDescription,management,alternative}:{title:string;description:string;url:string;downloadLabel?:string;assistantName:string;extensionUrl?:string;loginLabel:string;returnDescription:string;management:ReactNode;alternative:ReactNode}){return <div className="space-y-3 text-sm">
-      <div className="wb-capture-intro">
-        <ShieldCheck size={20} className="mt-0.5 shrink-0 text-gray-600" aria-hidden="true"/>
-      <div><p className="font-medium text-gray-900">{title}</p><p className="mt-1 leading-relaxed text-gray-600">{description}</p></div>
+export function CaptureInstallGuide({title,description,url,downloadLabel='下载采集助手',assistantName,extensionUrl='chrome://extensions',loginLabel,returnDescription,management,alternative}:{title:string;description:string;url:string;downloadLabel?:string;assistantName:string;extensionUrl?:string;loginLabel:string;returnDescription:string;management:ReactNode;alternative:ReactNode}){return <div className="space-y-2 text-sm">
+      <div className="flex items-center gap-2 text-xs text-gray-500">
+        <ShieldCheck size={15} className="shrink-0 text-gray-600" aria-hidden="true"/>
+      <span className="font-medium text-gray-900">{title}</span>
+        {typeof location!=='undefined'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port!=='4197'&&<span role="note" className="ml-auto text-xs text-gray-500">教学预览 · 正式站检测</span>}
       </div>
-      {typeof location!=='undefined'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port!=='4197'&&title!=='首次安装采集助手'&&<p role="note" className="rounded-lg bg-gray-50 p-3 text-xs leading-relaxed text-gray-600">教学预览：此本地地址用于查看安装步骤，不代表真实扩展的安装状态。正式检测请在保宝网站打开。</p>}
-      <CollectorInstallSteps url={url} assistantName={assistantName} downloadLabel={downloadLabel} returnDescription={returnDescription} management={management}/>
+      <CollectorInstallSteps url={url} assistantName={assistantName} downloadLabel={downloadLabel} returnDescription={returnDescription} management={management} detail={description}/>
       {alternative}
     </div>;}
 export function CaptureStatusCard({title,message,kind='ready',progress,footnote}:{title:string;message:ReactNode;kind?:'ready'|'error'|'collecting'|'checking';progress?:ReactNode;footnote?:ReactNode}){
@@ -40,7 +40,7 @@ export function CollectorGuideDemo({kind,onClose}:{kind:'mingya'|'fwd'|'kachabao
   kachabao:{title:'咔嚓保保单采集',name:'咔嚓保采集助手',url:'/downloads/kachabao-capture-v1.0.3.zip'},
  }[kind];
  return <CaptureDialogShell title={data.title} className="collector-guide-demo" onClose={onClose}>
-  <CaptureInstallGuide title="首次安装采集助手" description="按下方教程完成安装。此页面只展示教学，不检测已安装扩展、不采集真实保单。" url={data.url} assistantName={data.name} loginLabel="" returnDescription="回到正式保宝页面，点击安装好了并检测。检测成功后在服务商官网正常登录并采集。" management={null} alternative={null}/>
+  <CaptureInstallGuide title="首次安装采集助手" description="按下方教程完成安装。此页面只展示教学，不检测已安装扩展、不采集真实保单。" url={data.url} assistantName={data.name} loginLabel="" returnDescription="返回正式保宝，检测安装。" management={null} alternative={null}/>
   <CaptureFooter className="kachabao-capture-footer"><Button variant="secondary" onClick={onClose}>关闭教学</Button><Button variant="secondary" disabled>正式站检测</Button><InstallDownload url={data.url}/></CaptureFooter>
  </CaptureDialogShell>;
 }
