@@ -39,6 +39,7 @@ try{
    const link=d.getByRole('link',{name:/下载.*采集助手/}).first();
    const href=await link.getAttribute('href');assert.ok(href.endsWith(p.zip));const response=await page.request.get(origin+href);assert.equal(response.status(),200);assert.equal((await response.body()).subarray(0,4).toString('hex'),'504b0304');
    await d.locator('[data-dialog-body]').evaluate(el=>el.scrollTop=0);
+   if(size.width===1304){const content=await media.boundingBox(),fixedFooter=await d.locator('.workspace-dialog-footer').boundingBox(),next=await d.getByRole('button',{name:'下一步',exact:false}).boundingBox();assert.ok(content.y+content.height<=fixedFooter.y+1&&next.y+next.height<=fixedFooter.y+1,'actual guide initial image/next clipped '+JSON.stringify([content,next,fixedFooter]));}
    await page.screenshot({path:path.join(out,p.name+'-download-'+size.width+'.png'),animations:'disabled'});
    for(let i=1;i<7;i++){
     await d.getByRole('button',{name:'下一步',exact:false}).click();await media.locator('img').evaluate(img=>img.decode());

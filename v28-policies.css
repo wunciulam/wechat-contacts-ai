@@ -314,6 +314,7 @@
   /* Same header and footer coordinates while detection, installation or collection changes. */
   @media (min-width:768px) {
     .kachabao-capture-dialog>div:first-child {height:min(566px,90dvh)}
+    .kachabao-capture-dialog:has([data-kcb-install-guide="true"])>div:first-child {height:auto}
     .kachabao-capture-dialog [data-dialog-body] {flex:1 1 auto}
   }
   .wb-capture-steps>li>:first-child {background:var(--work-tint)}

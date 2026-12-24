@@ -39,7 +39,7 @@ export function KachabaoBridgePanel({info,retry,start,onClose,chooseFile,busy,wa
  const fileButton=<Button variant="secondary" disabled={busy} onClick={chooseFile}><Upload size={16} aria-hidden="true"/>选择官网 CSV</Button>;
  const alternative=<CaptureAlternative><div className="mt-3 flex flex-wrap gap-2">{fileButton}{orderLink}</div></CaptureAlternative>;
  const failed=!!error&&!guide&&!reading&&!waiting;
- return <div data-kcb-bridge={phase} className="space-y-5 text-sm">
+ return <div data-kcb-bridge={phase} data-kcb-install-guide={guide?'true':undefined} className="space-y-5 text-sm">
  {guide?<CaptureInstallGuide title={title} description={desc} url={KCB_ZIP} assistantName="咔嚓保采集助手" loginLabel="咔嚓保登录" extensionUrl={extensionUrl}
  returnDescription="回到保宝刷新并检测，点采集后在咔嚓保登录，完成后在保宝预览。" management={<><Button variant="secondary" onClick={copy}><Copy size={16} aria-hidden="true"/>复制扩展管理地址</Button>{hint&&<p role="status" className="text-xs text-gray-600">{hint}</p>}</>} alternative={alternative}/>:
  <><CaptureStatusCard title={reading?'正在准备导入预览':loginWaiting?'等待咔嚓保登录':waiting?'正在读取咔嚓保订单':failed?'采集遇到问题':title}

@@ -63,11 +63,16 @@ function installFixture({initial,row}) {
   const loc=page.locator('[data-kcb-bridge="'+phase+'"]');
   await loc.waitFor({timeout:7000});
   if(titles[phase]) await page.getByText(titles[phase],{exact:true}).waitFor();
+  const guide=['missing','outdated','disconnected'].includes(phase);assert.equal(await loc.getAttribute('data-kcb-install-guide'),guide?'true':null);
+  const d=page.getByRole('dialog',{name:'咔嚓保保单采集'}),shell=d.locator(':scope > div').first();
+  await page.waitForTimeout(80);
+  const shellBox=await shell.boundingBox();assert.ok(shellBox&& (guide?shellBox.height>566:Math.abs(shellBox.height-566)<=2),'collector modal height '+phase+' '+JSON.stringify(shellBox));
+  if(guide){await d.locator('[data-dialog-body]').evaluate(el=>el.scrollTop=0);const image=await d.locator('[data-install-media]').boundingBox(),next=await d.getByRole('button',{name:'下一步',exact:false}).boundingBox(),footer=await d.locator('.workspace-dialog-footer').boundingBox();assert.ok(image.y+image.height<=footer.y+1&&next.y+next.height<=footer.y+1,'guide initial content hidden '+phase);}
  };
  const set=async(page,mode)=>page.evaluate(mode=>{window.__kcbUiTest.mode=mode;sessionStorage.setItem('fixture-kcb-mode',mode);},mode);
  const counts=page=>page.evaluate(()=>({pings:window.__kcbUiTest.pings,starts:window.__kcbUiTest.starts}));
  const noCollect=async page=>assert.equal((await counts(page)).starts,0,'detection must not begin collection');
- const canCsv=async page=>{const b=page.getByRole('button',{name:'选择官网 CSV',exact:true});if(!(await b.isVisible()))await page.locator('dialog[open] details summary').click();assert(await b.isEnabled());};
+ const canCsv=async page=>{const b=page.getByRole('button',{name:'选择官网 CSV',exact:true});if(!(await b.isVisible()))await page.getByText('已经有以前导出的文件',{exact:true}).click();assert(await b.isEnabled());};
  const retry=async page=>{const btn=page.getByRole('button',{name:'重新检测',exact:true});if(await btn.isVisible())await btn.click();else await page.evaluate(()=>window.dispatchEvent(new Event('focus')));};
  const zip=async page=>{
    const download=page.getByRole('link',{name:'下载采集助手',exact:true}).last();
@@ -115,6 +120,7 @@ function installFixture({initial,row}) {
   await missing.close();
   const old=await setup('old');await open(old);await wait(old,'outdated');await noCollect(old);await canCsv(old);
   assert.equal(await old.getByRole('button',{name:'采集投保完成订单',exact:true}).count(),0);
+  await old.getByText('安装遇到问题？',{exact:true}).click();
   await old.getByText('当前 v1.0.2，', {exact:false}).waitFor();
   await old.close();console.log('PASS: old version is distinguishable and not permitted to collect');
   const disconnected=await setup('disconnected');await open(disconnected);await wait(disconnected,'disconnected');await noCollect(disconnected);await canCsv(disconnected);await disconnected.close();
