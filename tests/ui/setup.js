@@ -162,7 +162,7 @@ async (page) => {
             : type === "eq.contacts"
             ? row("contacts", s.contacts)
             : type === "eq.renewal_v1"
-              ? row("renewal_v1", s.renewal)
+              ? (u.searchParams.get("select")==="policies:data->policies" ? {policies:s.renewal.policies} : row("renewal_v1", s.renewal))
               : row("categories", s.categories || []),
       });
     s.requests.push({

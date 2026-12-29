@@ -249,6 +249,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("AI fresh follow-up evidence and policy context", "followup-evidence-v2.js");
   await run("fixture reset", "setup.js");
+  await run("AI auto refresh, retry and stale result guard", "analysis-refresh-retry.js");
+  await run("fixture reset", "setup.js");
   await run("vision tiles, retry and full-bubble review", "vision-import.js");
   await run("fixture reset", "setup.js");
   await run("timeline, colors, date and motion", "followup-presentation.js");

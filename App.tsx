@@ -23,6 +23,8 @@ import {
 import { profileWritePayload } from "./services/customerProfileMutation";
 import { patchPolicyContacts, type SavedPolicyPatch } from "./services/renewalReminderActions";
 import { getRenewalSnapshot, rememberRenewalSnapshot, loadRenewalSnapshot } from "./services/renewalCache";
+import { readAnalysisPolicies, analysisSpace } from "./services/analysisPolicySnapshot";
+import { useCustomerAnalysisRefresh } from "./services/useCustomerAnalysisRefresh";
 import { useFollowupEvidence } from "./services/useFollowupEvidence";
 import { revision as analysisRevision } from "./services/followupDomain";
 import {
@@ -1473,6 +1475,11 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
   };
 
   const acceptSavedFollowup = (contact: Contact) => {
+    // Only confirmed note writes trigger this path; merely loading an address
+    // book does not enqueue a paid analysis for every customer.
+    const noteContent = (c?:Contact) => JSON.stringify((c?.progressHistory||[]).filter(r=>r.kind!=="task").slice().sort((a,b)=>a.id.localeCompare(b.id)));
+    if (noteContent(contactsRef.current.find(c=>c.id===contact.id))!==noteContent(contact) && !previewMode)
+      customerAnalysis.schedule(contact.id);
     setContacts((current) => {
       const next = current.some((c) => c.id === contact.id)
         ? current.map((c) => (c.id === contact.id ? contact : c))
@@ -1877,19 +1884,26 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
 
   const filteredByCustomer = selectedTags.size ? contacts.filter(c => c.tags.some(tag => selectedTags.has(tag))) : contacts;
   const analysisContext = useFollowupEvidence(contacts, isLoaded && (currentView === "followups" || Boolean(customerDetail)), previewMode);
-  const liveAnalysisContext = useRef(analysisContext);
-  liveAnalysisContext.current = analysisContext;
+  const readAnalysisContact = async (id:string) => {
+    const scope = analysisSpace();
+    const policies = previewMode ? getRenewalSnapshot()?.policies || [] : await readAnalysisPolicies();
+    if (scope!==analysisSpace()) throw Error("账号已切换，请重新打开客户。");
+    const c=contactsRef.current.find(c=>c.id===id);
+    if (!c) throw Error("找不到这位客户，请刷新后重试。");
+    analysisContext.acceptPolicies(policies);
+    return projectContacts([c],policies,true)[0];
+  };
   const saveAnalyzedBundle = async (id:string, bundle:import("./services/followupMutation").FollowupBundle) => {
+    const scope=analysisSpace();
     await beforePolicySave();
     if (bundle.analysis) {
-      const { ready, analysisContacts } = liveAnalysisContext.current;
-      const latest = previewMode ? analysisContacts : projectContacts(
-        contactsRef.current, (await loadRenewalSnapshot(true)).policies, true);
-      const current = latest.find(c=>c.id===id);
-      if (!ready || !current || analysisRevision(current) !== bundle.analysis.revision)
+      if (scope!==analysisSpace()) throw Error("账号已切换，请重新打开客户。");
+      const current = await readAnalysisContact(id);
+      if (scope!==analysisSpace() || analysisRevision(current)!==bundle.analysis.revision)
         throw Error("分析期间资料或关联保单已变化，请重新更新。");
     }
     const saved = await saveFollowupBundle(id, bundle);
+    if(scope!==analysisSpace()) throw Error("账号已切换，请重新打开客户。");
     // The database RPC writes just the analysis (and its history guard). Do
     // not replace a locally newer profile or policy with the older returned
     // contact snapshot while another save completes.
@@ -1902,6 +1916,10 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
     } else acceptSavedFollowup(saved);
     return saved;
   };
+  const customerAnalysis=useCustomerAnalysisRefresh({
+    resolve:readAnalysisContact,
+    save:(c,analysis)=>saveAnalyzedBundle(c.id,{writes:[],analysis,sourceHistory:c.progressHistory||[]}),
+  });
   const deleteTask=async(id:string,task:ProgressRecord)=>{const saved=await saveFollowup(id,"delete",task,task);acceptSavedFollowup(saved);return saved;};
   const renderContent = () => {
     if (mobileAccountOpen) {
@@ -1958,6 +1976,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
             onManageCategories={() => setIsCategoryManagerOpen(true)}
             contacts={filteredByCustomer}
             analysisContacts={analysisContext.analysisContacts}
+            customerAnalysis={customerAnalysis}
             analysisContextReady={analysisContext.ready}
             allContacts={contacts}
             onOpenRenewals={() => changeView("policies", "renewals")}
@@ -2314,7 +2333,9 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           contact={contacts.find((c) => c.id === customerDetail.id)!}
           analysisContact={analysisContext.analysisContacts.find(c=>c.id===customerDetail.id)}
           analysisContextReady={analysisContext.ready}
-          autoAnalyze={!linkedCustomer && currentView !== "followups"}
+          autoAnalyze={!linkedCustomer || linkedSpaceReady}
+          customerAnalysis={customerAnalysis}
+          contextError={analysisContext.error}
           initialTab={customerDetail.tab}
           evidenceId={customerDetail.evidenceId}
           categories={categories}

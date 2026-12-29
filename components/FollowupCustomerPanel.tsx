@@ -139,11 +139,13 @@ export default function FollowupCustomerPanel({
   onHistoryDelete,
   analysisRevision,
   analysisPolicyEvidence = [],
-  hasAnalysisInputs,
+  hasAnalysisInputs, analysisError, contextPending,
 }: {
   analysisRevision?: string;
   analysisPolicyEvidence?: PolicyEvidence[];
   hasAnalysisInputs?: boolean;
+  analysisError?:string;
+  contextPending?:boolean;
   onOpenAiSettings?:()=>void;
   onHistoryEdit?:(record:ProgressRecord)=>void;
   onHistoryDelete?:(record:ProgressRecord)=>void;
@@ -174,8 +176,7 @@ export default function FollowupCustomerPanel({
   const [editingTask,setEditingTask]=useState<ProgressRecord|null>(null);
   const [info, setInfo] = useState(false),
     [basis, setBasis] = useState(false),
-    [all, setAll] = useState(Boolean(evidenceRecordId)),
-    [error, setError] = useState("");
+    [all, setAll] = useState(Boolean(evidenceRecordId));
   const [ignoredLocal, setIgnoredLocal] = useState<string[]>(() =>
     readIgnoredTodos(contact.id),
   );
@@ -423,7 +424,7 @@ export default function FollowupCustomerPanel({
                   </span>
                   <div className="flex items-center gap-2">
                     <small>
-                      {a
+                      {contextPending ? "待同步依据" : a
                         ? stale
                           ? "依据已变，待更新"
                           : new Date(a.generatedAt).toLocaleString(
@@ -440,14 +441,7 @@ export default function FollowupCustomerPanel({
                       size="sm"
                       variant={stale ? "primary" : "secondary"}
                       disabled={analyzing || !(hasAnalysisInputs ?? Boolean(history.length))}
-                      onClick={async () => {
-                        setError("");
-                        try {
-                          await onAnalyze();
-                        } catch (e) {
-                          setError(e instanceof Error ? e.message : "分析失败");
-                        }
-                      }}
+                      onClick={() => { void onAnalyze().catch(()=>{}); }}
                     >
                       {analyzing ? "更新中…" : a ? "更新分析" : "生成分析"}
                     </Button>
@@ -580,9 +574,9 @@ export default function FollowupCustomerPanel({
                   </div>
                 )}
               </section>
-              {error && (
+              {analysisError && (
                 <p role="alert" className="text-sm text-danger-600">
-                  {error}
+                  {analysisError}
                 </p>
               )}
               <section className="followup-customer-tasks">

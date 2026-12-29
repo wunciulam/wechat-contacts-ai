@@ -42,7 +42,7 @@ import {
 } from "../services/followupDomain";
 import { chinaDate, isChatDate } from "../services/chatAnalysis";
 import { policyEvidence } from "../services/followupEvidence";
-import { analyzeCustomer } from "../services/followupAiClient";
+import type { useCustomerAnalysisRefresh } from "../services/useCustomerAnalysisRefresh";
 import { loadFromCloud, saveToCloud } from "../services/supabaseService";
 import { aiRequestConfig } from "../services/aiProvider";
 import Button, { IconButton } from "./ui/Button";
@@ -70,7 +70,7 @@ const isMobileLayout = () =>
 export default function FollowupWorkspace({
   contacts,
   analysisContacts,
-  analysisContextReady = true,
+  analysisContextReady = true, customerAnalysis,
   onDeleteTask,
   onSave,
   onImport,
@@ -92,6 +92,7 @@ export default function FollowupWorkspace({
   contacts: Contact[];
   analysisContacts?: Contact[];
   analysisContextReady?: boolean;
+  customerAnalysis:ReturnType<typeof useCustomerAnalysisRefresh>;
   allContacts: Contact[];
   onPolicyPatch: (patch: import("../services/renewalReminderActions").SavedPolicyPatch) => void;
   onOpenRenewals: () => void;
@@ -151,8 +152,7 @@ export default function FollowupWorkspace({
   const [completing, setCompleting] = useState("");
   const completingRef = useRef(false);
   const taskKey = ({contact, task}: QueueTask) => (contact ? contact.id : "personal") + ":" + task.id;
-  const [analyzing, setAnalyzing] = useState<string | null>(null),
-    [busy, setBusy] = useState(false),
+  const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessageState] = useState(""),
     [today, setToday] = useState(chinaDate),
@@ -223,30 +223,9 @@ export default function FollowupWorkspace({
       clearInterval(timer);
     };
   }, []);
-  async function refreshOne(c: Contact, signal?: AbortSignal) {
-    if (!readyRef.current) throw Error("关联保单尚未同步，请稍后重试。");
-    const current = live.current.find(x=>x.id === c.id);
-    if (!current) return;
-    c = current;
-    setAnalyzing(c.id);
-    try {
-      const snapshot = structuredClone(c);
-      const analysis = await analyzeCustomer(snapshot, signal);
-      if (signal?.aborted) return;
-      if (
-        !readyRef.current || !live.current.find((x) => x.id === c.id) ||
-        revision(live.current.find((x) => x.id === c.id)!) !==
-          revision(snapshot)
-      )
-        throw Error("分析期间有新记录，请重新更新。");
-      await onSave(c.id, {
-        writes: [],
-        analysis,
-        sourceHistory: snapshot.progressHistory || [],
-      });
-    } finally {
-      setAnalyzing(null);
-    }
+  async function refreshOne(c:Contact,signal?:AbortSignal) {
+    if(signal?.aborted) return;
+    await customerAnalysis.refresh(c.id,Boolean(signal));
   }
   async function refresh() {
     if (busyRef.current) return;
@@ -585,7 +564,7 @@ export default function FollowupWorkspace({
               </Button>
               <Button
                 variant={newData ? "primary" : "secondary"}
-                disabled={busy || !!analyzing}
+                disabled={busy}
                 title={lastUpdate ? lastUpdate + " 更新" : "更新线索"}
                 onClick={refresh}
               >
@@ -596,7 +575,7 @@ export default function FollowupWorkspace({
                 <IconButton className="followup-mobile-action" aria-label="AI 设置" title="AI 设置" onClick={onOpenAiSettings}><Sparkles size={18}/></IconButton>
                 <IconButton className="followup-mobile-action" aria-label="导入录音" title="导入录音" onClick={() => onImportAudio()}><Mic size={18}/></IconButton>
                 <IconButton className="followup-mobile-action" aria-label="导入聊天" title="导入聊天" onClick={() => onImport()}><MessageSquare size={18}/></IconButton>
-                <IconButton className="followup-mobile-action" aria-label={busy ? "更新中" : "更新线索"} title={busy ? "更新中" : "更新线索"} disabled={busy || !!analyzing} onClick={refresh}><RotateCcw size={18}/></IconButton>
+                <IconButton className="followup-mobile-action" aria-label={busy ? "更新中" : "更新线索"} title={busy ? "更新中" : "更新线索"} disabled={busy} onClick={refresh}><RotateCcw size={18}/></IconButton>
               </div>
             </>
           }
@@ -799,7 +778,9 @@ export default function FollowupWorkspace({
         <FollowupCustomerPanel
           contact={selected}
           analysisRevision={analysisContextReady ? revision(contextContacts.find(c=>c.id===selected.id) || selected) : "pending"}
-          hasAnalysisInputs={analysisContextReady && hasAnalysisInputs(contextContacts.find(c=>c.id===selected.id) || selected)}
+          hasAnalysisInputs={!analysisContextReady || hasAnalysisInputs(contextContacts.find(c=>c.id===selected.id) || selected)}
+          analysisError={customerAnalysis.state(selected.id).error}
+          contextPending={!analysisContextReady}
           analysisPolicyEvidence={analysisContextReady ? policyEvidence(contextContacts.find(c=>c.id===selected.id) || selected) : []}
           onDeleteTask={onDeleteTask}
           onClose={() => setCustomerId(null)}
@@ -816,7 +797,7 @@ export default function FollowupWorkspace({
           onSchedule={(text, source) => scheduleFor(selected, text, source)}
           onAnalyze={() => refreshOne(selected)}
           onSave={onSave}
-          analyzing={analyzing === selected.id}
+          analyzing={customerAnalysis.state(selected.id).busy}
           evidenceRecordId={evidenceId}
         />
       )}
