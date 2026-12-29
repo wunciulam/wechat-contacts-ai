@@ -2070,7 +2070,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
       />
 
       <MobileHeaderActionsContext.Provider value={mobileHeaderActionsTarget}>
-      <div className="buddy-content flex-1 min-w-0 h-full overflow-hidden relative flex flex-col">
+      <div className="buddy-content flex-1 min-w-0 min-h-0 h-full overflow-hidden relative flex flex-col">
         {/* Mobile Header */}
         {(mobileAccountOpen || currentView !== "followups") && <div className="mobile-app-header md:hidden h-14 bg-white border-b border-gray-100 flex items-center px-4 shrink-0 z-20">
           {!mobileAccountOpen && (
@@ -2100,7 +2100,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
           />
         </div>}
 
-        <div className="flex-1 h-full overflow-hidden relative">
+        <div className="buddy-view-content flex-1 min-h-0 overflow-hidden relative">
           {contactsSyncError && (
             <div
               role="alert"
@@ -2121,7 +2121,7 @@ const MainApp: React.FC<{ userEmail: string; onSignOut: () => void }> = ({ userE
         </div>
 
         {/* Mobile Bottom Navigation */}
-        <div className="mobile-bottom-nav md:hidden h-16 bg-white border-t border-gray-100 shrink-0 z-20 pb-safe">
+        <div className="mobile-bottom-nav md:hidden h-16 bg-white border-t border-gray-100 shrink-0 z-20" role="navigation" aria-label="底部导航">
           <Button
             onClick={() => changeView("contacts")}
             aria-current={

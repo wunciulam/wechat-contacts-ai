@@ -213,6 +213,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("mobile compact page headers", "mobile-header.js");
   await run("fixture reset", "setup.js");
+  await run("mobile visible viewport navigation", "mobile-viewport-nav.js");
+  await run("fixture reset", "setup.js");
   await run("mobile AI icon, quick add, filters and sheet footer", "mobile-comments.js");
   await run("fixture reset", "setup.js");
   await run("full mobile preview data", "mock-data-preview.js");

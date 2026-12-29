@@ -64,6 +64,27 @@
 }
 
 @media(max-width: 767px) {
+  /* A mobile browser's legacy 100vh includes collapsible browser chrome.
+     Use the visible viewport, and keep the scrollable region from forcing
+     the bottom navigation outside the shell. */
+  .buddy-app {
+    height: 100vh;
+    height: 100svh;
+    height: 100dvh;
+    min-height: 0;
+  }
+  .buddy-app .buddy-content {
+    min-height: 0;
+  }
+  .buddy-app .buddy-view-content {
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+  .buddy-app .mobile-bottom-nav {
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    flex: 0 0 auto;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
   .buddy-mobile-drawer .side-surface { background: var(--work-tint); }
   .buddy-mobile-drawer .side-brand,
   .buddy-mobile-drawer .side-account { border-color: var(--work-line); }
