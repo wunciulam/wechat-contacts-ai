@@ -38,6 +38,5 @@ async (page) => {
   await page.goto("__BASE_URL__/?view=contacts");
   await page.locator(".buddy-app").waitFor();
   assert(!await nav.isVisible(), "desktop unexpectedly shows mobile bottom bar");
-  await page.goto("about:blank");
   return {checked,errors};
 }
