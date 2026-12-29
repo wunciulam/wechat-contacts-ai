@@ -30,7 +30,7 @@ export function paymentStatus(policy: ManagedPolicy) {
 export function PaymentDate({ date, estimated, kind = 'payment', showKind = false }: { date: string; estimated?: boolean; kind?: 'payment' | 'renewal'; showKind?: boolean }) {
   const days = Math.round((Date.parse(date + 'T00:00:00+08:00') - Date.parse(today() + 'T00:00:00+08:00')) / 86400000);
   const label = days < 0
-    ? (kind === 'renewal' ? `已到期 ${-days} 天` : `逾期 ${-days} 天`)
+    ? (kind === 'renewal' ? `已到期 ${-days} 天` : estimated ? `已过 ${-days} 天 · 待确认` : `逾期 ${-days} 天`)
     : days === 0
       ? (kind === 'renewal' ? '今天到期' : '今天缴费')
       : `剩余 ${days} 天`;

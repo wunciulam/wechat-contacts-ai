@@ -9,7 +9,7 @@ const sql=async(q,p=[])=>(await db.query(q,p)).rows
 await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
 create table public.user_spaces(user_id uuid primary key references auth.users(id),app_id text not null unique);
 create table public.app_data(id uuid primary key default gen_random_uuid(),app_id text not null,data_type text not null,data jsonb,updated_at timestamptz,unique(app_id,data_type));`)
-for(const f of ['20261122024337_protect_followup_records.sql','20261122030239_skip_unchanged_followup_projection.sql','20261123021900_contact_name_memberships.sql','20261123053532_protect_policy_identity.sql','20261216133800_lead_multiple_tasks.sql','20261217012600_standalone_tasks.sql',(await readdir(dir)).find(f=>f.endsWith('_agent_voice_capture.sql')),(await readdir(dir)).find(f=>f.endsWith('_agent_reads.sql'))])await db.exec(await readFile(dir+f,'utf8'))
+for(const f of ['20261122024337_protect_followup_records.sql','20261122030239_skip_unchanged_followup_projection.sql','20261123021900_contact_name_memberships.sql','20261123053532_protect_policy_identity.sql','20261216133800_lead_multiple_tasks.sql','20261217012600_standalone_tasks.sql',(await readdir(dir)).find(f=>f.endsWith('_agent_voice_capture.sql')),(await readdir(dir)).find(f=>f.endsWith('_agent_reads.sql')),(await readdir(dir)).find(f=>f.endsWith('_renewal_installment_scope.sql'))])await db.exec(await readFile(dir+f,'utf8'))
 const today=(await sql("select (now() at time zone 'Asia/Shanghai')::date::text d"))[0].d
 const plus=(n)=>new Date(new Date(today+'T00:00:00Z').valueOf()+864e5*n).toISOString().slice(0,10)
 const a={id:'c1',remarkName:'陈怡',phoneNumber:'13099999999',wxid:'privatewx',bankAccount:'privatebank',idCard:'privateid',remarkInfo:'private note',followUpStatus:'following',tags:['养老','旧标签'],followupAnalysis:{stage:'需求确认',revision:'old-revision',nextAction:'私密下一步',generatedAt:plus(-10)+'T09:00:00+08:00',evidence:[{recordId:'f1',quote:'private quote'}]},progressHistory:[{id:'f1',kind:'communication',date:plus(-2),content:'私密沟通摘要 13812345678 test@example.com',channel:'wechat',chat:{transcript:'private transcript'},updatedAt:plus(-1)+'T09:00:00Z'},{id:'task1',kind:'task',date:today,content:'私密待办内容'},{id:'task2',kind:'task',date:'',completed:true,content:'完成但日期未知'},{id:'task3',kind:'task',date:plus(-1),completed:true,completedAt:today+'T01:00:00+08:00',content:'昨日任务今日完成'}],policies:[{id:'p1',productName:'安心医疗',applicantId:'c1',policyNumber:'987654321',effectiveDate:plus(-600)}]};
@@ -88,6 +88,33 @@ try{
   assert.equal(row.nextPayment?.estimated??false,pn?.estimated??false,fixture.id+' estimated')
  }
  check(true,'9组实际renewal.ts differential日期与提醒类型一致')
+
+ // Regression: a captured due date must not override its recorded payment.
+ const confirmed={date:'2026-12-08',amount:'1200',status:'已缴费',confirmedAt:'2026-12-28T00:00:00Z'}
+ const annual={applicantId:'c1',status:'有效',effectiveDate:'2025-12-08',paymentFrequency:'Annually',paymentYears:'20年',premium:'1200',nextPayDate:'2026-12-08',payments:[confirmed]}
+ const scopeFixtures=[
+  {...annual,id:'reg-paid-fwd',fwd:{rawCoverage:{paid_to_date:'2026-12-08',coverage_issue_date:'2025-12-08'}}},
+  {...annual,id:'reg-paid-legacy',payments:[{...confirmed,confirmedAt:undefined}]},
+  {...annual,id:'reg-paid-mingya',mingya:{mappingVersion:2,nextPayDate:'2026-12-08',nextPremium:'1200',capturedAt:'2026-12-28T01:00:00Z'}},
+  {...annual,id:'reg-later-due',nextPayDate:'2027-12-08'},
+  {...annual,id:'reg-no-term',paymentYears:undefined,paymentFrequency:undefined},
+  {...annual,id:'reg-unpaid',payments:[{...confirmed,status:'未缴费',estimated:false}]},
+  {id:'reg-expiry-confirmed',applicantId:'c1',status:'有效',expiryDate:plus(10),renewed:true,renewedAtExpiryDate:plus(10),payments:[]},
+  {id:'reg-expiry-later',applicantId:'c1',status:'有效',expiryDate:plus(10),renewed:true,renewedAtExpiryDate:plus(-350),payments:[]},
+  {id:'reg-expiry-legacy',applicantId:'c1',status:'有效',expiryDate:plus(10),renewed:true,payments:[]},
+  {id:'reg-expiry-unknown-anchor',applicantId:'c1',status:'有效',expiryDate:plus(10),renewed:true,renewedAtExpiryDate:'',payments:[]},
+ ]
+ await sql("update public.app_data set data=$1::jsonb where app_id='space-a' and data_type='renewal_v1'",[JSON.stringify({policies:[...ps,...fixtures,...scopeFixtures]})])
+ for(const fixture of scopeFixtures){
+  const row=(await read('policies',{id:fixture.id})).items[0],rn=reminderItems([fixture],today)[0],pn=nextPayment(fixture,today)
+  assert.ok(row)
+  assert.equal(row.reminderType??null,rn?.type??null,fixture.id+' reminder kind')
+  assert.equal(row.reminderDate??null,rn?.date??null,fixture.id+' reminder date')
+  assert.equal(row.nextPayment?.date??null,pn?.date??null,fixture.id+' payment date')
+  assert.equal(row.nextPayment?.estimated??false,pn?.estimated??false,fixture.id+' estimated')
+ }
+ check(true,'10组同一期已缴、独立下期、无缴费期、撤销、历史到期 differential 一致')
+
  check(output.find(p=>p.id==='cmp-contacted').reminderContacted&&output.find(p=>p.id==='cmp-contacted').currentInstallmentStatus==='未缴费','已联系绝不等于已缴')
  check(output.find(p=>p.id==='cmp-hkd').currency==='HKD'&&output.find(p=>p.id==='cmp-usd').currency==='USD'&&output.find(p=>p.id==='cmp-hkd').nextPayment.estimated,'多币种及估算保持币种，不合并金额')
  check((await read('policies',{source:'fwd'})).items.every(p=>p.sourceKey==='fwd')&&(await read('policies',{source:'mingya'})).items.some(p=>p.id==='cmp-usd'),'来源严格筛选')

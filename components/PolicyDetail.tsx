@@ -44,7 +44,7 @@ export default function PolicyDetail({
   const nextRecorded = !!next && policy.payments.some(payment => payment.date === next.date);
   const showNext = !!next && !nextRecorded;
   const nextDays = next ? Math.round((Date.parse(next.date + 'T00:00:00+08:00') - Date.parse(today() + 'T00:00:00+08:00')) / 86400000) : 0;
-  const nextStatus = nextDays < 0 ? `已逾期 ${-nextDays} 天` : next?.estimated ? '预计待缴' : '待缴费';
+  const nextStatus = nextDays < 0 ? (next?.estimated ? `已过 ${-nextDays} 天 · 待确认` : `已逾期 ${-nextDays} 天`) : next?.estimated ? '预计待确认' : '待缴费';
   const paymentEnd = policy.paymentEndDate || paymentTermEnd(policy);
   return (
     <div className="wb-policy-detail">

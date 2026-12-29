@@ -29,7 +29,7 @@ export function reconcileMingyaPayments(payments:Payment[],policy:Policy):Paymen
 export function detailNextPayment(policy:Policy,payments:Payment[]):Payment|undefined{
   const source=policy.mingya;if(source?.mappingVersion!==2||!financialDate(source.nextPayDate))return;
   if((payments||[]).some(p=>p.status==='未缴费'&&p.date<=source.nextPayDate&&manualAfter(p,source.capturedAt)))return;
-  const paid=(payments||[]).find(p=>p.date>=source.nextPayDate&&p.status==='已缴费'&&manualAfter(p,source.capturedAt));
+  const paid=(payments||[]).find(p=>p.date===source.nextPayDate&&p.status==='已缴费');
   if(paid)return;
   return {date:source.nextPayDate,amount:source.nextPremium,status:source.nextPremiumIsReference?'待确认':'未缴费',
     amountReference:source.nextPremiumIsReference,source:'明亚保单详情',sourceCapturedAt:source.capturedAt};

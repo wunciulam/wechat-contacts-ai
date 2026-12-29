@@ -229,6 +229,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("applicant reminders, editable draft and payment confirmation", "customer-policy-reminders.js");
   await run("fixture reset", "setup.js");
+  await run("confirmed installment advances across all renewal entrypoints", "renewal-paid-state.js");
+  await run("fixture reset", "setup.js");
   await run("mobile redesign flow", "mobile-redesign.js");
   await run("fixture reset", "setup.js");
   await run("desktop layout preservation", "desktop-redesign-check.js");

@@ -65,6 +65,9 @@ export interface NonRenewalDecision { note: string; at: string }
 
 export interface Policy {
   nonRenewal?: NonRenewalDecision | null;
+  renewedAtExpiryDate?: string | null;
+  renewalConfirmedAt?: string | null;
+  renewalHistory?: { date: string; at?: string }[];
   id: string;
   policyNumber: string;
   applicationNumber?: string;

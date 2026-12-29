@@ -392,8 +392,8 @@ export default function RenewalWorkspace({
       setPendingPolicies(next);
     }
   }
-  function mark(p: ManagedPolicy, kind: PolicyMarkKind, dt?: string) {
-    return runPolicyAction(p.id, () => markOnePolicy(p, kind, dt));
+  function mark(p: ManagedPolicy, kind: PolicyMarkKind, dt?: string, explicitPaid?: "已缴费") {
+    return runPolicyAction(p.id, () => markOnePolicy(p, kind, dt, undefined, explicitPaid));
   }
   function recordContact(item: ReminderActionTarget) {
     return runPolicyAction(item.policy.id, () => markReminderContacted(item));
@@ -994,6 +994,7 @@ export default function RenewalWorkspace({
                 <strong>{selected.productName}</strong>
                 <span>{selected.policyNumber}</span>
                 <span>{modal === "renewed" ? "保障到期日" : "应缴日期"} {modal === "renewed" ? selected.expiryDate : modal.split(":")[1]}</span>
+                <small className="text-gray-500">{modal === "renewed" ? "确认本次保障已续保，结束这一次到期提醒。" : "确认收到本期保费，结束这一次缴费提醒。联系记录和备注不会替代缴费确认。"}</small>
               </div>
               <WorkspaceDialogFooter>
               <Button
@@ -1003,7 +1004,8 @@ export default function RenewalWorkspace({
                   const saved = await mark(
                     selected,
                     modal === "renewed" ? "renewal" : "payment",
-                    modal.split(":")[1],
+                    modal === "renewed" ? selected.expiryDate : modal.split(":")[1],
+                    "已缴费",
                   );
                   if (saved) setModal("");
                 }}

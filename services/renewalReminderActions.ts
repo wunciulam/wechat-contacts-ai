@@ -1,4 +1,5 @@
 import type { Contact, Policy } from "../types";
+import { resolveSpaceId } from "./appSpace";
 import { type ManagedPolicy } from "./renewal";
 import { getRenewalSnapshot, loadRenewalSnapshot, rememberRenewalSnapshot } from "./renewalCache";
 import { savePolicyMark, type PolicyMarkKind, type PolicyMarkResult } from "./renewalStorage";
@@ -35,14 +36,18 @@ export function confirmedPolicyPatch(policyId: string, kind: PolicyMarkKind, res
     if (policy.id !== policyId) return policy;
     if (kind === "expiry_contact") return { ...policy, reminderContacted: result.reminderContacted };
     if (kind === "non_renewal") return { ...policy, nonRenewal: result.nonRenewal ?? null };
-    if (kind === "renewal") return { ...policy, renewed: Boolean(result.renewed) };
+    if (kind === "renewal") return { ...policy, renewed: Boolean(result.renewed), renewedAtExpiryDate: result.renewedAtExpiryDate, renewalConfirmedAt: result.renewalConfirmedAt, renewalHistory: result.renewalHistory };
     return { ...policy, payments: result.payments };
   };
 }
 
-export async function markOnePolicy(policy: ManagedPolicy, kind: PolicyMarkKind, date?: string, targetNote?: string | null) {
+export async function markOnePolicy(policy: ManagedPolicy, kind: PolicyMarkKind, date?: string, targetNote?: string | null, paymentTarget?: "已缴费" | "未缴费") {
+  const account = resolveSpaceId();
   if (!getRenewalSnapshot()) await loadRenewalSnapshot();
-  const result = await savePolicyMark(policy, kind, date, targetNote);
+  if (!account || resolveSpaceId() !== account) throw new Error("数据空间已变化，请重新加载。");
+  const canonical = getRenewalSnapshot()?.policies.find(p => p.id === policy.id);
+  const result = await savePolicyMark(policy, kind, date, targetNote, canonical, paymentTarget);
+  if (resolveSpaceId() !== account) throw new Error("数据空间已变化，请重新加载。");
   const patch = confirmedPolicyPatch(policy.id, kind, result);
   // Read the snapshot on completion, not on click: another row may have already saved.
   const snapshot = getRenewalSnapshot()!;
@@ -58,5 +63,5 @@ export function markReminderContacted(target: ReminderActionTarget) {
 }
 
 export function markReminderPaid(target: ReminderActionTarget) {
-  return markOnePolicy(target.policy, target.type, target.type === "payment" ? target.date : undefined);
+  return markOnePolicy(target.policy, target.type, target.date, undefined, "已缴费");
 }

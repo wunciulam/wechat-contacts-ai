@@ -3,7 +3,7 @@ import Select from './ui/Select';
 import ClientPicker from './ui/ClientPicker';
 import React from 'react';
 import type {Contact} from '../types';
-import type {ManagedPolicy} from '../services/renewal';
+import {anchorLegacyRenewal, type ManagedPolicy} from '../services/renewal';
 
 // One schema drives new policy entry, detail editing and detail display.
 export const policyFields: [keyof ManagedPolicy, string, string?][] = [
@@ -28,7 +28,7 @@ export default function PolicyFieldsForm({value,onChange,contacts,identityReadon
     <legend className="mb-4 text-sm font-semibold">{group.label}</legend>
     <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">{group.keys.map(key=>{
       const [k,label,type] = fieldMap.get(key as keyof ManagedPolicy)!;
-      const update = (v:string) => onChange({...value,[k]:v,...(k==='expiryDate'?{renewed:false}:{})});
+      const update = (v:string) => onChange({...anchorLegacyRenewal(value),[k]:v});
       const textValue=String(value[k]??'');
       return <div key={k} className="min-w-0"><label htmlFor={`${formId}-${k}`} className="block text-xs font-medium text-gray-500">
         {label}{(k==='productName'||requireApplicant&&k==='applicant')&&<span aria-hidden="true"> *</span>}

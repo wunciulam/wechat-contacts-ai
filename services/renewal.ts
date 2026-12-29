@@ -166,9 +166,35 @@ export function candidates(
       };
     });
 }
+// Legacy confirmations were a boolean. Anchor them before importing a new expiry;
+// a confirmed March expiry must not hide an independently imported April expiry.
+export function expiryRenewalConfirmed(policy: Pick<ManagedPolicy, "renewed" | "expiryDate" | "renewedAtExpiryDate">) {
+  const expiry = date(policy.expiryDate);
+  return Boolean(expiry && policy.renewed && (policy.renewedAtExpiryDate == null || policy.renewedAtExpiryDate === expiry));
+}
+export function anchorLegacyRenewal<T extends ManagedPolicy>(policy: T): T {
+  if (!policy.renewed || policy.renewedAtExpiryDate != null) return policy;
+  return { ...policy, renewedAtExpiryDate: date(policy.expiryDate) || "" };
+}
+function mergedRenewalConfirmation(previous: ManagedPolicy, incoming: ManagedPolicy) {
+  // Imported dates are not confirmation events. Only explicit confirmation/undo
+  // state can replace an existing scoped decision; stale projections cannot.
+  const a = anchorLegacyRenewal(previous), b = anchorLegacyRenewal(incoming);
+  const aTime = Date.parse(a.renewalConfirmedAt || "") || 0;
+  const bTime = Date.parse(b.renewalConfirmedAt || "") || 0;
+  const chosen = bTime > aTime || (!aTime && !bTime && a.renewed === undefined && b.renewed !== undefined) ? b : a;
+  const history = [...(a.renewalHistory || []), ...(b.renewalHistory || [])];
+  for (const p of [a, b]) if (p.renewed && date(p.renewedAtExpiryDate)) {
+    history.push({ date: p.renewedAtExpiryDate!, ...(p.renewalConfirmedAt ? { at: p.renewalConfirmedAt } : {}) });
+  }
+  return { renewed: chosen.renewed, renewedAtExpiryDate: chosen.renewedAtExpiryDate,
+    renewalConfirmedAt: chosen.renewalConfirmedAt,
+    renewalHistory: history.length ? [...new Map(history.map(item => [`${item.date}|${item.at || ""}`, item])).values()] : undefined };
+}
 export function mergePolicies(old: ManagedPolicy[], incoming: ManagedPolicy[]) {
   const map=new Map<string,ManagedPolicy>();
-  for(const [index,p] of [...old,...incoming].entries()) {
+  for(const [index,raw] of [...old,...incoming].entries()) {
+    const p = anchorLegacyRenewal(raw);
     const dedupe=index<old.length;
     const prev=findPolicyMatch(p,[...map.values()]);
     const targetKey=prev?.mingya&&!p.mingya?key(prev):key(p);
@@ -181,7 +207,10 @@ export function mergePolicies(old: ManagedPolicy[], incoming: ManagedPolicy[]) {
     for (const x of p.payments||[]) {
       const before=payments.get(x.date);
       const beforeTime=Date.parse(before?.confirmedAt||'')||0,incomingTime=Date.parse(x.confirmedAt||'')||0;
-      const keepBefore=before&&(beforeTime>incomingTime||(dedupe&&beforeTime===incomingTime&&before.status==='已缴费'&&x.status!=='已缴费'));
+      const manualConfirmed = before?.history?.some(h => /^(人工|手动)标记$/.test(h.source || "") && h.to === before.status);
+      // A repeated source projection with no newer confirmed status is not a
+      // reversal of a manually confirmed payment, even if capture time changed.
+      const keepBefore=before&&(beforeTime>incomingTime || (manualConfirmed && beforeTime>=incomingTime && before.status!==x.status) || (dedupe&&beforeTime===incomingTime&&before.status==='已缴费'&&x.status!=='已缴费'));
       const selected=keepBefore?{...x,...before}:x;
       const histories=[...(before?.history||[]),...(x.history||[])];
       if(before&&before.status!==selected.status&&!histories.some(h=>h.from===before.status&&h.to===selected.status)) {
@@ -200,6 +229,7 @@ export function mergePolicies(old: ManagedPolicy[], incoming: ManagedPolicy[]) {
       ...prev,
       ...nonempty,
       id: prev.id,
+      ...mergedRenewalConfirmation(prev, p),
       ...((p.payments||[]).length && !p.mingya
         ? {
             status: prev.status || p.status,
@@ -218,6 +248,7 @@ export function mergePolicies(old: ManagedPolicy[], incoming: ManagedPolicy[]) {
 // coverage effective date and paid_to_date is the next premium due date. Re-derive the
 // dates on load so existing policies are corrected without another import.
 export function correctStoredFwdPolicy(policy: ManagedPolicy): ManagedPolicy {
+  policy = anchorLegacyRenewal(policy);
   if (!policy.fwd) return policy;
   const coverage = (policy.fwd.rawCoverage || {}) as Record<string, any>;
   const info = ((policy.fwd.rawDetail as any)?.info || {}) as Record<string, any>;
@@ -273,6 +304,7 @@ export function dueItems(policies: ManagedPolicy[], now = today()) {
   end.setUTCDate(end.getUTCDate() + 30);
   const limit = end.toISOString().slice(0, 10);
   return policies
+    .map(correctStoredFwdPolicy)
     .filter((p) => !p.nonRenewal && !inactive(p.status) && !p.status.includes('明亚状态'))
     .flatMap((p) => {
       const pay = nextPayment(p,now);
@@ -291,11 +323,11 @@ export function dueItems(policies: ManagedPolicy[], now = today()) {
           amount: pay.amount,
           estimated: pay.estimated,
         });
-      if (p.expiryDate && !p.renewed && p.expiryDate <= limit)
+      if (date(p.expiryDate) && !expiryRenewalConfirmed(p) && p.expiryDate! <= limit)
         items.push({
           policy: p,
           type: "renewal",
-          date: p.expiryDate,
+          date: p.expiryDate!,
           amount: "",
         });
       return items;
@@ -361,58 +393,50 @@ export function paymentTermEnd(p:ManagedPolicy):string {
  const years=/^(\d+)年$/.exec(p.paymentYears||'');return years&&date(p.effectiveDate)?addMonths(p.effectiveDate,Number(years[1])*12):'';
 }
 export const paymentTermEnded=(p:ManagedPolicy,asOf=today())=>Boolean(paymentTermEnd(p)&&paymentTermEnd(p)<=asOf);
-export function nextPayment(p: ManagedPolicy,asOf=today()): Payment | undefined {
+export function nextPayment(raw: ManagedPolicy, asOf=today()): Payment | undefined {
+  const p = correctStoredFwdPolicy(raw);
   if (inactive(p.status) || p.status.includes('明亚状态')) return;
-  const end=paymentTermEnd(p);
-  const detail=detailNextPayment(p,p.payments||[]);if(detail&&(!end||detail.date<end)&&!(paymentTermEnded(p,asOf)&&detail.amountReference))return detail;
-  const explicitNext = p.nextPayDate || p.fwd?.nextPayDate;
-  if (explicitNext && date(explicitNext)) return {date: explicitNext, amount: p.premium, status: "未缴费", estimated: true};
-  const latest = [...reconcileMingyaPayments(p.payments||[],p)].sort((a, b) =>
-    b.date.localeCompare(a.date),
-  )[0];
-  if (latest?.status === "未缴费") return !end||latest.date<end?latest:undefined;
+  const end = paymentTermEnd(p);
+  const payments = reconcileMingyaPayments(p.payments || [], p);
+  const eligible = (payment: Payment) => Boolean(date(payment.date) && (!end || payment.date < end));
+  // The due date from a capture is a scheduled date, not proof of unpaid status.
+  // The exact same installment's persisted paid fact must take precedence even
+  // when that source is recaptured and still displays the old due date.
+  const forDate = (candidate: Payment | undefined) => {
+    if (!candidate || !eligible(candidate)) return;
+    const recorded = payments.find(payment => payment.date === candidate.date);
+    if (recorded?.status === "已缴费") return;
+    return recorded ? { ...candidate, ...recorded, amount: recorded.amount || candidate.amount } : candidate;
+  };
+  const detail = forDate(detailNextPayment(p, payments));
+  if (detail && !(paymentTermEnded(p, asOf) && detail.amountReference)) return detail;
+  const explicitDate = date(p.nextPayDate || p.fwd?.nextPayDate);
+  const explicit = explicitDate ? forDate({date: explicitDate, amount: p.premium, status: "待确认", estimated: true}) : undefined;
+  // If the Mingya detail explicitly lost to a manual unpaid fact, don't let an
+  // identical fallback source field undo it.
+  const detailDate = p.mingya?.mappingVersion === 2 ? date(p.mingya.nextPayDate) : "";
+  if (explicit && (!detailDate || explicit.date !== detailDate)) return explicit;
+  const latest = [...payments].filter(payment => date(payment.date)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (latest?.status === "未缴费" || latest?.status === "待确认") return eligible(latest) ? latest : undefined;
   if (latest && latest.status !== "已缴费") return;
-  if(paymentTermEnded(p,asOf))return;
-  if(!latest&&date(p.effectiveDate)&&p.effectiveDate<asOf)return;
-  const frequency = normalizedFrequency(p.paymentFrequency);
+  if (paymentTermEnded(p, asOf)) return;
+  if (!latest && date(p.effectiveDate) && p.effectiveDate < asOf) return;
+  const frequency = normalizedFrequency(p.paymentFrequency || p.mingya?.paymentFrequency);
   if (/趸|一次/.test(frequency) || /趸/.test(p.paymentYears || "")) return;
-  const months = /半年/.test(frequency)
-    ? 6
-    : /季/.test(frequency)
-      ? 3
-      : /月/.test(frequency)
-        ? 1
-        : /年/.test(frequency)
-          ? 12
-          : 0;
+  const months = /半年/.test(frequency) ? 6 : /季/.test(frequency) ? 3 : /月/.test(frequency) ? 1 : /年/.test(frequency) ? 12 : 0;
   const years = /^(\d+)年$/.exec(p.paymentYears || "");
-  if (!months || !date(p.effectiveDate) || (!p.paymentEndDate && !years))
-    return;
-
+  if (!months || !date(p.effectiveDate) || (!p.paymentEndDate && !years && !end)) return;
   let candidate = p.effectiveDate;
   if (latest) {
-    let n = Math.max(
-      1,
-      (Number(latest.date.slice(0, 4)) - Number(p.effectiveDate.slice(0, 4))) *
-        12 +
-        Number(latest.date.slice(5, 7)) -
-        Number(p.effectiveDate.slice(5, 7)),
-    );
-    n = Math.floor(n / months);
-    candidate = addMonths(p.effectiveDate, n * months);
-    // Payment.date is the imported installment DUE date, never the actual
-    // payment/confirmation timestamp. A conflicting due date needs reconciliation;
-    // do not silently assign it to another contractual installment.
-    if (candidate !== latest.date) return;
+    const n = Math.floor(Math.max(0,
+      (Number(latest.date.slice(0,4)) - Number(p.effectiveDate.slice(0,4))) * 12 + Number(latest.date.slice(5,7)) - Number(p.effectiveDate.slice(5,7)),
+    ) / months);
+    // date is the scheduled installment date, not actual confirmation day.
+    if (addMonths(p.effectiveDate, n * months) !== latest.date) return;
     candidate = addMonths(p.effectiveDate, (n + 1) * months);
   }
-  if (candidate >= end) return;
-  return {
-    date: candidate,
-    amount: latest?.amount || p.premium,
-    status: "未缴费",
-    estimated: true,
-  };
+  if (!end || candidate >= end) return;
+  return {date: candidate, amount: latest?.amount || p.premium, status: "未缴费", estimated: true};
 }
 export function projectContacts(
   contacts: Contact[],
@@ -436,8 +460,9 @@ export function projectContacts(
 }
 
 // Remaining contractual installments, including the next unpaid installment.
-export function remainingInstallments(p: ManagedPolicy): number | undefined {
-  const frequency = normalizedFrequency(p.paymentFrequency);
+export function remainingInstallments(raw: ManagedPolicy): number | undefined {
+  const p = correctStoredFwdPolicy(raw);
+  const frequency = normalizedFrequency(p.paymentFrequency || p.mingya?.paymentFrequency);
   const months = /半年/.test(frequency) ? 6 : /季/.test(frequency) ? 3 : /月/.test(frequency) ? 1 : /年/.test(frequency) ? 12 : 0;
   const years = /^(\d+)年$/.exec(p.paymentYears || '');
   if (!months || !date(p.effectiveDate) || (!date(p.paymentEndDate) && !years)) return;

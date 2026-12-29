@@ -262,12 +262,22 @@ async (page) => {
       if (!policy) return route.fulfill({ status: 409, json: { message: "保单已变化，请刷新后重试" } });
       const payments = structuredClone(policy.payments || []);
       let renewed = Boolean(policy.renewed);
+      let renewedAtExpiryDate = policy.renewedAtExpiryDate;
+      let renewalConfirmedAt = policy.renewalConfirmedAt;
+      let renewalHistory = structuredClone(policy.renewalHistory || []);
       let reminderContacted = policy.reminderContacted;
       let nonRenewal = policy.nonRenewal;
       if (b.p_kind === "non_renewal") {
         nonRenewal = b.p_target === null ? null : {note: b.p_target, at:"2026-11-23T04:00:00.000Z"};
       }
-      else if (b.p_kind === "renewal") renewed = b.p_target === true;
+      else if (b.p_kind === "renewal") {
+        if (b.p_date !== policy.expiryDate) return route.fulfill({ status:409, json:{message:"保障到期日已变化"} });
+        if (renewed && (renewedAtExpiryDate == null || renewedAtExpiryDate === b.p_date) && b.p_target !== true) return route.fulfill({status:409,json:{message:"确认状态已变化"}});
+        renewed = b.p_target === true;
+        renewedAtExpiryDate = b.p_date;
+        renewalConfirmedAt = "2026-11-23T04:00:00.000Z";
+        if (renewed && !renewalHistory.some(r => r.date === b.p_date)) renewalHistory.push({date:b.p_date,at:renewalConfirmedAt});
+      }
       else if (b.p_kind === "expiry_contact") {
         if (policy.expiryDate !== b.p_date) return route.fulfill({ status: 409, json: {message: "保障到期日已变化"} });
         reminderContacted = {date: b.p_date, at: "2026-11-23T04:00:00.000Z"};
@@ -275,20 +285,20 @@ async (page) => {
       else {
         let payment = payments.find((p) => p.date === b.p_date);
         if (!payment) {
-          payment = { date: b.p_date, amount: b.p_seed?.amount || "", status: "未缴费" };
+          payment = { date: b.p_date, amount: b.p_seed?.amount || "", status: b.p_seed?.status || "未缴费", ...(b.p_seed?.estimated ? {estimated:true} : {}) };
           payments.push(payment);
         }
         if (b.p_kind === "contact") payment.contactedAt = "2026-11-23T04:00:00.000Z";
         else {
           payment.status = b.p_target;
           payment.confirmedAt = "2026-11-23T04:00:00.000Z";
-          if (b.p_target === "已缴费") payment.paidAt = "2026-11-23";
+          payment.paidAt = b.p_target === "已缴费" ? "2026-11-23" : null;
         }
       }
-      const apply = (p) => p.id === policy.id ? { ...p, payments, renewed, reminderContacted, nonRenewal } : p;
+      const apply = (p) => p.id === policy.id ? { ...p, payments, renewed, renewedAtExpiryDate, renewalConfirmedAt, renewalHistory, reminderContacted, nonRenewal } : p;
       s.renewal.policies = s.renewal.policies.map(apply);
       s.contacts = s.contacts.map((c) => ({ ...c, policies: (c.policies || []).map(apply) }));
-      return route.fulfill({ json: { payments, renewed, reminderContacted, nonRenewal } });
+      return route.fulfill({ json: { payments, renewed, renewedAtExpiryDate, renewalConfirmedAt, renewalHistory, reminderContacted, nonRenewal } });
     }
     if (req.method() === "POST" && Array.isArray(b))
       return route.fulfill({

@@ -294,8 +294,20 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
               if (!unchanged && !isDeepStrictEqual(policy.nonRenewal ?? null, body.p_expected)) return conflict();
               if (!unchanged) policy.nonRenewal = target == null ? null : {note:target, at:new Date().toISOString()};
             } else if (body.p_kind === 'renewal') {
-              if (Boolean(policy.renewed) !== body.p_expected) return conflict();
-              policy.renewed = body.p_target;
+              if (!body.p_date || policy.expiryDate !== body.p_date) return conflict();
+              const confirmed = Boolean(policy.renewed && (policy.renewedAtExpiryDate == null || policy.renewedAtExpiryDate === body.p_date));
+              if (confirmed !== body.p_expected && confirmed !== body.p_target) return conflict();
+              if (confirmed !== body.p_target) {
+                const stamp = new Date().toISOString();
+                const old = policy.renewedAtExpiryDate || policy.expiryDate;
+                const history = policy.renewalHistory || [];
+                if (policy.renewed && old && !history.some(item => item.date === old)) history.push({date:old,...(policy.renewalConfirmedAt ? {at:policy.renewalConfirmedAt} : {})});
+                if (body.p_target === true) history.push({date:body.p_date,at:stamp});
+                policy.renewed = body.p_target;
+                policy.renewedAtExpiryDate = body.p_date;
+                policy.renewalConfirmedAt = stamp;
+                policy.renewalHistory = history;
+              }
             } else if (body.p_kind === 'expiry_contact') {
               if (!body.p_date || policy.expiryDate !== body.p_date) return conflict();
               if (policy.reminderContacted?.date !== body.p_date) policy.reminderContacted = {date: body.p_date, at: new Date().toISOString()};
@@ -314,10 +326,10 @@ export function chatFollowupLocal(env: Record<string, string>): Plugin {
             }
             for (const c of nextData.contacts as Contact[]) {
               const linked = c.policies?.find(p => p.id === policy.id);
-              if (linked) Object.assign(linked,{payments:policy.payments, renewed:policy.renewed, reminderContacted:policy.reminderContacted, nonRenewal:policy.nonRenewal??null});
+              if (linked) Object.assign(linked,{payments:policy.payments, renewed:policy.renewed, renewedAtExpiryDate:policy.renewedAtExpiryDate, renewalConfirmedAt:policy.renewalConfirmedAt, renewalHistory:policy.renewalHistory, reminderContacted:policy.reminderContacted, nonRenewal:policy.nonRenewal??null});
             }
             save(nextData);
-            return send(res,200,{payments:policy.payments,renewed:Boolean(policy.renewed),reminderContacted:policy.reminderContacted, nonRenewal:policy.nonRenewal??null});
+            return send(res,200,{payments:policy.payments,renewed:Boolean(policy.renewed),renewedAtExpiryDate:policy.renewedAtExpiryDate,renewalConfirmedAt:policy.renewalConfirmedAt,renewalHistory:policy.renewalHistory,reminderContacted:policy.reminderContacted, nonRenewal:policy.nonRenewal??null});
           }
           if (url.pathname === '/rest/v1/app_data') {
             for (const entry of Array.isArray(body) ? body : [body]) {
