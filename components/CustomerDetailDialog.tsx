@@ -175,7 +175,7 @@ export default function CustomerDetailDialog({
         if (analysisRunning.current || ctl.signal.aborted) return;
         try {
           const status = await fetch("/api/followup-ai",{signal:ctl.signal}).then(r=>r.json());
-          if ((!status.configured && !aiRequestConfig().apiKey) || ctl.signal.aborted || analysisRunning.current) return;
+          if ((!status.configured && !aiRequestConfig()?.apiKey) || ctl.signal.aborted || analysisRunning.current) return;
           autoAttempted.current.add(currentRevision);
           await analyze(ctl.signal);
         } catch { /* stale state and explicit update remain visible */ }

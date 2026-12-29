@@ -313,3 +313,14 @@ test("failed replacement keeps the prior key and disk failures are reported", as
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a cached global device cannot send the deployment's China key to the wrong region", async () => {
+  const deployment = {MINIMAX_REGION:"cn", MINIMAX_API_KEY:"fixture-cn-deployment-key"};
+  const cached = {provider:"minimax",model:"MiniMax-M3.1-Flash",region:"global"};
+  assert.equal(aiRequestEnv(deployment,cached).MINIMAX_REGION,"cn");
+  assert.equal(aiRequestEnv(deployment,{...cached,apiKey:"fixture-global-device-key"}).MINIMAX_REGION,"global");
+  await testAiConnection(cached,deployment,async (url) => {
+    assert.equal(new URL(String(url)).hostname,"api.minimaxi.com");
+    return ok();
+  });
+});

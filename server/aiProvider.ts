@@ -113,9 +113,9 @@ export function aiRequestEnv(
     throw Error("AI Key 格式无效，请重新填写。");
   const region =
     provider === "minimax"
-      ? isMiniMaxRegion(config.region)
-        ? config.region
-        : "global"
+      ? apiKey
+        ? isMiniMaxRegion(config.region) ? config.region : "global"
+        : providerRegion(env)
       : undefined;
   return {
     ...env,

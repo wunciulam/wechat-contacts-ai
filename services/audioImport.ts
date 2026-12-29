@@ -1,3 +1,4 @@
+import { checkAbort } from "./aiTransport.ts";
 import { isChatDate } from "./chatAnalysis.ts";
 
 export const AUDIO_SEGMENT_SECONDS = 60;
@@ -168,7 +169,7 @@ async function decodeAudioFile(
   if (typeof AudioContext === "undefined")
     throw Error("此浏览器无法处理录音，请改用最新版浏览器。");
   const bytes = await file.arrayBuffer();
-  signal.throwIfAborted();
+  checkAbort(signal);
   let context: AudioContext;
   try {
     context = new AudioContext({ sampleRate: AUDIO_SAMPLE_RATE });
@@ -177,7 +178,7 @@ async function decodeAudioFile(
   }
   try {
     const audio = await context.decodeAudioData(bytes.slice(0));
-    signal.throwIfAborted();
+    checkAbort(signal);
     if (!Number.isFinite(audio.duration) || audio.duration <= 0)
       throw Error("录音没有可转录的声音。");
     return audio;

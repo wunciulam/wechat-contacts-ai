@@ -205,12 +205,10 @@ export async function testAiConnection(
   if (!isAiProviderModel(input.provider, input?.model))
     throw Error("AI 模型无效，请重新选择。");
   const provider = input.provider as AiProviderId;
-  const region =
-    provider === "minimax" && isMiniMaxRegion(input?.region)
-      ? input.region
-      : "global";
   const requestedKey =
     typeof input?.apiKey === "string" ? input.apiKey.trim() : "";
+  const requestedRegion = requestedKey ? input.region : env.MINIMAX_REGION;
+  const region = provider === "minimax" && isMiniMaxRegion(requestedRegion) ? requestedRegion : "global";
   const fallbackKey =
     provider === "deepseek"
       ? env.DEEPSEEK_API_KEY || ""

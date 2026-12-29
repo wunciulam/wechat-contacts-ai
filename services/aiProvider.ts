@@ -148,7 +148,12 @@ export function clearAiDeviceKey(id: AiProviderId) {
   return settings;
 }
 
-export function aiRequestConfig(): AiRequestConfig {
+export function aiRequestConfig(): AiRequestConfig | undefined {
+  // With no device preference, let the deployment pick its configured
+  // provider/model/credential region instead of inventing a global MiniMax override.
+  try {
+    if (!window.localStorage.getItem(STORAGE_KEY) && !window.localStorage.getItem(LEGACY_PROVIDER_KEY)) return;
+  } catch { return; }
   const settings = loadAiDeviceSettings();
   const current = settings.providers[settings.provider];
   return {

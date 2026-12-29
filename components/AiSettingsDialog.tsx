@@ -1,3 +1,4 @@
+import { fetchAiJson } from "../services/aiTransport.ts";
 import { LockKeyhole } from "lucide-react";
 import "../v28-intake.css";
 import { resolveSpaceId } from "../services/appSpace";
@@ -32,7 +33,7 @@ type ServerStatus = {
 };
 
 export async function aiSettingsRequest(body?: object): Promise<any> {
-  const response = await fetch("/api/ai-settings", {
+  const {response,data} = await fetchAiJson("/api/ai-settings", {
     method: body ? "POST" : "GET",
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body
@@ -40,10 +41,8 @@ export async function aiSettingsRequest(body?: object): Promise<any> {
           appId: resolveSpaceId() || "",
           ...body,
         })
-      : undefined,
-    signal: AbortSignal.timeout(30000),
-  });
-  const data = await response.json().catch(() => null);
+      : undefined
+  }, 30000);
   if (!response.ok || !data)
     throw Error(data?.message || "AI 设置暂不可用，请重试。");
   return data;

@@ -1,3 +1,4 @@
+import { checkAbort } from "./aiTransport.ts";
 import { formatChatLines, mergeTranscriptPages, type OCRLine } from './chatTranscript';
 
 const TILE_HEIGHT = 1750;
@@ -26,7 +27,7 @@ export async function recognizeChatScreenshots(
     import('../node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js?url'),
     import('../node_modules/@tesseract.js-data/chi_sim/4.0.0_best_int/chi_sim.traineddata.gz?url'),
   ]);
-  signal.throwIfAborted();
+  checkAbort(signal);
   const langPath = new URL('.', new URL(chinese, window.location.href)).href;
   const worker = await createWorker('chi_sim', OEM.LSTM_ONLY, {
     workerPath, corePath, langPath, cacheMethod: 'none', errorHandler: () => {},
@@ -34,12 +35,12 @@ export async function recognizeChatScreenshots(
   const cancel = () => { void worker.terminate(); };
   signal.addEventListener('abort', cancel, { once: true });
   try {
-    signal.throwIfAborted();
+    checkAbort(signal);
     await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
     const pages: string[][] = [];
     let unreadable = 0;
     for (const [index, file] of files.entries()) {
-      signal.throwIfAborted();
+      checkAbort(signal);
       onProgress(`正在识别第 ${index + 1} / ${files.length} 张…`);
       let image: ImageBitmap;
       try { image = await createImageBitmap(file); }
@@ -54,7 +55,7 @@ export async function recognizeChatScreenshots(
         if (!ctx) throw new Error('此浏览器无法识别截图。');
         const tiles: string[][] = [];
         for (let top = 0; top < height; top += TILE_HEIGHT - TILE_OVERLAP) {
-          signal.throwIfAborted();
+          checkAbort(signal);
           canvas.height = Math.min(TILE_HEIGHT, height - top);
           ctx.fillStyle = 'white';
           ctx.fillRect(0, 0, width, canvas.height);

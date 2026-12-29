@@ -1,3 +1,4 @@
+import { checkAbort } from "./aiTransport.ts";
 import {
   AudioBufferSink,
   BlobSource,
@@ -76,12 +77,12 @@ export async function extractMovieAudio(
   });
   try {
     const tracks = await input.getTracks();
-    signal.throwIfAborted();
+    checkAbort(signal);
     const track = tracks.find((item) => item.isAudioTrack());
     if (!track) throw Error("这段录屏没有音轨，请检查录制设置后重试。");
 
     const sourceDuration = await input.computeDuration([track]);
-    signal.throwIfAborted();
+    checkAbort(signal);
     if (!Number.isFinite(sourceDuration) || sourceDuration <= 0)
       throw Error("录屏没有可转录的声音。");
 
@@ -116,7 +117,7 @@ async function decodeMovieRange(
   });
   try {
     const tracks = await input.getTracks();
-    signal.throwIfAborted();
+    checkAbort(signal);
     const track = tracks.find((item) => item.isAudioTrack());
     if (!track) throw Error("这段录屏没有音轨，请检查录制设置后重试。");
 
@@ -130,7 +131,7 @@ async function decodeMovieRange(
       Math.max(0, startSeconds - 2),
       endSeconds,
     )) {
-      signal.throwIfAborted();
+      checkAbort(signal);
       const buffer = wrapped.buffer;
       if (!buffer.length) continue;
       const mono = monoChannel(buffer);

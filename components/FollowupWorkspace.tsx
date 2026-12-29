@@ -296,7 +296,7 @@ export default function FollowupWorkspace({
       setBusy(true);
       try {
         const status = await fetch("/api/followup-ai", {signal: ctl.signal}).then((r) => r.json());
-        if ((!status.configured && !aiRequestConfig().apiKey) || cancelled) return;
+        if ((!status.configured && !aiRequestConfig()?.apiKey) || cancelled) return;
         for (const c of list.slice(0, 8)) {
           if (cancelled || !readyRef.current) break;
           const current = live.current.find(x=>x.id===c.id);

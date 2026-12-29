@@ -1,3 +1,4 @@
+import { fetchAiJson } from "./aiTransport.ts";
 import type { Contact, ChatMessage } from "../types";
 import { resolveSpaceId } from "./appSpace";
 import { validateAnalysis, revision } from "./followupDomain";
@@ -6,7 +7,7 @@ import { aiRequestConfig } from "./aiProvider.ts";
 import { policyEvidence, safeContactDisplayName } from "./followupEvidence.ts";
 import { readIgnoredTodos } from "./ignoredTodos";
 async function request(body: unknown, signal?: AbortSignal) {
-  const response = await fetch("/api/followup-ai", {
+  const { response, data } = await fetchAiJson("/api/followup-ai", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -14,11 +15,7 @@ async function request(body: unknown, signal?: AbortSignal) {
       aiConfig: aiRequestConfig(),
       ...(body as object),
     }),
-    signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(180000)])
-      : AbortSignal.timeout(180000),
-  });
-  const data = await response.json().catch(() => null);
+  }, 180000, signal);
   if (!response.ok) throw Error(data?.message || "分析暂不可用，请稍后重试。");
   return data;
 }

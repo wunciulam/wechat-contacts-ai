@@ -1,3 +1,4 @@
+import { fetchAiJson } from "./aiTransport.ts";
 import { aiRequestConfig } from "./aiProvider";
 import { resolveSpaceId } from "./appSpace";
 
@@ -12,7 +13,7 @@ export async function transcribeAudioSegment(
   segmentCount: number,
   signal: AbortSignal,
 ): Promise<AudioTranscriptionResult> {
-  const response = await fetch("/api/audio-transcribe", {
+  const {response,data} = await fetchAiJson("/api/audio-transcribe", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -21,10 +22,8 @@ export async function transcribeAudioSegment(
       audio,
       segmentIndex,
       segmentCount,
-    }),
-    signal: AbortSignal.any([signal, AbortSignal.timeout(150000)]),
-  });
-  const data = await response.json().catch(() => null);
+    })
+  }, 150000, signal);
   if (!response.ok)
     throw Error(data?.message || "录音转录失败，请重试。");
   if (!data || typeof data.text !== "string" || !data.text.trim())

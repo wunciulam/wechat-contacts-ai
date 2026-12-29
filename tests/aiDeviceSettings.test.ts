@@ -26,11 +26,7 @@ test("new visitors default to MiniMax without any local configuration", () => {
   assert.equal(selectedAiProvider(), "minimax");
   const settings = loadAiDeviceSettings();
   assert.equal(settings.provider, "minimax");
-  assert.deepEqual(aiRequestConfig(), {
-    provider: "minimax",
-    model: "MiniMax-M3.1-Flash",
-    region: "global",
-  });
+  assert.equal(aiRequestConfig(), undefined);
 });
 
 test("AI settings stay on this device and migrate the previous provider choice", () => {
@@ -57,7 +53,7 @@ test("AI settings stay on this device and migrate the previous provider choice",
 
   rememberAiProvider("deepseek");
   assert.equal(selectedAiProvider(), "deepseek");
-  assert.equal(aiRequestConfig().apiKey, undefined);
+  assert.equal(aiRequestConfig()?.apiKey, undefined);
   clearAiDeviceKey("minimax");
   assert.equal(loadAiDeviceSettings().providers.minimax.key, "");
 });

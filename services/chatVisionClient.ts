@@ -1,3 +1,4 @@
+import { checkAbort, fetchAiJson } from "./aiTransport.ts";
 import type {ChatMessage} from '../types';
 import { resolveSpaceId } from "./appSpace";
 import {validateVisionBubbles,mergeLocatedBubbles,type VisionTile,type LocatedBubble} from './chatVision';
@@ -13,7 +14,7 @@ export async function recognizeChatImage(file:File,onProgress:(message:string)=>
   const tileHeight=Math.min(2200,Math.floor(1600000/width)),overlap=Math.min(320,Math.floor(tileHeight/4));
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('此浏览器无法处理截图。');canvas.width=width;
   for(let top=0;top<height;){
-   signal.throwIfAborted();let cropHeight=Math.min(tileHeight,height-top);canvas.height=cropHeight;ctx.fillStyle='white';ctx.fillRect(0,0,width,cropHeight);ctx.drawImage(image,0,top/scale,image.width,cropHeight/scale,0,0,width,cropHeight);
+   checkAbort(signal);let cropHeight=Math.min(tileHeight,height-top);canvas.height=cropHeight;ctx.fillStyle='white';ctx.fillRect(0,0,width,cropHeight);ctx.drawImage(image,0,top/scale,image.width,cropHeight/scale,0,0,width,cropHeight);
    if(top+cropHeight<height){
     const window=Math.min(420,Math.floor(cropHeight/3)),pixels=ctx.getImageData(0,cropHeight-window,width,window).data;let run=0,cut=0;
     for(let y=0;y<window-8;y++){const offset=y*width*4;const r=pixels[offset+8],g=pixels[offset+9],b=pixels[offset+10];let changes=0;for(let x=8;x<width-8;x+=8){const pos=offset+x*4;if(Math.abs(pixels[pos]-r)+Math.abs(pixels[pos+1]-g)+Math.abs(pixels[pos+2]-b)>36)changes++;}if(changes<=2){run++;if(run>=12)cut=y-6;}else run=0;}
@@ -24,12 +25,12 @@ export async function recognizeChatImage(file:File,onProgress:(message:string)=>
 
  }finally{image.close();}
  let rows:LocatedBubble[]=[];
- for(let start=0;start<tiles.length;){signal.throwIfAborted();let end=start;let bytes=100;
+ for(let start=0;start<tiles.length;){checkAbort(signal);let end=start;let bytes=100;
   while(end<tiles.length&&end-start<4&&bytes+tiles[end].dataUrl.length<3800000){bytes+=tiles[end].dataUrl.length;end++;}
   if(end===start)throw Error('这段截图文件过大，请改用较小截图。');const images=tiles.slice(start,end);onProgress(`正在识别截图分段 ${start+1}–${end} / ${tiles.length}…`);
   const contextDate=[...inferChatTimeline(rows,chinaDate())].reverse().find(m=>isChatDate(m.date))?.date||'';
-  const response=await fetch('/api/chat-vision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appId:resolveSpaceId() || '',aiConfig:aiRequestConfig(),images,contextDate}),signal:AbortSignal.any([signal,AbortSignal.timeout(130000)])});
-  const data=await response.json().catch(()=>null);if(!response.ok)throw Error(data?.message||'截图识别失败，请重试。');
+  const {response,data} = await fetchAiJson('/api/chat-vision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appId:resolveSpaceId() || '',aiConfig:aiRequestConfig(),images,contextDate})
+  }, 130000, signal);if(!response.ok)throw Error(data?.message||'截图识别失败，请重试。');
   const incoming=validateVisionBubbles(data,images.length).map(m=>({...m,segmentTop:images[m.image].top,top:images[m.image].top+m.box[1]*images[m.image].height/1000,bottom:images[m.image].top+m.box[3]*images[m.image].height/1000}));rows=mergeLocatedBubbles(rows,incoming);
   if(end===tiles.length)break;start=end-1;
  }

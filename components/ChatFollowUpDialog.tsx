@@ -1,3 +1,4 @@
+import { checkAbort } from "../services/aiTransport.ts";
 import { FollowupHeading, IntakeCustomer, IntakeRail, IntakeSource } from "./FollowupIntake";
 import React, { useState, useEffect, useRef } from "react";
 import { ArrowUp, ArrowDown, X, Pencil } from "lucide-react";
@@ -137,7 +138,7 @@ export default function ChatFollowUpDialog({
         }
       }
       await Promise.all(Array.from({length:Math.min(3,queue.length)},()=>worker()));
-      ctl.signal.throwIfAborted();
+      checkAbort(ctl.signal);
       const previous=new Map(messageRef.current.map(m=>[m.id,m]));
       const rows=inferChatTimeline(mergeVisionPages(incoming.map((file,source)=>(visionCache.current.get(file)||[]).map(m=>({...(previous.get(m.id)||m),source})))),chinaDate());
       setMessages(rows);setSelected(new Set(rows.filter(m=>!previous.has(m.id)||selectionRef.current.has(m.id)).map(m=>m.id)));setSummaries({});setManualOption(false);

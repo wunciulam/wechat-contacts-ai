@@ -1,3 +1,4 @@
+import { checkAbort } from "../services/aiTransport.ts";
 import { FollowupHeading, IntakeCustomer, IntakeRail, IntakeSource } from "./FollowupIntake";
 import React, { useEffect, useRef, useState } from "react";
 import { AudioLines, RotateCcw, X } from "lucide-react";
@@ -180,7 +181,7 @@ export default function AudioFollowUpDialog({
         setSegments(segmentsRef.current);
       }
       for (const part of plan) {
-        controller.signal.throwIfAborted();
+        checkAbort(controller.signal);
         const existing = segmentsRef.current.find(
           (item) => item.index === part.index,
         );
