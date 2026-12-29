@@ -253,6 +253,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("AI auto refresh, retry and stale result guard", "analysis-refresh-retry.js");
   await run("fixture reset", "setup.js");
+  await run("manual AI retry joins automatic evidence read", "analysis-auto-manual-race.js");
+  await run("fixture reset", "setup.js");
   await run("vision tiles, retry and full-bubble review", "vision-import.js");
   await run("fixture reset", "setup.js");
   await run("timeline, colors, date and motion", "followup-presentation.js");

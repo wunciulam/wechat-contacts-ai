@@ -10,6 +10,7 @@ type Options = {
   save: (snapshot: Contact, result: FollowupAnalysis) => Promise<unknown>;
 };
 type State = {busy: boolean; error: string};
+type RefreshJob = { promise: Promise<void>; manualRequested: boolean };
 const empty:State = {busy:false,error:""};
 
 // Own the entire operation (read evidence -> model -> guarded save), not just
@@ -17,7 +18,7 @@ const empty:State = {busy:false,error:""};
 export function useCustomerAnalysisRefresh(options:Options) {
   const latest = useRef(options);
   latest.current = options;
-  const running=useRef(new Map<string,Promise<void>>()), attempted=useRef(new Set<string>());
+  const running=useRef(new Map<string,RefreshJob>()), attempted=useRef(new Set<string>());
   const generation=useRef(new Map<string,number>()), timers=useRef(new Map<string,ReturnType<typeof setTimeout>>());
   const alive=useRef(true);
   const [states,setStates]=useState<Record<string,State>>({});
@@ -44,7 +45,8 @@ export function useCustomerAnalysisRefresh(options:Options) {
         if(automatic && (c.followupAnalysis?.revision===rev || attempted.current.has(key))) return;
         if(automatic) attempted.current.add(key);
         const snapshot=structuredClone(c);
-        job=(async()=>{
+        const flight: RefreshJob = { promise: Promise.resolve(), manualRequested: !automatic };
+        flight.promise=(async()=>{
           if(automatic) {
             // The health check contains no customer data. A failed/unconfigured
             // provider never causes periodic POSTs. Manual retry is always available.
@@ -55,18 +57,24 @@ export function useCustomerAnalysisRefresh(options:Options) {
                 if(!res.ok) throw Error("分析服务暂不可用，请点更新分析重试。");
                 if(!(await res.json()).configured) throw Error("AI 服务尚未配置，请检查 AI 设置后重试。");
               }
+            } catch(error) {
+              // The explicit retry may have joined while automatic evidence/health
+              // was in flight. Its intent is already to attempt the actual request;
+              // an advisory health failure must not swallow that retry. Automatic
+              // only jobs still stop before sending any customer data.
+              if(!flight.manualRequested) throw error;
             } finally {clearTimeout(timer);}
           }
           if(!current()) return;
           const result=await analyzeCustomer(snapshot);
           if(!current()) return;
           await latest.current.save(snapshot,result);
-        })().finally(()=>running.current.delete(key));
-        running.current.set(key,job);
-      }
+        })().finally(()=>{ if(running.current.get(key)===flight) running.current.delete(key); });
+        running.current.set(key,flight); job=flight;
+      } else if(!automatic) job.manualRequested=true;
       if(automatic) begin();
       set({busy:true,error:""});
-      await job;
+      await job.promise;
       set(empty);
     } catch(e) {
       if(!g) begin();
