@@ -291,6 +291,8 @@ function command(args) {
   await run("fixture reset", "setup.js");
   await run("standalone to-dos and optional follow-up", "workbench-tasks-v32.js");
   await run("fixture reset", "setup.js");
+  await run("workbench calendar layering, collision and date selection", "workbench-date-layer.js");
+  await run("fixture reset", "setup.js");
   await run("retired status remains discoverable without a separate filter", "followup-status-v31.js");
   await run("fixture reset", "setup.js");
   await run("compact policy-number and product search", "policy-search-v31.js");

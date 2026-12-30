@@ -1268,13 +1268,19 @@ select.input { padding-right: 32px; }
  .ui-select-trigger {display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;font-weight:400;}
  .ui-select-trigger>span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
  .ui-select-trigger>svg {flex-shrink:0;color:var(--color-gray-500);}
- .ui-popover {position:relative;inset:auto;margin:0;padding:4px;border:1px solid var(--color-gray-200);border-radius:8px;background:white;color:var(--color-gray-900);box-shadow:0 4px 16px #17171714;overflow:auto;overscroll-behavior:contain;font-family:var(--font-sans);font-size:14px;}
+ /* Radix copies the surface's computed z-index onto its fixed portal wrapper.
+    Keep shared controls above sticky workbench cards, navigation, and dialog footers. */
+ .ui-popover {position:relative;z-index:120;inset:auto;margin:0;padding:4px;border:1px solid var(--color-gray-200);border-radius:8px;background:white;color:var(--color-gray-900);box-shadow:0 4px 16px #17171714;overflow:auto;overscroll-behavior:contain;font-family:var(--font-sans);font-size:14px;}
  .ui-select-option {display:flex;width:100%;min-height:36px;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:4px;text-align:left;font-size:14px;line-height:20px;}
  .ui-select-option>span {min-width:0;overflow-wrap:anywhere;}
  .ui-select-option>svg {flex-shrink:0;}
  .ui-select-option[data-active="true"],.ui-select-option:hover:not(:disabled) {background:var(--color-gray-100);}
  .ui-select-option:disabled {opacity:.4;cursor:not-allowed;}
- .ui-calendar {padding:12px;}
+ .ui-calendar {
+   width:min(304px,var(--radix-popover-content-available-width,calc(100vw - 32px)));
+   max-height:var(--radix-popover-content-available-height,calc(100dvh - 32px));
+   padding:12px;
+ }
  .ui-calendar-header {display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;}
  .ui-calendar-title {padding:6px 8px;border-radius:6px;font-weight:600;}
  .ui-calendar-title:hover {background:var(--color-gray-50);}

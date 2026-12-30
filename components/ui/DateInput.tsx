@@ -256,7 +256,7 @@ const DateInput = React.forwardRef<
             align="start"
             sideOffset={6}
             collisionPadding={16}
-            style={{ width: 304 }}
+            hideWhenDetached
             onOpenAutoFocus={(event) => {
               event.preventDefault();
               (
